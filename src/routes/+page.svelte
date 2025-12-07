@@ -27,9 +27,19 @@
 	];
 
 	// Reactive Logic
-	$: filteredProducts = data.products.filter((p) =>
-		activeFilter === 'Todos' ? true : p.category === activeFilter
-	);
+	$: filteredProducts = data.products.filter((p) => {
+		if (activeFilter === 'Todos') return true;
+		if (activeFilter === 'Calçados') {
+			return (
+				p.category === 'tenis' ||
+				p.category === 'Tenis' ||
+				p.category === 'tênis' ||
+				p.category === 'Tênis' ||
+				p.category === 'Calçados'
+			);
+		}
+		return p.category === activeFilter;
+	});
 
 	$: sortedProducts = [...filteredProducts].sort((a, b) => {
 		if (sortBy === 'price-asc') {
@@ -85,6 +95,17 @@
 		}
 
 		return product.buy_link;
+	}
+
+	function displayCategory(category) {
+		if (
+			category === 'tenis' ||
+			category === 'Tenis' ||
+			category === 'tênis' ||
+			category === 'Tênis'
+		)
+			return 'Calçados';
+		return category;
 	}
 </script>
 
@@ -150,14 +171,16 @@
 				class="sticky top-0 z-50 py-4 -mx-4 px-4 sm:mx-0 sm:px-0 bg-[var(--color-deep-forest)]/95 shadow-lg mb-8 transition-all duration-300 border-b border-white/10 sm:rounded-2xl sm:static sm:bg-white/5 sm:border sm:shadow-none"
 				style="-webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);"
 			>
-				<div class="flex flex-col md:flex-row justify-between items-center gap-4">
+				<div class="flex flex-col md:flex-row justify-between items-center gap-2">
 					<!-- Categories (Desktop: Buttons, Mobile: Select) -->
-					<div class="w-full md:w-auto">
+					<div class="w-full md:flex-1 md:min-w-0">
 						<!-- Desktop/Tablet View -->
-						<div class="hidden md:flex space-x-2 flex-wrap justify-center">
+						<div
+							class="hidden md:flex space-x-1 flex-nowrap overflow-x-auto scrollbar-hide py-2 px-1"
+						>
 							{#each categories as category}
 								<button
-									class="px-4 py-2 rounded-full text-sm font-bold transition-all duration-300 mb-2 md:mb-0
+									class="px-3 py-2 rounded-full text-sm font-bold transition-all duration-300 flex-shrink-0 whitespace-nowrap
 									{activeFilter === category
 										? 'bg-[var(--color-sunset-orange)] text-white shadow-lg scale-105'
 										: 'bg-[var(--color-cream)] text-[var(--color-deep-forest)] hover:bg-white hover:scale-105'}"
@@ -187,7 +210,7 @@
 					<div class="w-full md:w-auto flex items-center justify-between md:justify-end">
 						<label
 							for="sort"
-							class="text-[var(--color-cream)] mr-3 font-bold text-sm whitespace-nowrap"
+							class="text-[var(--color-cream)] mr-2 font-bold text-sm whitespace-nowrap"
 							>Ordenar por:</label
 						>
 						<div class="relative flex-grow md:flex-grow-0">
@@ -246,7 +269,7 @@
 								<span
 									class="absolute top-2 right-2 bg-[var(--color-deep-forest)] text-white text-xs font-bold px-2 py-1 rounded-sm opacity-90"
 								>
-									{product.category}
+									{displayCategory(product.category)}
 								</span>
 							</div>
 

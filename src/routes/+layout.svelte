@@ -3,6 +3,8 @@
 	import favicon from '$lib/assets/favicon.svg';
 	import ShareButton from '$lib/components/ShareButton.svelte';
 
+	import { page } from '$app/stores';
+
 	let { children } = $props();
 </script>
 
@@ -11,4 +13,7 @@
 </svelte:head>
 
 {@render children()}
-<ShareButton />
+
+{#if !$page.url.pathname.startsWith('/admin')}
+	<ShareButton />
+{/if}

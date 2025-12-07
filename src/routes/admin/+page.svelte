@@ -136,7 +136,21 @@
 	function sortByCategories() {
 		// Sort by category name, then by title
 		reorderItems = [...reorderItems].sort((a, b) => {
-			const catCompare = a.category.localeCompare(b.category);
+			const catA =
+				a.category === 'tenis' ||
+				a.category === 'Tenis' ||
+				a.category === 'tênis' ||
+				a.category === 'Tênis'
+					? 'Calçados'
+					: a.category;
+			const catB =
+				b.category === 'tenis' ||
+				b.category === 'Tenis' ||
+				b.category === 'tênis' ||
+				b.category === 'Tênis'
+					? 'Calçados'
+					: b.category;
+			const catCompare = catA.localeCompare(catB);
 			if (catCompare !== 0) return catCompare;
 			return a.title.localeCompare(b.title);
 		});
@@ -206,7 +220,15 @@
 
 	$: filteredProducts = data.products.filter((product) => {
 		const matchesSearch = product.title.toLowerCase().includes(searchTerm.toLowerCase());
-		const matchesCategory = selectedCategory === 'Todos' || product.category === selectedCategory;
+		const matchesCategory =
+			selectedCategory === 'Todos' ||
+			(selectedCategory === 'Calçados'
+				? product.category === 'tenis' ||
+					product.category === 'Tenis' ||
+					product.category === 'tênis' ||
+					product.category === 'Tênis' ||
+					product.category === 'Calçados'
+				: product.category === selectedCategory);
 		const matchesVisibility =
 			visibilityFilter === 'all'
 				? true
@@ -517,7 +539,14 @@
 								{/if}
 								<div class="flex-1 min-w-0">
 									<h3 class="font-bold text-[var(--color-deep-forest)] truncate">{item.title}</h3>
-									<p class="text-sm text-gray-500">{item.category} • {item.price}</p>
+									<p class="text-sm text-gray-500">
+										{item.category === 'tenis' ||
+										item.category === 'Tenis' ||
+										item.category === 'tênis' ||
+										item.category === 'Tênis'
+											? 'Calçados'
+											: item.category} • {item.price}
+									</p>
 								</div>
 							</div>
 						{/each}
@@ -619,7 +648,7 @@
 									>
 										<option value="" disabled selected={!editingProduct}>Selecione...</option>
 										{#each categories.filter((c) => c !== 'Todos') as cat}
-											<option value={cat}>{cat}</option>
+											<option value={cat === 'Calçados' ? 'Tênis' : cat}>{cat}</option>
 										{/each}
 									</select>
 								</div>
@@ -886,7 +915,12 @@
 											<span
 												class="px-3 py-1 rounded-full text-xs font-bold bg-[var(--color-cream)] text-[var(--color-deep-forest)]"
 											>
-												{product.category}
+												{product.category === 'tenis' ||
+												product.category === 'Tenis' ||
+												product.category === 'tênis' ||
+												product.category === 'Tênis'
+													? 'Calçados'
+													: product.category}
 											</span>
 										</td>
 										<td class="px-6 py-4 font-bold text-[var(--color-sunset-orange)]">
@@ -1017,7 +1051,12 @@
 										<span
 											class="px-2 py-0.5 rounded text-[10px] font-bold bg-[var(--color-cream)] text-[var(--color-deep-forest)] uppercase tracking-wide"
 										>
-											{product.category}
+											{product.category === 'tenis' ||
+											product.category === 'Tenis' ||
+											product.category === 'tênis' ||
+											product.category === 'Tênis'
+												? 'Calçados'
+												: product.category}
 										</span>
 										<button
 											on:click={() => startEdit(product)}
