@@ -109,8 +109,10 @@
 			// Sync filter state when entering mode
 			lastFilterState = JSON.stringify({ selectedCategory, searchTerm, visibilityFilter });
 
-			// Initialize items
-			reorderItems = [...filteredProducts].sort((a, b) => (a.position || 0) - (b.position || 0));
+			// Initialize items - only visible ones
+			reorderItems = [...filteredProducts]
+				.filter((p) => p.is_visible)
+				.sort((a, b) => (a.position || 0) - (b.position || 0));
 			if (reorderItems.every((p) => !p.position)) {
 				reorderItems.sort((a, b) => b.id - a.id);
 			}
@@ -124,8 +126,10 @@
 		const currentFilterState = JSON.stringify({ selectedCategory, searchTerm, visibilityFilter });
 		if (currentFilterState !== lastFilterState) {
 			lastFilterState = currentFilterState;
-			// Update reorderItems only when filters change
-			reorderItems = [...filteredProducts].sort((a, b) => (a.position || 0) - (b.position || 0));
+			// Update reorderItems only when filters change - only visible ones
+			reorderItems = [...filteredProducts]
+				.filter((p) => p.is_visible)
+				.sort((a, b) => (a.position || 0) - (b.position || 0));
 
 			if (reorderItems.every((p) => !p.position)) {
 				reorderItems.sort((a, b) => b.id - a.id);

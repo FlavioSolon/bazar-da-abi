@@ -1,6 +1,6 @@
 import { supabase, s3 } from '$lib/supabaseClient';
 import { fail } from '@sveltejs/kit';
-import { PutObjectCommand } from '@aws-sdk/client-s3';
+import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 
 export const load = async ({ setHeaders }) => {
     setHeaders({
@@ -104,6 +104,36 @@ export const actions = {
 
         if (!id) {
             return fail(400, { message: 'ID do produto inválido.' });
+        }
+
+        // 1. Fetch product to get image URLs
+        const { data: product, error: fetchError } = await supabase
+            .from('products')
+            .select('image_1, image_2, image_3')
+            .eq('id', id)
+            .single();
+
+        if (fetchError) {
+            console.error('Error fetching product details for deletion:', fetchError);
+        } else if (product) {
+            // 2. Delete images from S3
+            const images = [product.image_1, product.image_2, product.image_3].filter(Boolean);
+
+            for (const imageUrl of images) {
+                try {
+                    // Extract filename from URL (assuming standard Supabase/S3 URL structure)
+                    const fileName = imageUrl.split('/').pop();
+
+                    await s3.send(new DeleteObjectCommand({
+                        Bucket: 'products',
+                        Key: fileName
+                    }));
+                    console.log(`Deleted image from S3: ${fileName}`);
+                } catch (err) {
+                    console.error('Error deleting image from S3:', err);
+                    // Continue even if image deletion fails
+                }
+            }
         }
 
         const { error } = await supabase
