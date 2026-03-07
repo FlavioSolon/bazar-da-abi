@@ -54,3 +54,6 @@ create policy "Public Update Objects" on storage.objects for update using ( buck
 
 drop policy if exists "Public Delete Objects" on storage.objects;
 create policy "Public Delete Objects" on storage.objects for delete using ( bucket_id = 'products' );
+
+-- Reload schema cache to apply changes automatically
+NOTIFY pgrst, 'reload_schema';

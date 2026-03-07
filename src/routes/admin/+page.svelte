@@ -446,9 +446,9 @@
 					<div class="border-t border-gray-100 p-5 bg-gray-50/50" transition:slide>
 						<div class="grid md:grid-cols-2 gap-4">
 							<div>
-								<label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
-									>API Key (Produção)</label
-								>
+								<p class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
+									API Key (Produção)
+								</p>
 								<div class="flex gap-2">
 									<input
 										type="password"
@@ -465,9 +465,9 @@
 								</div>
 							</div>
 							<div>
-								<label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
-									>Status</label
-								>
+								<p class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
+									Status
+								</p>
 								<div
 									class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-700"
 								>
@@ -862,7 +862,7 @@
 											✕ Cancelar edição
 										</button>
 									{:else}
-										<div />
+										<div></div>
 									{/if}
 									<button
 										type="submit"
@@ -988,6 +988,7 @@
 												<input type="hidden" name="is_visible" value={product.is_visible} />
 												<button
 													type="submit"
+													aria-label="Alterar visibilidade"
 													class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none {product.is_visible
 														? 'bg-[var(--color-deep-forest)]'
 														: 'bg-gray-200'}"
@@ -996,7 +997,7 @@
 														class="inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform shadow {product.is_visible
 															? 'translate-x-4'
 															: 'translate-x-1'}"
-													/>
+													></span>
 												</button>
 											</form>
 										</td>
@@ -1073,6 +1074,7 @@
 										>
 										<div class="flex gap-0.5">
 											<button
+												aria-label="Editar"
 												on:click={() => startEdit(product)}
 												class="text-gray-300 hover:text-[var(--color-sunset-orange)] p-1.5 transition"
 											>
@@ -1091,6 +1093,7 @@
 												>
 											</button>
 											<button
+												aria-label="Excluir"
 												on:click={() => promptDelete(product.id)}
 												class="text-gray-300 hover:text-red-500 p-1.5 transition"
 											>
@@ -1122,6 +1125,7 @@
 										<input type="hidden" name="is_visible" value={product.is_visible} />
 										<button
 											type="submit"
+											aria-label="Alterar visibilidade do produto"
 											class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors {product.is_visible
 												? 'bg-[var(--color-deep-forest)]'
 												: 'bg-gray-200'}"
@@ -1130,7 +1134,7 @@
 												class="inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform shadow {product.is_visible
 													? 'translate-x-4'
 													: 'translate-x-1'}"
-											/>
+											></span>
 										</button>
 										<span class="text-xs text-gray-400"
 											>{product.is_visible ? 'Visível' : 'Oculto'}</span
@@ -1205,9 +1209,15 @@
 			<div
 				class="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4"
 				transition:fade
+				role="button"
+				tabindex="0"
 				on:click|self={closeImageModal}
+				on:keydown={(e) => {
+					if (e.key === 'Escape' || e.key === 'Enter') closeImageModal();
+				}}
 			>
 				<button
+					aria-label="Fechar"
 					on:click={closeImageModal}
 					class="absolute top-4 right-4 text-white/70 hover:text-white p-2"
 				>

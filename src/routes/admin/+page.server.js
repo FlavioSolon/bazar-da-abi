@@ -26,33 +26,39 @@ export const load = async ({ setHeaders }) => {
     return { products };
 };
 
-// ── Upload helper: convert to AVIF 800×1000 and upload ───────────────────────
+// ── Upload helper: convert to WEBP 800×1000 and upload ───────────────────────
 /** @param {File} file */
 async function uploadFile(file) {
     if (!file || file.size === 0) return null;
 
     const arrayBuffer = await file.arrayBuffer();
     const inputBuffer = Buffer.from(arrayBuffer);
-    let avifBuffer;
+
+    let processedBuffer;
+    let contentType = 'image/webp';
+    let ext = 'webp';
+
     try {
-        avifBuffer = await sharp(inputBuffer)
-            .resize(800, 1000, { fit: 'cover', withoutEnlargement: true })
-            .avif({ quality: 70 })
+        processedBuffer = await sharp(inputBuffer)
+            .resize({ width: 800, height: 1000, fit: 'cover', withoutEnlargement: true })
+            .webp({ quality: 80 })
             .toBuffer();
     } catch (/** @type {any} */ err) {
-        console.warn('AVIF conversion failed, uploading as-is:', err.message);
-        avifBuffer = inputBuffer;
+        console.warn('WEBP conversion failed, uploading as-is:', err.message);
+        processedBuffer = inputBuffer;
+        contentType = file.type || 'application/octet-stream';
+        ext = file.name.split('.').pop() || 'jpg';
     }
 
-    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.avif`;
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${ext}`;
 
     try {
         await s3.send(
             new PutObjectCommand({
                 Bucket: BUCKET,
                 Key: fileName,
-                Body: avifBuffer,
-                ContentType: 'image/avif',
+                Body: processedBuffer,
+                ContentType: contentType,
                 ACL: 'public-read'
             })
         );
@@ -111,6 +117,16 @@ export const actions = {
 
         if (error) {
             console.error('Error creating product:', error);
+            // Delete uploaded files since record creation failed
+            await Promise.all([
+                deleteFileFromUrl(image_1),
+                deleteFileFromUrl(image_2),
+                deleteFileFromUrl(image_3)
+            ]);
+
+            if (error?.code === 'PGRST204') {
+                return fail(500, { message: 'Erro de Tabela Desatualizada. Rode o setup_db.sql no Supabase novamente para atualizar.' });
+            }
             return fail(500, { message: 'Erro ao criar produto. Tente novamente.' });
         }
 
