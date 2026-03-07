@@ -92,7 +92,7 @@
 
 	async function handleLogin() {
 		const h = await hashString(passwordInput.toLowerCase());
-		if (h === 'dcac484646261545fc9eecb08f4c475ca24fd0bfe36bace0ec04879de762283e') {
+		if (h === '48b84784cebeafe121c45c3df3268b2aab2698e2ff4fff2d5465e217eeb71be5') {
 			isAuthenticated = true;
 			sessionStorage.setItem('admin_authenticated', 'true');
 			authError = false;
@@ -299,7 +299,7 @@
 						type={showPassword ? 'text' : 'password'}
 						bind:value={passwordInput}
 						placeholder="Senha..."
-						class="w-full px-6 py-4 rounded-xl border-2 border-gray-100 bg-gray-50 focus:bg-white focus:border-[var(--color-sunset-orange)] focus:ring-4 focus:ring-[var(--color-sunset-orange)]/10 outline-none text-center text-xl tracking-widest transition-all pr-12 {authError
+						class="w-full px-6 py-4 rounded-xl border-2 border-gray-100 bg-gray-50 focus:bg-white focus:border-[var(--color-sunset-orange)] focus:ring-4 focus:ring-[var(--color-sunset-orange)]/10 outline-none text-center text-gray-900 text-xl tracking-widest transition-all pr-12 {authError
 							? 'border-red-500 animate-pulse'
 							: ''}"
 						autofocus
