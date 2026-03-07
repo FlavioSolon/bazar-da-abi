@@ -1,370 +1,542 @@
 <script>
-	import Hero from '$lib/components/Hero.svelte';
-	import About from '$lib/components/About.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import Carousel from '$lib/components/Carousel.svelte';
-	import { fly, fade } from 'svelte/transition';
+	import ProductModal from '$lib/components/ProductModal.svelte';
+	import CartDrawer from '$lib/components/CartDrawer.svelte';
+	import { cart, cartCount } from '$lib/stores/cartStore';
+	import { fly, fade, slide } from 'svelte/transition';
+	import { tick } from 'svelte';
 
 	export let data;
 
-	// State
-	let activeFilter = 'Todos';
-	let sortBy = 'newest'; // 'newest', 'price-asc', 'price-desc'
-	let currentPage = 1;
-	const itemsPerPage = 9;
-
+	// ── Categories ──────────────────────────────────────────────────────────────
 	const categories = [
 		'Todos',
-		'Blazer',
-		'Short',
-		'Calçados',
+		'Novos',
+		'Bolsas crochet',
+		'Peças masculinas',
+		'Peças unissex',
 		'Acessórios',
-		'Camisa',
+		'Bonés',
+		'Croppeds',
+		'Regatas',
+		'Camisas',
+		'Camisas sociais',
 		'Calças',
-		'Vestidos',
-		'Casacos/Moletons',
-		'Outros'
+		'Bermudas',
+		'Shorts',
+		'Calçados',
+		'Importados 🇺🇸',
+		'Vestidos românticos',
+		'Vestidos festa',
+		'Casacos',
+		'Academia',
+		'Bolsas'
 	];
 
-	// Reactive Logic
+	// ── Shirt sizes / shoe sizes ─────────────────────────────────────────────────
+	const shirtSizes = ['PP', 'P', 'M', 'G', 'GG', 'XGG'];
+	const shoeSizes = ['33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44'];
+
+	const isShoeCategory = (cat) => cat === 'Calçados';
+
+	// ── State ────────────────────────────────────────────────────────────────────
+	let activeFilter = 'Todos';
+	let sizeFilter = '';
+	let minPrice = 0;
+	let maxPrice = 0; // 0 = no max
+	let sortBy = 'newest';
+	let showFiltersMobile = false;
+	let selectedProduct = null;
+	let cartOpen = false;
+	let searchQuery = '';
+
+	$: allPrices = data.products
+		.map((p) => parseFloat(String(p.price).replace('R$', '').replace(',', '.').trim()))
+		.filter((n) => !isNaN(n));
+	$: globalMax = allPrices.length ? Math.ceil(Math.max(...allPrices)) : 500;
+
+	// ── Reactive filter chain ────────────────────────────────────────────────────
 	$: filteredProducts = data.products.filter((p) => {
-		if (activeFilter === 'Todos') return true;
-		if (activeFilter === 'Calçados') {
-			return (
-				p.category === 'tenis' ||
-				p.category === 'Tenis' ||
-				p.category === 'tênis' ||
-				p.category === 'Tênis' ||
-				p.category === 'Calçados'
-			);
+		if (activeFilter !== 'Todos' && p.category !== activeFilter) return false;
+		if (searchQuery.trim() && !p.title.toLowerCase().includes(searchQuery.toLowerCase()))
+			return false;
+		if (sizeFilter && p.size !== sizeFilter) return false;
+		if (maxPrice > 0) {
+			const price = parseFloat(String(p.price).replace('R$', '').replace(',', '.').trim());
+			if (!isNaN(price) && price > maxPrice) return false;
 		}
-		return p.category === activeFilter;
+		return true;
 	});
 
 	$: sortedProducts = [...filteredProducts].sort((a, b) => {
 		if (sortBy === 'price-asc') {
 			return (
-				parseFloat(a.price.replace('R$', '').replace(',', '.').trim()) -
-				parseFloat(b.price.replace('R$', '').replace(',', '.').trim())
+				parseFloat(String(a.price).replace('R$', '').replace(',', '.').trim()) -
+				parseFloat(String(b.price).replace('R$', '').replace(',', '.').trim())
 			);
 		} else if (sortBy === 'price-desc') {
 			return (
-				parseFloat(b.price.replace('R$', '').replace(',', '.').trim()) -
-				parseFloat(a.price.replace('R$', '').replace(',', '.').trim())
+				parseFloat(String(b.price).replace('R$', '').replace(',', '.').trim()) -
+				parseFloat(String(a.price).replace('R$', '').replace(',', '.').trim())
 			);
-		} else {
-			// Default sort: Position (ascending), then Newest (ID descending)
-			const posA = a.position !== null && a.position !== undefined ? a.position : 999999;
-			const posB = b.position !== null && b.position !== undefined ? b.position : 999999;
-
-			if (posA !== posB) {
-				return posA - posB;
-			}
-			return b.id - a.id;
 		}
+		const posA = a.position !== null && a.position !== undefined ? a.position : 999999;
+		const posB = b.position !== null && b.position !== undefined ? b.position : 999999;
+		if (posA !== posB) return posA - posB;
+		return b.id - a.id;
 	});
 
-	$: totalPages = Math.ceil(sortedProducts.length / itemsPerPage);
+	$: if (activeFilter || sizeFilter || sortBy) sizeFilter = '';
 
-	$: if (activeFilter || sortBy) currentPage = 1;
+	// Check whether current category has shoe sizes
+	$: currentSizes = isShoeCategory(activeFilter) ? shoeSizes : shirtSizes;
 
-	$: paginatedProducts = sortedProducts.slice(
-		(currentPage - 1) * itemsPerPage,
-		currentPage * itemsPerPage
-	);
-
-	function goToPage(page) {
-		if (page >= 1 && page <= totalPages) {
-			currentPage = page;
-			document.getElementById('vitrine')?.scrollIntoView({ behavior: 'smooth' });
-		}
+	function openProduct(p) {
+		selectedProduct = p;
 	}
 
-	function getWhatsAppLink(product) {
-		if (!product.buy_link) return '';
-
-		// Check if it's a WhatsApp link
-		if (product.buy_link.includes('wa.me') || product.buy_link.includes('whatsapp.com')) {
-			const price = product.price.startsWith('R$') ? product.price : `R$ ${product.price}`;
-			const message = `Olá! Vi este produto no Bazar da Abi e fiquei interessada:\n\n*${product.title}*\nPreço: ${price}\n\nAinda está disponível?`;
-			const encodedMessage = encodeURIComponent(message);
-
-			// If link already has params, append with &, otherwise ?
-			const separator = product.buy_link.includes('?') ? '&' : '?';
-			return `${product.buy_link}${separator}text=${encodedMessage}`;
-		}
-
-		return product.buy_link;
+	function closeProduct() {
+		selectedProduct = null;
 	}
 
-	function displayCategory(category) {
-		if (
-			category === 'tenis' ||
-			category === 'Tenis' ||
-			category === 'tênis' ||
-			category === 'Tênis'
-		)
-			return 'Calçados';
-		return category;
+	function formatPrice(price) {
+		const n = parseFloat(String(price).replace('R$', '').replace(',', '.').trim());
+		return isNaN(n) ? price : `R$ ${n.toFixed(2).replace('.', ',')}`;
+	}
+
+	function handleKeydown(e, product) {
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			openProduct(product);
+		}
 	}
 </script>
 
 <svelte:head>
-	<title>Bazar da Abi | Desapegos com Propósito</title>
+	<title>A Garagem | Bazar Online</title>
 	<meta
 		name="description"
-		content="Bazar da Abi - Roupas, acessórios e muito mais. Todo valor arrecadado apoia missões."
+		content="A Garagem — Peças únicas, estilo sem filtro. Bazar online em Manaus."
 	/>
-
-	<!-- Open Graph / Facebook -->
 	<meta property="og:type" content="website" />
-	<meta property="og:url" content="https://bazar-da-abi.vercel.app/" />
-	<meta property="og:title" content="Bazar da Abi | Desapegos com Propósito" />
-	<meta
-		property="og:description"
-		content="Do meu armário para novas histórias. Desapegos com propósito."
-	/>
-	<meta property="og:image" content="https://bazar-da-abi.vercel.app/og-image.png" />
-	<meta property="og:image:type" content="image/png" />
-	<meta property="og:site_name" content="Bazar da Abi" />
-
-	<!-- Twitter -->
-	<meta property="twitter:card" content="summary_large_image" />
-	<meta property="twitter:url" content="https://bazar-da-abi.vercel.app/" />
-	<meta property="twitter:title" content="Bazar da Abi | Desapegos com Propósito" />
-	<meta
-		property="twitter:description"
-		content="Do meu armário para novas histórias. Desapegos com propósito."
-	/>
-	<meta property="twitter:image" content="https://bazar-da-abi.vercel.app/og-image.png" />
-
-	<!-- Schema.org / Google / WhatsApp (fallback) -->
-	<meta itemprop="name" content="Bazar da Abi | Desapegos com Propósito" />
-	<meta
-		itemprop="description"
-		content="Do meu armário para novas histórias. Desapegos com propósito."
-	/>
-	<meta itemprop="image" content="https://bazar-da-abi.vercel.app/og-image.png" />
+	<meta property="og:title" content="A Garagem | Bazar Online" />
+	<meta property="og:description" content="Peças únicas, estilo sem filtro." />
+	<meta property="og:site_name" content="A Garagem" />
+	<meta itemprop="name" content="A Garagem | Bazar Online" />
 </svelte:head>
 
-<main class="w-full bg-gray-50">
-	<Hero />
-	<About />
-
-	<section
-		id="vitrine"
-		class="py-24 px-4 sm:px-6 bg-[var(--color-deep-forest)] relative min-h-[800px]"
+<div class="flex flex-col min-h-screen bg-[#f7f5f2]">
+	<!-- ── Sticky Top Bar ──────────────────────────────────────────────────── -->
+	<header
+		class="sticky top-0 z-50 bg-[var(--color-deep-forest)] text-white shadow-lg shrink-0"
+		style="-webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);"
 	>
-		<div class="container mx-auto relative z-10 max-w-7xl">
-			<div class="text-center mb-8">
-				<h2
-					class="font-curly text-4xl md:text-5xl text-[var(--color-cream)] mb-4"
-					in:fly={{ y: -20, duration: 1000 }}
-				>
-					A Vitrine
-				</h2>
-				<div class="w-24 h-1 bg-[var(--color-sunset-orange)] mx-auto rounded-full"></div>
+		<div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+			<!-- Logo / Brand -->
+			<div>
+				<span class="font-display text-2xl tracking-tight text-[var(--color-cream)]">
+					A Garagem
+				</span>
+				<span class="hidden sm:inline text-xs text-white/50 ml-2 font-body">Bazar Online</span>
 			</div>
 
-			<!-- Sticky Controls Container -->
-			<div
-				class="sticky top-0 z-50 py-4 -mx-4 px-4 sm:mx-0 sm:px-0 bg-[var(--color-deep-forest)]/95 shadow-lg mb-8 transition-all duration-300 border-b border-white/10 sm:rounded-2xl sm:static sm:bg-white/5 sm:border sm:shadow-none"
-				style="-webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);"
-			>
-				<div class="flex flex-col md:flex-row justify-between items-center gap-2">
-					<!-- Categories (Desktop: Buttons, Mobile: Select) -->
-					<div class="w-full md:flex-1 md:min-w-0">
-						<!-- Desktop/Tablet View -->
-						<div
-							class="hidden md:flex space-x-1 flex-nowrap overflow-x-auto scrollbar-hide py-2 px-1"
+			<!-- Actions -->
+			<div class="flex items-center gap-2">
+				<!-- Cart -->
+				<button
+					class="relative p-2 rounded-full hover:bg-white/10 transition"
+					on:click={() => (cartOpen = true)}
+					aria-label="Abrir carrinho"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						class="h-6 w-6"
+						fill="none"
+						viewBox="0 0 24 24"
+						stroke="currentColor"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+						/>
+					</svg>
+					{#if $cartCount > 0}
+						<span
+							class="absolute -top-0.5 -right-0.5 bg-[var(--color-sunset-orange)] text-white text-[10px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center leading-none px-1 shadow-md"
+							in:fly={{ y: -4, duration: 200 }}
 						>
-							{#each categories as category}
+							{$cartCount}
+						</span>
+					{/if}
+				</button>
+			</div>
+		</div>
+	</header>
+
+	<!-- Main Content Area -->
+	<div class="flex-1 w-full max-w-7xl mx-auto px-4 py-6 flex flex-col lg:flex-row gap-8">
+		<!-- ── Mobile Filter Button ────────────────────────────────────────────── -->
+		<div class="lg:hidden w-full sticky top-[68px] z-40 bg-[#f7f5f2] pt-2 pb-4">
+			<button
+				class="w-full bg-[var(--color-deep-forest)] text-white font-bold py-3 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transition hover:bg-[var(--color-sunset-orange)]"
+				on:click={() => (showFiltersMobile = !showFiltersMobile)}
+			>
+				<svg
+					xmlns="http://www.w3.org/2000/svg"
+					class="h-5 w-5"
+					fill="none"
+					viewBox="0 0 24 24"
+					stroke="currentColor"
+				>
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"
+					/>
+				</svg>
+				{showFiltersMobile ? 'Fechar Filtros e Categorias' : 'Filtros e Categorias'}
+				{#if activeFilter !== 'Todos' || sizeFilter || searchQuery}
+					<span class="bg-[var(--color-sunset-orange)] w-2.5 h-2.5 rounded-full ml-1"></span>
+				{/if}
+			</button>
+
+			{#if showFiltersMobile}
+				<div class="bg-white rounded-xl shadow-lg mt-3 p-4 border border-gray-100" transition:slide>
+					<!-- Search -->
+					<div class="relative mb-5">
+						<input
+							type="text"
+							bind:value={searchQuery}
+							placeholder="Buscar peças..."
+							class="w-full bg-gray-50 text-gray-800 placeholder-gray-400 rounded-lg px-4 py-3 text-sm border border-gray-200 focus:outline-none focus:border-[var(--color-deep-forest)] transition"
+						/>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							class="h-4 w-4 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+						>
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+							/>
+						</svg>
+					</div>
+
+					<!-- Sorting -->
+					<div class="mb-5">
+						<p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
+							Ordenar
+						</p>
+						<select
+							bind:value={sortBy}
+							class="w-full bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-lg px-3 py-2.5 focus:outline-none focus:border-[var(--color-deep-forest)]"
+						>
+							<option value="newest">Destaques</option>
+							<option value="price-asc">Menor preço</option>
+							<option value="price-desc">Maior preço</option>
+						</select>
+					</div>
+
+					<!-- Categories -->
+					<div class="mb-5">
+						<p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
+							Categorias
+						</p>
+						<div class="flex flex-wrap gap-2">
+							{#each categories as cat}
 								<button
-									class="px-3 py-2 rounded-full text-sm font-bold transition-all duration-300 flex-shrink-0 whitespace-nowrap
-									{activeFilter === category
-										? 'bg-[var(--color-sunset-orange)] text-white shadow-lg scale-105'
-										: 'bg-[var(--color-cream)] text-[var(--color-deep-forest)] hover:bg-white hover:scale-105'}"
-									on:click={() => (activeFilter = category)}
+									class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all
+										{activeFilter === cat
+										? 'bg-[var(--color-deep-forest)] text-white border-[var(--color-deep-forest)]'
+										: 'bg-white text-gray-600 border-gray-200'}"
+									on:click={() => {
+										activeFilter = cat;
+										sizeFilter = '';
+									}}
 								>
-									{category}
+									{cat}
 								</button>
 							{/each}
 						</div>
-
-						<!-- Mobile View -->
-						<div class="block md:hidden w-full">
-							<label for="category-mobile" class="sr-only">Categoria</label>
-							<select
-								id="category-mobile"
-								bind:value={activeFilter}
-								class="w-full appearance-none bg-[var(--color-cream)] text-[var(--color-deep-forest)] font-bold py-3 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-sunset-orange)] text-base shadow-sm"
-							>
-								{#each categories as category}
-									<option value={category}>{category}</option>
-								{/each}
-							</select>
-						</div>
 					</div>
 
-					<!-- Sort Dropdown -->
-					<div class="w-full md:w-auto flex items-center justify-between md:justify-end">
-						<label
-							for="sort"
-							class="text-[var(--color-cream)] mr-2 font-bold text-sm whitespace-nowrap"
-							>Ordenar por:</label
-						>
-						<div class="relative flex-grow md:flex-grow-0">
-							<select
-								id="sort"
-								bind:value={sortBy}
-								class="w-full md:w-auto appearance-none bg-[var(--color-cream)] text-[var(--color-deep-forest)] font-bold py-2 pl-4 pr-10 rounded-full focus:outline-none focus:ring-2 focus:ring-[var(--color-sunset-orange)] cursor-pointer text-base sm:text-sm"
-							>
-								<option value="newest">Destaques</option>
-								<option value="price-asc">Menor Preço</option>
-								<option value="price-desc">Maior Preço</option>
-							</select>
-							<div
-								class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[var(--color-deep-forest)]"
-							>
-								<svg
-									class="fill-current h-4 w-4"
-									xmlns="http://www.w3.org/2000/svg"
-									viewBox="0 0 20 20"
-									><path
-										d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"
-									/></svg
-								>
+					<!-- Size Filter -->
+					{#if activeFilter !== 'Todos'}
+						<div>
+							<p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
+								Tamanho
+							</p>
+							<div class="flex flex-wrap gap-2">
+								{#each currentSizes as sz}
+									<button
+										class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all
+											{sizeFilter === sz
+											? 'bg-[var(--color-sunset-orange)] text-white border-[var(--color-sunset-orange)] text-white shadow-sm'
+											: 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'}"
+										on:click={() => (sizeFilter = sizeFilter === sz ? '' : sz)}
+									>
+										{sz}
+									</button>
+								{/each}
 							</div>
 						</div>
-					</div>
+					{/if}
+
+					<button
+						class="w-full bg-gray-100 text-gray-600 font-bold py-2 mt-6 rounded-lg hover:bg-gray-200 transition text-sm"
+						on:click={() => (showFiltersMobile = false)}>Ocultar</button
+					>
 				</div>
+			{/if}
+		</div>
+
+		<!-- ── Desktop Sidebar Filters ──────────────────────────────────────── -->
+		<aside class="hidden lg:block w-64 shrink-0">
+			<div class="sticky top-[100px]">
+				<!-- Search -->
+				<div class="relative mb-8">
+					<input
+						type="text"
+						bind:value={searchQuery}
+						placeholder="Buscar peças..."
+						class="w-full bg-white text-gray-800 placeholder-gray-400 rounded-xl shadow-sm px-4 py-3 text-sm border border-transparent focus:outline-none focus:border-[var(--color-deep-forest)] focus:ring-2 focus:ring-[var(--color-deep-forest)]/10 transition"
+					/>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						class="h-4 w-4 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2"
+						fill="none"
+						viewBox="0 0 24 24"
+						stroke="currentColor"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+						/>
+					</svg>
+				</div>
+
+				<!-- Sorting -->
+				<div class="bg-white rounded-2xl shadow-sm p-5 mb-6 border border-gray-50">
+					<p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Ordenar</p>
+					<select
+						bind:value={sortBy}
+						class="w-full bg-gray-50 border border-gray-200 text-gray-700 text-sm font-bold rounded-lg px-3 py-2.5 focus:outline-none focus:border-[var(--color-deep-forest)] cursor-pointer"
+					>
+						<option value="newest">Destaques</option>
+						<option value="price-asc">Menor preço</option>
+						<option value="price-desc">Maior preço</option>
+					</select>
+				</div>
+
+				<!-- Categories list -->
+				<div
+					class="bg-white rounded-2xl shadow-sm p-4 border border-gray-50 h-[45vh] overflow-y-auto scrollbar-thin"
+				>
+					<p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3 px-2">
+						Categorias
+					</p>
+					<ul class="space-y-1">
+						{#each categories as cat}
+							<li>
+								<button
+									class="w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-colors
+										{activeFilter === cat
+										? 'bg-[var(--color-deep-forest)] text-white'
+										: 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}"
+									on:click={() => {
+										activeFilter = cat;
+										sizeFilter = '';
+									}}
+								>
+									{cat}
+								</button>
+							</li>
+						{/each}
+					</ul>
+				</div>
+
+				<!-- Desktop Size Filter -->
+				{#if activeFilter !== 'Todos'}
+					<div
+						class="bg-white rounded-2xl shadow-sm p-5 mt-6 border border-gray-50"
+						transition:slide
+					>
+						<p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">
+							Filtrar Tamanho
+						</p>
+						<div class="flex flex-wrap gap-2">
+							{#each currentSizes as sz}
+								<button
+									class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all
+										{sizeFilter === sz
+										? 'bg-[var(--color-sunset-orange)] text-white border-[var(--color-sunset-orange)] shadow-sm'
+										: 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'}"
+									on:click={() => (sizeFilter = sizeFilter === sz ? '' : sz)}
+								>
+									{sz}
+								</button>
+							{/each}
+						</div>
+					</div>
+				{/if}
+			</div>
+		</aside>
+
+		<!-- ── Product Grid ────────────────────────────────────────────────────── -->
+		<main class="flex-1 w-full">
+			<div class="mb-4 flex items-center justify-between">
+				<h1 class="text-xl font-display text-[var(--color-deep-forest)]">
+					{activeFilter === 'Todos' ? 'Todas as Peças' : activeFilter}
+					{#if searchQuery}<span class="text-gray-400 text-sm ml-2">buscando "{searchQuery}"</span
+						>{/if}
+				</h1>
+				<span class="text-xs font-bold text-gray-400 bg-gray-200 px-2.5 py-1 rounded-full"
+					>{sortedProducts.length} peças</span
+				>
 			</div>
 
-			<!-- Products Grid -->
-			{#if paginatedProducts.length > 0}
-				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10 mb-16">
-					{#each paginatedProducts as product, i (product.id)}
+			{#if sortedProducts.length > 0}
+				<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+					{#each sortedProducts as product, i (product.id)}
 						<div
-							class="group bg-white p-4 pb-6 shadow-xl transform transition duration-300 ease-out hover:-translate-y-2 hover:shadow-2xl relative flex flex-col"
-							style="border-radius: {i % 2 === 0
-								? '2% 1% 2% 1% / 1% 2% 1% 2%'
-								: '1% 2% 1% 2% / 2% 1% 2% 1%'};"
-							in:fly={{ y: 30, duration: 500, delay: i * 50 }}
+							role="button"
+							tabindex="0"
+							class="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left active:scale-[0.98] flex flex-col focus:outline-none focus:ring-2 focus:ring-[var(--color-sunset-orange)]"
+							on:click={() => openProduct(product)}
+							on:keydown={(e) => handleKeydown(e, product)}
+							in:fly={{ y: 20, duration: 300, delay: Math.min(i * 30, 300) }}
 						>
-							<div class="aspect-[4/5] overflow-hidden mb-4 bg-gray-100 rounded-sm relative">
+							<!-- Image Container -->
+							<div class="relative aspect-[3/4] bg-gray-100 overflow-hidden">
 								<Carousel
 									images={[product.image_1, product.image_2, product.image_3].filter(Boolean)}
 									alt={product.title}
 								/>
-								{#if !product.is_visible}
-									<div
-										class="absolute inset-0 bg-black/50 flex items-center justify-center backdrop-blur-sm z-20"
+								<!-- Touch overlay so Carousel clicks pass through if we want them to, or we intercept top level. 
+									Since Carousel has buttons inside, we wrapped the card in div role="button" above. -->
+								<div class="absolute inset-x-0 bottom-0 h-10 -z-10" />
+								<!-- spacer padding -->
+
+								<!-- Category badge -->
+								<span
+									class="absolute top-2 left-2 pointer-events-none bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-sm"
+								>
+									{product.category}
+								</span>
+								<!-- New badge -->
+								{#if product.category === 'Novos'}
+									<span
+										class="absolute top-2 right-2 pointer-events-none bg-[var(--color-sunset-orange)] text-white text-[10px] font-bold px-2 py-0.5 rounded-full"
 									>
-										<span class="text-white font-bold px-4 py-2 border-2 border-white rounded-lg"
-											>VENDIDO</span
+										✨ Novo
+									</span>
+								{/if}
+								<!-- Sold overlay -->
+								{#if !product.is_visible || product.quantity <= 0}
+									<div
+										class="absolute inset-0 bg-black/60 flex items-center justify-center pointer-events-none z-10"
+									>
+										<span
+											class="text-white font-black text-sm border-2 border-white rounded-xl px-3 py-1 rotate-[-10deg] shadow-[0_0_15px_rgba(0,0,0,0.5)] bg-black/40 backdrop-blur-sm"
+											>ESGOTADO</span
 										>
 									</div>
 								{/if}
-								<!-- Badge for Category -->
-								<span
-									class="absolute top-2 right-2 bg-[var(--color-deep-forest)] text-white text-xs font-bold px-2 py-1 rounded-sm opacity-90"
-								>
-									{displayCategory(product.category)}
-								</span>
 							</div>
 
-							<div class="text-center flex-grow flex flex-col justify-between">
-								<div>
-									<h3
-										class="font-display text-2xl text-[var(--color-deep-forest)] mb-1 leading-tight"
+							<!-- Info -->
+							<div class="p-3 sm:p-4 flex flex-col flex-1 pointer-events-none">
+								<p
+									class="text-[var(--color-deep-forest)] font-bold text-sm leading-tight line-clamp-2 flex-1"
+								>
+									{product.title}
+								</p>
+								<div class="mt-3 flex items-center justify-between">
+									<span class="text-[var(--color-sunset-orange)] font-black text-base">
+										{formatPrice(product.price)}
+									</span>
+									<span
+										class="text-white text-xs font-bold bg-[var(--color-deep-forest)] group-hover:bg-[var(--color-sunset-orange)] transition-colors px-3 py-1 rounded-full shadow-sm"
 									>
-										{product.title}
-									</h3>
-									<p class="font-body text-xl font-bold text-[var(--color-sunset-orange)] mb-4">
-										R$ {product.price}
-									</p>
+										Acessar
+									</span>
 								</div>
-
-								{#if product.buy_link}
-									<a
-										href={getWhatsAppLink(product)}
-										target="_blank"
-										rel="noopener noreferrer"
-										class="inline-block w-full bg-[var(--color-deep-forest)] text-white px-6 py-3 rounded-full text-sm font-bold uppercase tracking-wider hover:bg-[var(--color-sunset-orange)] transition-colors duration-300 shadow-md hover:shadow-lg"
-									>
-										Eu Quero
-									</a>
-								{/if}
 							</div>
 						</div>
 					{/each}
 				</div>
-
-				<!-- Pagination -->
-				{#if totalPages > 1}
-					<div class="flex justify-center items-center space-x-2 mt-8">
-						<button
-							class="w-10 h-10 rounded-full flex items-center justify-center bg-[var(--color-cream)] text-[var(--color-deep-forest)] font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white transition-colors"
-							on:click={() => goToPage(currentPage - 1)}
-							disabled={currentPage === 1}
-						>
-							&lt;
-						</button>
-
-						{#each Array(totalPages) as _, idx}
-							<button
-								class="w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all duration-300
-								{currentPage === idx + 1
-									? 'bg-[var(--color-sunset-orange)] text-white scale-110 shadow-md'
-									: 'bg-[var(--color-cream)] text-[var(--color-deep-forest)] hover:bg-white'}"
-								on:click={() => goToPage(idx + 1)}
-							>
-								{idx + 1}
-							</button>
-						{/each}
-
-						<button
-							class="w-10 h-10 rounded-full flex items-center justify-center bg-[var(--color-cream)] text-[var(--color-deep-forest)] font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white transition-colors"
-							on:click={() => goToPage(currentPage + 1)}
-							disabled={currentPage === totalPages}
-						>
-							&gt;
-						</button>
-					</div>
-				{/if}
 			{:else}
 				<div
-					class="text-center py-20 bg-white/5 rounded-2xl backdrop-blur-sm border border-white/10 mx-auto max-w-2xl"
+					class="flex flex-col items-center justify-center py-24 text-center bg-white rounded-3xl shadow-sm border border-gray-50 h-full"
 					in:fade
 				>
-					<div class="text-6xl mb-4">🍂</div>
-					<h3 class="font-display text-3xl text-[var(--color-cream)] mb-2">Ops! Nada por aqui.</h3>
-					<p class="text-[var(--color-cream)] opacity-80 text-lg">
-						Não encontramos produtos nesta categoria no momento.
+					<div class="text-6xl mb-4">🛍️</div>
+					<h3 class="text-xl font-bold text-gray-700 mb-2">Nenhuma peça encontrada</h3>
+					<p class="text-gray-400 text-sm mb-6 max-w-xs mx-auto">
+						Tente outro filtro, limpe a busca ou escolha uma categoria diferente.
 					</p>
 					<button
-						class="mt-6 text-[var(--color-sunset-orange)] font-bold hover:underline"
-						on:click={() => (activeFilter = 'Todos')}
+						class="bg-[var(--color-deep-forest)] text-white px-8 py-3 rounded-xl font-bold text-sm hover:bg-[var(--color-sunset-orange)] transition-colors shadow"
+						on:click={() => {
+							activeFilter = 'Todos';
+							sizeFilter = '';
+							searchQuery = '';
+						}}
 					>
-						Ver todos os produtos
+						Limpar filtros
 					</button>
 				</div>
 			{/if}
-		</div>
-	</section>
+		</main>
+	</div>
 
+	<!-- Spacer to push footer to bottom if content is small -->
+	<div class="mt-auto"></div>
 	<Footer />
-</main>
+</div>
+
+<!-- ── Product Modal ────────────────────────────────────────────────────── -->
+{#if selectedProduct}
+	<ProductModal product={selectedProduct} on:close={closeProduct} />
+{/if}
+
+<!-- ── Cart Drawer ──────────────────────────────────────────────────────── -->
+<CartDrawer open={cartOpen} on:close={() => (cartOpen = false)} />
 
 <style>
-	/* Hide scrollbar for Chrome, Safari and Opera */
 	.scrollbar-hide::-webkit-scrollbar {
 		display: none;
 	}
-
-	/* Hide scrollbar for IE, Edge and Firefox */
 	.scrollbar-hide {
-		-ms-overflow-style: none; /* IE and Edge */
-		scrollbar-width: none; /* Firefox */
+		-ms-overflow-style: none;
+		scrollbar-width: none;
+	}
+
+	.scrollbar-thin::-webkit-scrollbar {
+		width: 6px;
+	}
+	.scrollbar-thin::-webkit-scrollbar-track {
+		background: transparent;
+	}
+	.scrollbar-thin::-webkit-scrollbar-thumb {
+		background-color: #e5e7eb;
+		border-radius: 20px;
+	}
+
+	.line-clamp-2 {
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 	}
 </style>

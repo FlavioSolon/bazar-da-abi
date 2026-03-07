@@ -8,53 +8,76 @@
 	export let data;
 	export let form;
 
-	let searchTerm = '';
-	let selectedCategory = 'Todos';
-	let visibilityFilter = 'all'; // 'all', 'visible', 'hidden'
-	let currentPage = 1;
-	const itemsPerPage = 10;
-
-	let showAddForm = false;
+	// ── Auth ─────────────────────────────────────────────────────────────────
 	let isAuthenticated = false;
 	let isChecking = true;
 	let passwordInput = '';
 	let authError = false;
-	let isSubmitting = false; // Loading state for submission
 
-	// Delete Modal State
+	// ── State ─────────────────────────────────────────────────────────────────
+	let searchTerm = '';
+	let selectedCategory = 'Todos';
+	let visibilityFilter = 'all';
+	let currentPage = 1;
+	const itemsPerPage = 12;
+
+	let showAddForm = false;
+	let editingProduct = null;
+	let isSubmitting = false;
+
+	// ── Modals ─────────────────────────────────────────────────────────────────
 	let showDeleteModal = false;
 	let productToDelete = null;
-
-	// Image Modal State
 	let showImageModal = false;
 	let selectedImage = null;
 
-	// Edit State
-	let editingProduct = null;
-
-	// Reorder State
+	// ── Reorder ─────────────────────────────────────────────────────────────
 	let isReordering = false;
 	let reorderItems = [];
 	let isSavingOrder = false;
+	let lastFilterState = '';
 
+	// ── AbacatePay panel ────────────────────────────────────────────────────
+	let showAbacatePay = false;
+	let abacateApiKey = '';
+
+	// ── Image previews ──────────────────────────────────────────────────────
+	let previewUrls = ['', '', ''];
+
+	// ── Categories ──────────────────────────────────────────────────────────
 	const categories = [
 		'Todos',
-		'Blazer',
-		'Short',
-		'Calçados',
+		'Novos',
+		'Bolsas crochet',
+		'Peças masculinas',
+		'Peças unissex',
 		'Acessórios',
-		'Camisa',
+		'Bonés',
+		'Croppeds',
+		'Regatas',
+		'Camisas',
+		'Camisas sociais',
 		'Calças',
-		'Vestidos',
-		'Casacos/Moletons',
-		'Outros'
+		'Bermudas',
+		'Shorts',
+		'Calçados',
+		'Importados 🇺🇸',
+		'Vestidos românticos',
+		'Vestidos festa',
+		'Casacos',
+		'Academia',
+		'Bolsas'
 	];
 
+	const shirtSizes = ['PP', 'P', 'M', 'G', 'GG', 'XGG'];
+	const shoeSizes = ['33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44'];
+	const allSizes = [...shirtSizes, ...shoeSizes];
+
 	onMount(() => {
-		if (sessionStorage.getItem('admin_authenticated') === 'true') {
-			isAuthenticated = true;
-		}
+		if (sessionStorage.getItem('admin_authenticated') === 'true') isAuthenticated = true;
 		isChecking = false;
+		const saved = localStorage.getItem('abacate_api_key');
+		if (saved) abacateApiKey = saved;
 	});
 
 	function handleLogin() {
@@ -73,185 +96,57 @@
 		productToDelete = id;
 		showDeleteModal = true;
 	}
-
 	function closeDeleteModal() {
 		showDeleteModal = false;
-		setTimeout(() => (productToDelete = null), 300); // Clear after animation
+		setTimeout(() => (productToDelete = null), 300);
 	}
-
 	function openImageModal(url) {
 		selectedImage = url;
 		showImageModal = true;
 	}
-
 	function closeImageModal() {
 		showImageModal = false;
 		setTimeout(() => (selectedImage = null), 300);
 	}
 
 	function startEdit(product) {
-		editingProduct = product;
+		editingProduct = { ...product };
+		previewUrls = [product.image_1 || '', product.image_2 || '', product.image_3 || ''];
 		showAddForm = true;
-		// Scroll to form
-		setTimeout(() => {
-			document.querySelector('form')?.scrollIntoView({ behavior: 'smooth' });
-		}, 100);
+		setTimeout(() => document.querySelector('form')?.scrollIntoView({ behavior: 'smooth' }), 100);
 	}
 
 	function cancelEdit() {
 		editingProduct = null;
 		showAddForm = false;
+		previewUrls = ['', '', ''];
 	}
 
-	function toggleReorder() {
-		isReordering = !isReordering;
-		if (isReordering) {
-			// Sync filter state when entering mode
-			lastFilterState = JSON.stringify({ selectedCategory, searchTerm, visibilityFilter });
-
-			// Initialize items - only visible ones
-			reorderItems = [...filteredProducts]
-				.filter((p) => p.is_visible)
-				.sort((a, b) => (a.position || 0) - (b.position || 0));
-			if (reorderItems.every((p) => !p.position)) {
-				reorderItems.sort((a, b) => b.id - a.id);
-			}
-		}
+	function handleFilePreview(e, index) {
+		const file = e.target.files?.[0];
+		if (!file) return;
+		const url = URL.createObjectURL(file);
+		previewUrls[index] = url;
+		previewUrls = [...previewUrls];
 	}
 
-	// Track filter state to only update reorderItems when filters actually change
-	let lastFilterState = JSON.stringify({ selectedCategory, searchTerm, visibilityFilter });
-
-	$: if (isReordering) {
-		const currentFilterState = JSON.stringify({ selectedCategory, searchTerm, visibilityFilter });
-		if (currentFilterState !== lastFilterState) {
-			lastFilterState = currentFilterState;
-			// Update reorderItems only when filters change - only visible ones
-			reorderItems = [...filteredProducts]
-				.filter((p) => p.is_visible)
-				.sort((a, b) => (a.position || 0) - (b.position || 0));
-
-			if (reorderItems.every((p) => !p.position)) {
-				reorderItems.sort((a, b) => b.id - a.id);
-			}
-		}
-	}
-
-	function sortByCategories() {
-		// Sort by category name, then by title
-		reorderItems = [...reorderItems].sort((a, b) => {
-			const catA =
-				a.category === 'tenis' ||
-				a.category === 'Tenis' ||
-				a.category === 'tênis' ||
-				a.category === 'Tênis'
-					? 'Calçados'
-					: a.category;
-			const catB =
-				b.category === 'tenis' ||
-				b.category === 'Tenis' ||
-				b.category === 'tênis' ||
-				b.category === 'Tênis'
-					? 'Calçados'
-					: b.category;
-			const catCompare = catA.localeCompare(catB);
-			if (catCompare !== 0) return catCompare;
-			return a.title.localeCompare(b.title);
-		});
-	}
-
-	function handleDndConsider(e) {
-		reorderItems = e.detail.items;
-	}
-
-	function handleDndFinalize(e) {
-		reorderItems = e.detail.items;
-	}
-
-	function transformDraggedElement(draggedEl, data, index) {
-		draggedEl.style.opacity = '0.9';
-		draggedEl.style.transform = 'scale(1.02)';
-		draggedEl.style.boxShadow =
-			'0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)';
-		draggedEl.style.zIndex = '10000';
-		draggedEl.style.cursor = 'grabbing';
-	}
-
-	async function saveOrder() {
-		isSavingOrder = true;
-
-		// We need to calculate the new positions relative to the GLOBAL list.
-		// 1. Get all products sorted by their current position (or default sort)
-		let allProducts = [...data.products].sort((a, b) => (a.position || 0) - (b.position || 0));
-		if (allProducts.every((p) => !p.position)) {
-			allProducts.sort((a, b) => b.id - a.id);
-		}
-
-		// 2. Identify the indices of the items currently being reordered
-		// We filter allProducts to find the items that are in reorderItems
-		// This gives us the "slots" that these items occupy in the global list.
-		const reorderIds = new Set(reorderItems.map((i) => i.id));
-		const indicesToUpdate = [];
-
-		allProducts.forEach((item, index) => {
-			if (reorderIds.has(item.id)) {
-				indicesToUpdate.push(index);
-			}
-		});
-
-		// 3. Map the new order to these indices
-		// reorderItems[0] goes to indicesToUpdate[0]
-		// reorderItems[1] goes to indicesToUpdate[1]
-		// ...
-		const updates = reorderItems.map((item, i) => ({
-			id: item.id,
-			position: indicesToUpdate[i]
-		}));
-
-		try {
-			const orderInput = document.getElementById('orderInput');
-			if (orderInput) {
-				orderInput.value = JSON.stringify(updates);
-			}
-
-			document.getElementById('saveOrderForm').requestSubmit();
-		} catch (error) {
-			console.error('Error saving order:', error);
-			alert('Erro ao salvar a ordem.');
-			isSavingOrder = false;
-		}
-	}
-
-	$: filteredProducts = data.products.filter((product) => {
-		const matchesSearch = product.title.toLowerCase().includes(searchTerm.toLowerCase());
-		const matchesCategory =
-			selectedCategory === 'Todos' ||
-			(selectedCategory === 'Calçados'
-				? product.category === 'tenis' ||
-					product.category === 'Tenis' ||
-					product.category === 'tênis' ||
-					product.category === 'Tênis' ||
-					product.category === 'Calçados'
-				: product.category === selectedCategory);
-		const matchesVisibility =
+	// ── Filtering & Pagination ───────────────────────────────────────────────
+	$: filteredProducts = data.products.filter((p) => {
+		const matchesSearch = p.title.toLowerCase().includes(searchTerm.toLowerCase());
+		const matchesCategory = selectedCategory === 'Todos' || p.category === selectedCategory;
+		const matchesVis =
 			visibilityFilter === 'all'
 				? true
 				: visibilityFilter === 'visible'
-					? product.is_visible
-					: !product.is_visible;
-
-		return matchesSearch && matchesCategory && matchesVisibility;
+					? p.is_visible
+					: !p.is_visible;
+		return matchesSearch && matchesCategory && matchesVis;
 	});
 
 	$: {
-		// Reset to page 1 when filters change
-		if (searchTerm || selectedCategory || visibilityFilter) {
-			currentPage = 1;
-		}
+		if (searchTerm || selectedCategory || visibilityFilter) currentPage = 1;
 	}
-
 	$: totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
-
 	$: paginatedProducts = filteredProducts.slice(
 		(currentPage - 1) * itemsPerPage,
 		currentPage * itemsPerPage
@@ -260,46 +155,84 @@
 	function goToPage(page) {
 		if (page >= 1 && page <= totalPages) {
 			currentPage = page;
-			// Optional: Scroll to top of list
 			document.getElementById('products-list')?.scrollIntoView({ behavior: 'smooth' });
 		}
 	}
 
-	// Custom enhance function to handle HEIC conversion
+	// ── Reorder ──────────────────────────────────────────────────────────────
+	function toggleReorder() {
+		isReordering = !isReordering;
+		if (isReordering) {
+			lastFilterState = JSON.stringify({ selectedCategory, searchTerm, visibilityFilter });
+			reorderItems = [...filteredProducts]
+				.filter((p) => p.is_visible)
+				.sort((a, b) => (a.position || 0) - (b.position || 0));
+		}
+	}
+
+	$: if (isReordering) {
+		const cur = JSON.stringify({ selectedCategory, searchTerm, visibilityFilter });
+		if (cur !== lastFilterState) {
+			lastFilterState = cur;
+			reorderItems = [...filteredProducts]
+				.filter((p) => p.is_visible)
+				.sort((a, b) => (a.position || 0) - (b.position || 0));
+		}
+	}
+
+	function handleDndConsider(e) {
+		reorderItems = e.detail.items;
+	}
+	function handleDndFinalize(e) {
+		reorderItems = e.detail.items;
+	}
+	function transformDraggedElement(el) {
+		el.style.opacity = '0.9';
+		el.style.transform = 'scale(1.02)';
+		el.style.zIndex = '10000';
+	}
+
+	async function saveOrder() {
+		isSavingOrder = true;
+		let allProducts = [...data.products].sort((a, b) => (a.position || 0) - (b.position || 0));
+		if (allProducts.every((p) => !p.position)) allProducts.sort((a, b) => b.id - a.id);
+
+		const reorderIds = new Set(reorderItems.map((i) => i.id));
+		const indicesToUpdate = [];
+		allProducts.forEach((item, idx) => {
+			if (reorderIds.has(item.id)) indicesToUpdate.push(idx);
+		});
+
+		const updates = reorderItems.map((item, i) => ({ id: item.id, position: indicesToUpdate[i] }));
+
+		try {
+			document.getElementById('orderInput').value = JSON.stringify(updates);
+			document.getElementById('saveOrderForm').requestSubmit();
+		} catch {
+			alert('Erro ao salvar a ordem.');
+			isSavingOrder = false;
+		}
+	}
+
+	// ── Form submission (heic + progress) ────────────────────────────────────
 	const handleSubmit = async ({ formData, cancel }) => {
 		isSubmitting = true;
-
-		// Dynamically import heic2any to avoid SSR issues
 		const heic2any = (await import('heic2any')).default;
 
 		const processFile = async (fieldName) => {
 			const file = formData.get(fieldName);
-			if (
-				file &&
-				file.size > 0 &&
-				(file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif'))
-			) {
+			if (file && file.size > 0 && /\.(heic|heif)$/i.test(file.name)) {
 				try {
-					console.log(`Converting ${fieldName}...`);
-					const convertedBlob = await heic2any({
-						blob: file,
-						toType: 'image/jpeg',
-						quality: 0.8
-					});
-
-					// Handle case where heic2any returns an array (for multi-image HEIC)
-					const blob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
-
-					const newFile = new File([blob], file.name.replace(/\.(heic|heif)$/i, '.jpg'), {
-						type: 'image/jpeg'
-					});
-
-					formData.set(fieldName, newFile);
-					console.log(`${fieldName} converted to JPEG`);
-				} catch (error) {
-					console.error(`Error converting ${fieldName}:`, error);
-					// Optionally alert the user or let the server handle the invalid file
-					alert(`Erro ao converter imagem ${file.name}. Tente enviar uma JPG ou PNG.`);
+					const blob = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.8 });
+					const converted = Array.isArray(blob) ? blob[0] : blob;
+					formData.set(
+						fieldName,
+						new File([converted], file.name.replace(/\.(heic|heif)$/i, '.jpg'), {
+							type: 'image/jpeg'
+						})
+					);
+				} catch {
+					alert(`Erro ao converter ${file.name}. Use JPG ou PNG.`);
 					cancel();
 					isSubmitting = false;
 				}
@@ -313,168 +246,192 @@
 		return async ({ update }) => {
 			await update();
 			isSubmitting = false;
-			showAddForm = false; // Close form on success
+			showAddForm = false;
 			editingProduct = null;
+			previewUrls = ['', '', ''];
 		};
 	};
+
+	function saveAbacateKey() {
+		localStorage.setItem('abacate_api_key', abacateApiKey);
+		alert('Chave salva localmente!');
+	}
 </script>
 
 {#if isChecking}
-	<div class="min-h-screen bg-gray-50"></div>
+	<div class="min-h-screen bg-gray-50" />
 {:else if !isAuthenticated}
 	<div
 		class="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-deep-forest)]"
 		in:fade
 	>
-		<!-- Background Pattern -->
 		<div
 			class="absolute inset-0 opacity-10 pointer-events-none"
 			style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 30px 30px;"
-		></div>
-
+		/>
 		<div
-			class="bg-white/95 backdrop-blur-sm p-10 rounded-3xl shadow-2xl max-w-md w-full mx-4 text-center relative overflow-hidden border border-white/20"
+			class="bg-white/95 p-10 rounded-3xl shadow-2xl max-w-md w-full mx-4 text-center relative overflow-hidden"
 			in:scale={{ start: 0.95, duration: 400 }}
 		>
-			<!-- Decorative header -->
 			<div
-				class="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-[var(--color-sunset-orange)] via-yellow-500 to-[var(--color-deep-forest)]"
-			></div>
-
-			<div class="mb-8 mt-2">
-				<h2 class="font-display text-4xl text-[var(--color-deep-forest)] mb-3 leading-tight">
-					Família significa que ninguém fica para trás.
-				</h2>
-				<p class="font-display text-2xl text-[var(--color-deep-forest)]/80 italic">
-					Significa nunca abandonar, nunca desisitir.
-				</p>
-			</div>
-
-			<form on:submit|preventDefault={handleLogin} class="space-y-6">
-				<div class="relative group">
-					<input
-						type="password"
-						bind:value={passwordInput}
-						placeholder="Palavra passe..."
-						class="w-full px-6 py-4 rounded-xl border-2 border-gray-100 bg-gray-50 focus:bg-white focus:border-[var(--color-sunset-orange)] focus:ring-4 focus:ring-[var(--color-sunset-orange)]/10 outline-none transition-all text-center text-xl text-[var(--color-deep-forest)] placeholder-gray-300 font-display tracking-widest {authError
-							? 'border-red-500 animate-pulse'
-							: ''}"
-						autofocus
-					/>
-				</div>
-
+				class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[var(--color-sunset-orange)] to-[var(--color-deep-forest)]"
+			/>
+			<h2 class="font-display text-3xl text-[var(--color-deep-forest)] mb-2 mt-4">A Garagem</h2>
+			<p class="text-gray-400 text-sm mb-8">Painel Admin</p>
+			<form on:submit|preventDefault={handleLogin} class="space-y-4">
+				<input
+					type="password"
+					bind:value={passwordInput}
+					placeholder="Senha..."
+					class="w-full px-6 py-4 rounded-xl border-2 border-gray-100 bg-gray-50 focus:bg-white focus:border-[var(--color-sunset-orange)] focus:ring-4 focus:ring-[var(--color-sunset-orange)]/10 outline-none text-center text-xl tracking-widest transition-all {authError
+						? 'border-red-500 animate-pulse'
+						: ''}"
+					autofocus
+				/>
 				<button
 					type="submit"
-					class="w-full bg-gradient-to-r from-[var(--color-deep-forest)] to-[#2a5c50] hover:from-[var(--color-sunset-orange)] hover:to-[#ff8c3a] text-white font-bold py-4 px-8 rounded-xl shadow-lg transform transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl text-lg tracking-wide"
+					class="w-full bg-[var(--color-deep-forest)] hover:bg-[var(--color-sunset-orange)] text-white font-bold py-4 rounded-xl shadow-lg transition-all duration-300"
 				>
 					Entrar
 				</button>
 			</form>
-
 			{#if authError}
-				<p
-					class="text-red-500 text-sm mt-4 font-bold bg-red-50 py-2 px-4 rounded-lg inline-block"
-					in:fly={{ y: 10 }}
-				>
-					Palavra passe incorreta. Tente novamente.
+				<p class="text-red-500 text-sm mt-4 font-bold" in:fly={{ y: 10 }}>
+					Senha incorreta. Tente novamente.
 				</p>
 			{/if}
-
-			<div class="mt-8 text-xs text-gray-400 font-sans">Área restrita para a família</div>
 		</div>
 	</div>
 {:else}
 	<div class="min-h-screen bg-gray-50 pb-20 admin-font" in:fade>
 		<!-- Header -->
 		<header
-			class="bg-[var(--color-deep-forest)] text-[var(--color-cream)] py-6 px-4 shadow-lg sticky top-0 z-40"
+			class="bg-[var(--color-deep-forest)] text-[var(--color-cream)] py-4 px-4 shadow-lg sticky top-0 z-40"
 		>
-			<div class="container mx-auto flex justify-between items-center">
-				<h1 class="font-display text-2xl md:text-3xl">Painel Admin</h1>
-				<div class="flex items-center gap-4">
+			<div class="max-w-6xl mx-auto flex justify-between items-center">
+				<div>
+					<h1 class="font-display text-xl md:text-2xl">A Garagem — Admin</h1>
+					<p class="text-white/40 text-xs">{data.products.length} produtos cadastrados</p>
+				</div>
+				<div class="flex items-center gap-3">
 					<button
-						class="text-sm font-bold bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full transition-colors"
+						class="text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-2 rounded-full transition-colors"
 						on:click={toggleReorder}
 					>
-						{isReordering ? 'Sair da Ordenação' : 'Ordenar Produtos'}
+						{isReordering ? '✕ Sair da Ordenação' : '↕ Ordenar'}
 					</button>
 					<a
 						href="/"
-						class="text-sm font-bold hover:text-[var(--color-sunset-orange)] transition-colors"
+						class="text-xs font-bold hover:text-[var(--color-sunset-orange)] transition-colors"
+						>Ver Loja →</a
 					>
-						Ver Loja &rarr;
-					</a>
 				</div>
 			</div>
 		</header>
 
-		<div class="container mx-auto p-4 max-w-6xl -mt-8 relative z-10">
-			<!-- Feedback Message -->
+		<div class="max-w-6xl mx-auto p-4">
+			<!-- Feedback -->
 			{#if form?.message}
 				<div
-					class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded shadow-md"
-					role="alert"
-					in:fly={{ y: -20, duration: 500 }}
+					class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4 rounded shadow"
+					in:fly={{ y: -20 }}
 				>
 					<p class="font-bold">Atenção</p>
 					<p>{form.message}</p>
-					{#if form.message.includes('position') || form.message.includes('PGRST204')}
-						<div class="mt-4 bg-white p-4 rounded border border-red-200">
-							<p class="font-bold text-red-800 mb-2">Ação Necessária no Banco de Dados:</p>
-							<p class="text-sm text-gray-700 mb-2">
-								Você precisa criar a coluna de posição no Supabase. Execute este comando no SQL
-								Editor:
-							</p>
-							<code class="block bg-gray-100 p-2 rounded text-sm font-mono select-all">
-								ALTER TABLE products ADD COLUMN position INTEGER DEFAULT 0;
-							</code>
-						</div>
-					{/if}
 				</div>
 			{/if}
 			{#if form?.success}
 				<div
-					class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded shadow-md"
-					role="alert"
-					in:fly={{ y: -20, duration: 500 }}
+					class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4 rounded shadow"
+					in:fly={{ y: -20 }}
 				>
-					<p class="font-bold">Sucesso</p>
-					<p>Operação realizada com sucesso!</p>
+					<p class="font-bold">✅ Operação realizada com sucesso!</p>
 				</div>
 			{/if}
 
-			{#if isReordering}
-				<!-- Reorder Mode -->
-				<div class="bg-white rounded-2xl shadow-xl overflow-hidden mb-8 p-6" in:fade>
-					<div class="flex justify-between items-center mb-6">
-						<div class="flex items-center gap-4">
+			<!-- ── AbacatePay Section ──────────────────────────────────────── -->
+			<div class="bg-white rounded-2xl shadow mb-4 overflow-hidden">
+				<button
+					class="w-full flex justify-between items-center px-5 py-4 hover:bg-gray-50 transition text-left"
+					on:click={() => (showAbacatePay = !showAbacatePay)}
+				>
+					<div class="flex items-center gap-3">
+						<span class="text-2xl">🥑</span>
+						<div>
+							<p class="font-bold text-[var(--color-deep-forest)]">AbacatePay</p>
+							<p class="text-xs text-gray-400">Integração de pagamentos — configuração</p>
+						</div>
+					</div>
+					<div class="flex items-center gap-2">
+						<span class="text-xs font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full"
+							>Em integração</span
+						>
+						<svg
+							class="h-4 w-4 text-gray-400 transition-transform {showAbacatePay
+								? 'rotate-180'
+								: ''}"
+							xmlns="http://www.w3.org/2000/svg"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+						>
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								d="M19 9l-7 7-7-7"
+							/>
+						</svg>
+					</div>
+				</button>
+				{#if showAbacatePay}
+					<div class="border-t border-gray-100 p-5 bg-gray-50/50" transition:slide>
+						<div class="grid md:grid-cols-2 gap-4">
 							<div>
-								<h2 class="text-2xl font-display text-[var(--color-deep-forest)]">
-									Ordenar Produtos
-								</h2>
-								<p class="text-gray-500 text-sm">
-									Arraste os itens para mudar a ordem de exibição.
-								</p>
+								<label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+									>API Key (Produção)</label
+								>
+								<div class="flex gap-2">
+									<input
+										type="password"
+										bind:value={abacateApiKey}
+										placeholder="Sua chave AbacatePay..."
+										class="flex-1 px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:border-[var(--color-deep-forest)] font-mono"
+									/>
+									<button
+										class="bg-[var(--color-deep-forest)] text-white px-4 rounded-lg text-sm font-bold hover:bg-[var(--color-sunset-orange)] transition"
+										on:click={saveAbacateKey}
+									>
+										Salvar
+									</button>
+								</div>
 							</div>
+							<div>
+								<label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+									>Status</label
+								>
+								<div
+									class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-700"
+								>
+									⚠️ Integração pendente. Configure a API key e aguarde a ativação do webhook.
+								</div>
+							</div>
+						</div>
+						<div class="mt-4 bg-white rounded-xl border border-gray-200 p-4">
+							<p class="font-bold text-gray-700 text-sm mb-2">Vendas recentes</p>
+							<p class="text-gray-400 text-sm text-center py-6">Nenhuma venda registrada ainda.</p>
+						</div>
+					</div>
+				{/if}
+			</div>
 
-							<!-- Category Filter for Reorder -->
-							<select
-								bind:value={selectedCategory}
-								class="px-4 py-2 rounded-lg border border-gray-200 focus:border-[var(--color-sunset-orange)] focus:ring-1 focus:ring-[var(--color-sunset-orange)] outline-none bg-white text-sm text-[var(--color-deep-forest)] font-bold"
-							>
-								{#each categories as cat}
-									<option value={cat}>{cat}</option>
-								{/each}
-							</select>
-
-							<button
-								type="button"
-								on:click={sortByCategories}
-								class="text-sm font-bold text-[var(--color-sunset-orange)] hover:text-orange-600 border border-[var(--color-sunset-orange)] px-3 py-1 rounded-full hover:bg-orange-50 transition-colors"
-								title="Agrupa automaticamente todos os produtos por categoria"
-							>
-								Auto-agrupar por Categoria
-							</button>
+			{#if isReordering}
+				<!-- ── Reorder Mode ────────────────────────────────────────── -->
+				<div class="bg-white rounded-2xl shadow-xl overflow-hidden mb-6 p-5" in:fade>
+					<div class="flex justify-between items-center mb-5">
+						<div>
+							<h2 class="text-xl font-bold text-[var(--color-deep-forest)]">Ordenar Produtos</h2>
+							<p class="text-gray-400 text-xs">Arraste para mudar a ordem na vitrine.</p>
 						</div>
 						<form
 							method="POST"
@@ -485,22 +442,15 @@
 								return async ({ update, result }) => {
 									await update();
 									isSavingOrder = false;
-									if (result.type === 'success') {
-										isReordering = false;
-									}
+									if (result.type === 'success') isReordering = false;
 								};
 							}}
 						>
-							<!-- The value is set dynamically by saveOrder function before submit, 
-							     but we need a binding or a way to pass the calculated updates.
-							     Actually, saveOrder calculates 'updates' but the form input below uses 'reorderItems'.
-							     We need to update the input value manually or bind it to a variable that saveOrder updates.
-							-->
 							<input type="hidden" name="order" id="orderInput" />
 							<button
 								type="button"
 								on:click={saveOrder}
-								class="bg-[var(--color-sunset-orange)] hover:bg-orange-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transform transition hover:-translate-y-1 hover:shadow-xl disabled:opacity-50"
+								class="bg-[var(--color-sunset-orange)] text-white font-bold py-2.5 px-6 rounded-full shadow transition hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50"
 								disabled={isSavingOrder}
 							>
 								{isSavingOrder ? 'Salvando...' : 'Salvar Ordem'}
@@ -509,70 +459,66 @@
 					</div>
 
 					<div
-						use:dndzone={{
-							items: reorderItems,
-							flipDurationMs: 300,
-							transformDraggedElement,
-							dropTargetStyle: {
-								outline: '2px solid var(--color-sunset-orange)',
-								borderRadius: '0.5rem'
-							}
-						}}
+						use:dndzone={{ items: reorderItems, flipDurationMs: 300, transformDraggedElement }}
 						on:consider={handleDndConsider}
 						on:finalize={handleDndFinalize}
-						class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+						class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
 					>
 						{#each reorderItems as item (item.id)}
 							<div
-								class="bg-gray-50 p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4 cursor-move hover:border-[var(--color-sunset-orange)] transition-colors"
+								class="bg-gray-50 rounded-xl border border-gray-200 cursor-move hover:border-[var(--color-sunset-orange)] transition overflow-hidden"
 								animate:flip={{ duration: 300 }}
 							>
-								<div class="text-gray-400 font-bold text-xl">☰</div>
 								{#if item.image_1}
 									<img
 										src={item.image_1}
 										alt={item.title}
-										class="h-16 w-16 object-cover rounded-lg bg-gray-200"
+										class="w-full aspect-[3/4] object-cover"
 									/>
 								{:else}
 									<div
-										class="h-16 w-16 bg-gray-200 rounded-lg flex items-center justify-center text-gray-400 text-xs"
+										class="w-full aspect-[3/4] bg-gray-200 flex items-center justify-center text-gray-400 text-xs"
 									>
-										Sem img
+										Sem foto
 									</div>
 								{/if}
-								<div class="flex-1 min-w-0">
-									<h3 class="font-bold text-[var(--color-deep-forest)] truncate">{item.title}</h3>
-									<p class="text-sm text-gray-500">
-										{item.category === 'tenis' ||
-										item.category === 'Tenis' ||
-										item.category === 'tênis' ||
-										item.category === 'Tênis'
-											? 'Calçados'
-											: item.category} • {item.price}
+								<div class="p-2">
+									<p class="font-bold text-xs text-[var(--color-deep-forest)] truncate">
+										{item.title}
 									</p>
+									<p class="text-xs text-gray-400">{item.category}</p>
 								</div>
 							</div>
 						{/each}
 					</div>
 				</div>
 			{:else}
-				<!-- Add Product Section -->
-				<div class="bg-white rounded-2xl shadow-xl overflow-hidden mb-8">
+				<!-- ── Add / Edit Form ─────────────────────────────────────── -->
+				<div class="bg-white rounded-2xl shadow overflow-hidden mb-4">
 					<button
-						class="w-full flex justify-between items-center p-6 bg-white hover:bg-gray-50 transition-colors text-left"
-						on:click={() => (showAddForm = !showAddForm)}
+						class="w-full flex justify-between items-center p-5 hover:bg-gray-50 transition text-left"
+						on:click={() => {
+							showAddForm = !showAddForm;
+							if (!showAddForm) {
+								editingProduct = null;
+								previewUrls = ['', '', ''];
+							}
+						}}
 					>
 						<div>
-							<h2 class="text-xl font-display text-[var(--color-deep-forest)]">
-								Adicionar Novo Produto
+							<h2 class="text-lg font-bold text-[var(--color-deep-forest)]">
+								{showAddForm
+									? editingProduct
+										? '✏️ Editar Produto'
+										: '➕ Novo Produto'
+									: '➕ Adicionar Produto'}
 							</h2>
-							<p class="text-gray-500 text-sm mt-1">
+							<p class="text-gray-400 text-xs mt-0.5">
 								Clique para {showAddForm ? 'fechar' : 'abrir'} o formulário
 							</p>
 						</div>
 						<div
-							class="bg-[var(--color-cream)] text-[var(--color-deep-forest)] w-10 h-10 rounded-full flex items-center justify-center font-bold text-xl transition-transform duration-300 {showAddForm
+							class="w-9 h-9 rounded-full bg-[var(--color-cream)] text-[var(--color-deep-forest)] flex items-center justify-center font-bold text-lg transition-transform {showAddForm
 								? 'rotate-45'
 								: ''}"
 						>
@@ -581,216 +527,282 @@
 					</button>
 
 					{#if showAddForm}
-						<div transition:slide class="border-t border-gray-100 p-6 bg-gray-50/50">
-							<div class="flex justify-between items-center mb-4">
-								<h3 class="text-lg font-bold text-[var(--color-deep-forest)]">
-									{editingProduct ? 'Editar Produto' : 'Novo Produto'}
-								</h3>
-								{#if editingProduct}
-									<button
-										on:click={cancelEdit}
-										class="text-sm text-red-500 hover:underline font-bold"
-									>
-										Cancelar Edição
-									</button>
-								{/if}
-							</div>
+						<div class="border-t border-gray-100" transition:slide>
 							<form
 								method="POST"
 								action={editingProduct ? '?/update' : '?/create'}
 								use:enhance={handleSubmit}
 								enctype="multipart/form-data"
-								class="grid grid-cols-1 md:grid-cols-2 gap-6"
+								class="p-5 space-y-5"
 							>
 								{#if editingProduct}
 									<input type="hidden" name="id" value={editingProduct.id} />
 								{/if}
 
-								<div class="md:col-span-2">
+								<!-- Images -->
+								<div>
+									<p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+										Imagens (convertidas para AVIF automaticamente)
+									</p>
+									<div class="grid grid-cols-3 gap-3">
+										{#each [0, 1, 2] as idx}
+											<label class="relative cursor-pointer group">
+												<div
+													class="aspect-[3/4] rounded-xl overflow-hidden border-2 border-dashed border-gray-200 group-hover:border-[var(--color-sunset-orange)] transition bg-gray-50 flex items-center justify-center"
+												>
+													{#if previewUrls[idx]}
+														<img
+															src={previewUrls[idx]}
+															alt="Preview"
+															class="w-full h-full object-cover"
+														/>
+													{:else}
+														<div class="text-center text-gray-300">
+															<svg
+																xmlns="http://www.w3.org/2000/svg"
+																class="h-8 w-8 mx-auto mb-1"
+																fill="none"
+																viewBox="0 0 24 24"
+																stroke="currentColor"
+															>
+																<path
+																	stroke-linecap="round"
+																	stroke-linejoin="round"
+																	stroke-width="1.5"
+																	d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+																/>
+															</svg>
+															<span class="text-xs"
+																>{idx === 0 ? 'Principal*' : `Foto ${idx + 1}`}</span
+															>
+														</div>
+													{/if}
+												</div>
+												<input
+													type="file"
+													name="image_{idx + 1}"
+													accept="image/*,.heic,.heif"
+													required={idx === 0 && !editingProduct}
+													class="hidden"
+													on:change={(e) => handleFilePreview(e, idx)}
+												/>
+												{#if previewUrls[idx]}
+													<div
+														class="absolute inset-0 bg-[var(--color-sunset-orange)]/0 group-hover:bg-[var(--color-sunset-orange)]/10 rounded-xl transition flex items-center justify-center"
+													>
+														<span
+															class="text-white opacity-0 group-hover:opacity-100 text-xs font-bold bg-black/50 px-2 py-1 rounded-lg transition"
+															>Trocar</span
+														>
+													</div>
+												{/if}
+											</label>
+										{/each}
+									</div>
+								</div>
+
+								<!-- Row 1: Title -->
+								<div>
 									<label
-										class="block text-[var(--color-deep-forest)] text-sm font-bold mb-2"
-										for="title">Título do Produto</label
+										class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+										for="title">Título do Produto *</label
 									>
 									<input
-										class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-[var(--color-sunset-orange)] focus:ring-2 focus:ring-[var(--color-sunset-orange)]/20 outline-none transition-all text-[var(--color-deep-forest)] placeholder-gray-400"
 										id="title"
 										name="title"
 										type="text"
-										placeholder="Ex: Vestido Floral Vintage"
 										value={editingProduct?.title || ''}
+										placeholder="Ex: Camisa Floral Vintage"
 										required
+										class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] focus:ring-2 focus:ring-[var(--color-deep-forest)]/10 outline-none transition text-gray-800 placeholder-gray-300"
 									/>
 								</div>
 
+								<!-- Row 2: Price + Category -->
+								<div class="grid grid-cols-2 gap-3">
+									<div>
+										<label
+											class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+											for="price">Preço *</label
+										>
+										<input
+											id="price"
+											name="price"
+											type="text"
+											value={editingProduct?.price || ''}
+											placeholder="Ex: 45,00"
+											required
+											class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] focus:ring-2 focus:ring-[var(--color-deep-forest)]/10 outline-none transition text-gray-800 placeholder-gray-300"
+										/>
+									</div>
+									<div>
+										<label
+											class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+											for="category">Categoria *</label
+										>
+										<select
+											id="category"
+											name="category"
+											value={editingProduct?.category || ''}
+											required
+											class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none bg-white text-gray-800 transition"
+										>
+											<option value="" disabled selected={!editingProduct}>Selecione...</option>
+											{#each categories.filter((c) => c !== 'Todos') as cat}
+												<option value={cat} selected={editingProduct?.category === cat}
+													>{cat}</option
+												>
+											{/each}
+										</select>
+									</div>
+								</div>
+
+								<!-- Description (optional) -->
 								<div>
 									<label
-										class="block text-[var(--color-deep-forest)] text-sm font-bold mb-2"
-										for="price">Preço</label
+										class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+										for="description"
 									>
+										Descrição <span class="font-normal">(opcional)</span>
+									</label>
+									<textarea
+										id="description"
+										name="description"
+										rows="3"
+										placeholder="Tamanho, estado do produto, observações..."
+										class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] focus:ring-2 focus:ring-[var(--color-deep-forest)]/10 outline-none transition text-gray-800 placeholder-gray-300 resize-none"
+										>{editingProduct?.description || ''}</textarea
+									>
+								</div>
+
+								<!-- Details: size, color, width, length -->
+								<div>
+									<p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+										Detalhes do produto <span class="font-normal">(todos opcionais)</span>
+									</p>
+									<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+										<div>
+											<label
+												class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1"
+												for="size">Tamanho (Opcional)</label
+											>
+											<select
+												id="size"
+												name="size"
+												value={editingProduct?.size || ''}
+												class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-sm text-gray-800 transition bg-white"
+											>
+												<option value="">Nenhum</option>
+												<optgroup label="Roupas">
+													{#each shirtSizes as sz}
+														<option value={sz}>{sz}</option>
+													{/each}
+												</optgroup>
+												<optgroup label="Calçados">
+													{#each shoeSizes as sz}
+														<option value={sz}>{sz}</option>
+													{/each}
+												</optgroup>
+												<option value="Único">Único</option>
+											</select>
+										</div>
+										<div>
+											<label
+												class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1"
+												for="color">Cor</label
+											>
+											<input
+												id="color"
+												name="color"
+												type="text"
+												value={editingProduct?.color || ''}
+												placeholder="Azul escuro"
+												class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-sm text-gray-800 transition placeholder-gray-300"
+											/>
+										</div>
+										<div>
+											<label
+												class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1"
+												for="width">Largura</label
+											>
+											<input
+												id="width"
+												name="width"
+												type="text"
+												value={editingProduct?.width || ''}
+												placeholder="50cm"
+												class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-sm text-gray-800 transition placeholder-gray-300"
+											/>
+										</div>
+										<div>
+											<label
+												class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1"
+												for="length_cm">Comprimento</label
+											>
+											<input
+												id="length_cm"
+												name="length_cm"
+												type="text"
+												value={editingProduct?.length_cm || ''}
+												placeholder="72cm"
+												class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-sm text-gray-800 transition placeholder-gray-300"
+											/>
+										</div>
+									</div>
+								</div>
+
+								<!-- Stock / Quantity -->
+								<div class="w-1/3 min-w-[120px]">
+									<label
+										class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+										for="quantity"
+									>
+										Quantidade <span class="font-normal">(Estoque)</span>
+									</label>
 									<input
-										class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-[var(--color-sunset-orange)] focus:ring-2 focus:ring-[var(--color-sunset-orange)]/20 outline-none transition-all text-[var(--color-deep-forest)] placeholder-gray-400"
-										id="price"
-										name="price"
-										type="text"
-										placeholder="Ex: R$ 45,00"
-										value={editingProduct?.price || ''}
+										id="quantity"
+										name="quantity"
+										type="number"
+										min="1"
+										value={editingProduct?.quantity || 1}
 										required
+										class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] focus:ring-2 focus:ring-[var(--color-deep-forest)]/10 outline-none transition text-gray-800"
 									/>
 								</div>
 
+								<!-- Buy link -->
 								<div>
 									<label
-										class="block text-[var(--color-deep-forest)] text-sm font-bold mb-2"
-										for="category">Categoria</label
-									>
-									<select
-										class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-[var(--color-sunset-orange)] focus:ring-2 focus:ring-[var(--color-sunset-orange)]/20 outline-none transition-all bg-white text-base text-[var(--color-deep-forest)]"
-										id="category"
-										name="category"
-										value={editingProduct?.category || ''}
-										required
-									>
-										<option value="" disabled selected={!editingProduct}>Selecione...</option>
-										{#each categories.filter((c) => c !== 'Todos') as cat}
-											<option value={cat === 'Calçados' ? 'Tênis' : cat}>{cat}</option>
-										{/each}
-									</select>
-								</div>
-
-								<div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
-									<div>
-										<label
-											class="block text-[var(--color-deep-forest)] text-sm font-bold mb-2"
-											for="image_1"
-											>Imagem Principal {editingProduct ? '(Opcional)' : '(Obrigatória)'}</label
-										>
-										{#if editingProduct?.image_1}
-											<div class="mb-2">
-												<button
-													type="button"
-													class="relative group overflow-hidden rounded-lg border border-gray-200 hover:border-[var(--color-sunset-orange)] transition-colors"
-													on:click={() => openImageModal(editingProduct.image_1)}
-												>
-													<img
-														src={editingProduct.image_1}
-														alt="Imagem Principal"
-														class="h-20 w-20 object-cover"
-													/>
-													<div
-														class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center"
-													>
-														<span
-															class="text-white opacity-0 group-hover:opacity-100 text-xs font-bold bg-black/50 px-2 py-1 rounded"
-															>Ver</span
-														>
-													</div>
-												</button>
-											</div>
-										{/if}
-										<input
-											class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-[var(--color-sunset-orange)] focus:ring-2 focus:ring-[var(--color-sunset-orange)]/20 outline-none transition-all text-[var(--color-deep-forest)] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--color-deep-forest)] file:text-white hover:file:bg-[var(--color-sunset-orange)]"
-											id="image_1"
-											name="image_1"
-											type="file"
-											accept="image/*,.heic,.heif"
-											required={!editingProduct}
-										/>
-									</div>
-									<div>
-										<label
-											class="block text-[var(--color-deep-forest)] text-sm font-bold mb-2"
-											for="image_2">Imagem 2 (Opcional)</label
-										>
-										{#if editingProduct?.image_2}
-											<div class="mb-2">
-												<button
-													type="button"
-													class="relative group overflow-hidden rounded-lg border border-gray-200 hover:border-[var(--color-sunset-orange)] transition-colors"
-													on:click={() => openImageModal(editingProduct.image_2)}
-												>
-													<img
-														src={editingProduct.image_2}
-														alt="Imagem 2"
-														class="h-20 w-20 object-cover"
-													/>
-													<div
-														class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center"
-													>
-														<span
-															class="text-white opacity-0 group-hover:opacity-100 text-xs font-bold bg-black/50 px-2 py-1 rounded"
-															>Ver</span
-														>
-													</div>
-												</button>
-											</div>
-										{/if}
-										<input
-											class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-[var(--color-sunset-orange)] focus:ring-2 focus:ring-[var(--color-sunset-orange)]/20 outline-none transition-all text-[var(--color-deep-forest)] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--color-deep-forest)] file:text-white hover:file:bg-[var(--color-sunset-orange)]"
-											id="image_2"
-											name="image_2"
-											type="file"
-											accept="image/*,.heic,.heif"
-										/>
-									</div>
-									<div>
-										<label
-											class="block text-[var(--color-deep-forest)] text-sm font-bold mb-2"
-											for="image_3">Imagem 3 (Opcional)</label
-										>
-										{#if editingProduct?.image_3}
-											<div class="mb-2">
-												<button
-													type="button"
-													class="relative group overflow-hidden rounded-lg border border-gray-200 hover:border-[var(--color-sunset-orange)] transition-colors"
-													on:click={() => openImageModal(editingProduct.image_3)}
-												>
-													<img
-														src={editingProduct.image_3}
-														alt="Imagem 3"
-														class="h-20 w-20 object-cover"
-													/>
-													<div
-														class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center"
-													>
-														<span
-															class="text-white opacity-0 group-hover:opacity-100 text-xs font-bold bg-black/50 px-2 py-1 rounded"
-															>Ver</span
-														>
-													</div>
-												</button>
-											</div>
-										{/if}
-										<input
-											class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-[var(--color-sunset-orange)] focus:ring-2 focus:ring-[var(--color-sunset-orange)]/20 outline-none transition-all text-[var(--color-deep-forest)] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--color-deep-forest)] file:text-white hover:file:bg-[var(--color-sunset-orange)]"
-											id="image_3"
-											name="image_3"
-											type="file"
-											accept="image/*,.heic,.heif"
-										/>
-									</div>
-								</div>
-
-								<div>
-									<label
-										class="block text-[var(--color-deep-forest)] text-sm font-bold mb-2"
-										for="buy_link">Link de Compra</label
+										class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
+										for="buy_link">Link WhatsApp *</label
 									>
 									<input
-										class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-[var(--color-sunset-orange)] focus:ring-2 focus:ring-[var(--color-sunset-orange)]/20 outline-none transition-all text-[var(--color-deep-forest)] placeholder-gray-400"
 										id="buy_link"
 										name="buy_link"
 										type="text"
-										placeholder="https://wa.me/..."
 										value={editingProduct?.buy_link || 'https://wa.me/5592981496477'}
 										required
+										class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none transition text-gray-800 font-mono text-sm placeholder-gray-300"
 									/>
 								</div>
 
-								<div class="md:col-span-2 flex justify-end mt-4">
+								<!-- Actions -->
+								<div class="flex items-center justify-between pt-2">
+									{#if editingProduct}
+										<button
+											type="button"
+											on:click={cancelEdit}
+											class="text-sm text-red-400 hover:text-red-600 font-bold transition"
+										>
+											✕ Cancelar edição
+										</button>
+									{:else}
+										<div />
+									{/if}
 									<button
-										class="bg-[var(--color-deep-forest)] hover:bg-[var(--color-sunset-orange)] text-white font-bold py-3 px-8 rounded-full shadow-lg transform transition hover:-translate-y-1 hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
 										type="submit"
 										disabled={isSubmitting}
+										class="bg-[var(--color-deep-forest)] hover:bg-[var(--color-sunset-orange)] text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
 									>
 										{isSubmitting
 											? 'Salvando...'
@@ -804,51 +816,42 @@
 					{/if}
 				</div>
 
-				<!-- Search & Filter Bar -->
+				<!-- ── Search & Filter ──────────────────────────────────────── -->
 				<div
-					class="bg-white rounded-xl shadow-md p-4 mb-6 flex flex-col md:flex-row gap-4 items-center sticky top-20 z-30 border border-gray-100"
+					class="bg-white rounded-xl shadow p-3 mb-4 flex flex-col sm:flex-row gap-3 sticky top-[64px] z-30 border border-gray-100"
 				>
-					<div class="relative w-full md:flex-1">
-						<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-							<span class="text-gray-400">🔍</span>
-						</div>
+					<div class="relative flex-1">
+						<span class="absolute inset-y-0 left-3 flex items-center text-gray-300">🔍</span>
 						<input
 							type="text"
 							bind:value={searchTerm}
 							placeholder="Buscar por nome..."
-							class="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] focus:ring-1 focus:ring-[var(--color-deep-forest)] outline-none text-[var(--color-deep-forest)] placeholder-gray-400"
+							class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-700"
 						/>
 					</div>
-
-					<div class="w-full md:w-auto">
-						<select
-							bind:value={selectedCategory}
-							class="w-full md:w-48 px-4 py-2 rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] focus:ring-1 focus:ring-[var(--color-deep-forest)] outline-none bg-white text-base text-[var(--color-deep-forest)]"
-						>
-							{#each categories as cat}
-								<option value={cat}>{cat}</option>
-							{/each}
-						</select>
-					</div>
-
-					<div class="w-full md:w-auto">
-						<select
-							bind:value={visibilityFilter}
-							class="w-full md:w-48 px-4 py-2 rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] focus:ring-1 focus:ring-[var(--color-deep-forest)] outline-none bg-white text-base text-[var(--color-deep-forest)]"
-						>
-							<option value="all">Todos Status</option>
-							<option value="visible">Visíveis</option>
-							<option value="hidden">Ocultos</option>
-						</select>
-					</div>
+					<select
+						bind:value={selectedCategory}
+						class="sm:w-44 px-4 py-2.5 rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none bg-white text-gray-700"
+					>
+						{#each categories as cat}<option value={cat}>{cat}</option>{/each}
+					</select>
+					<select
+						bind:value={visibilityFilter}
+						class="sm:w-44 px-4 py-2.5 rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none bg-white text-gray-700"
+					>
+						<option value="all">Todos Status</option>
+						<option value="visible">Visíveis</option>
+						<option value="hidden">Ocultos</option>
+					</select>
 				</div>
 
-				<!-- Products List -->
-				<div id="products-list" class="bg-white shadow-xl rounded-2xl overflow-hidden">
-					<div class="p-6 border-b border-gray-100 flex justify-between items-center">
-						<h2 class="text-xl font-display text-[var(--color-deep-forest)]">
+				<!-- ── Products List ────────────────────────────────────────── -->
+				<div id="products-list" class="bg-white shadow rounded-2xl overflow-hidden">
+					<div class="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
+						<h2 class="font-bold text-[var(--color-deep-forest)]">
 							Produtos Cadastrados
-							<span class="text-sm font-sans text-gray-400 ml-2">({filteredProducts.length})</span>
+							<span class="text-sm font-normal text-gray-400 ml-1">({filteredProducts.length})</span
+							>
 						</h2>
 					</div>
 
@@ -856,81 +859,49 @@
 					<div class="hidden md:block overflow-x-auto">
 						<table class="w-full text-left border-collapse">
 							<thead>
-								<tr
-									class="bg-gray-50 text-[var(--color-deep-forest)] text-sm uppercase tracking-wider"
-								>
-									<th class="px-6 py-4 font-bold">Produto</th>
-									<th class="px-6 py-4 font-bold">Categoria</th>
-									<th class="px-6 py-4 font-bold">Preço</th>
-									<th class="px-6 py-4 font-bold text-center">Visibilidade</th>
-									<th class="px-6 py-4 font-bold text-right">Ações</th>
+								<tr class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
+									<th class="px-5 py-3 font-bold">Produto</th>
+									<th class="px-5 py-3 font-bold">Categoria</th>
+									<th class="px-5 py-3 font-bold">Preço</th>
+									<th class="px-5 py-3 font-bold text-center">Visível</th>
+									<th class="px-5 py-3 font-bold text-right">Ações</th>
 								</tr>
 							</thead>
 							<tbody class="divide-y divide-gray-100">
 								{#each paginatedProducts as product (product.id)}
-									<tr class="hover:bg-gray-50 transition-colors group">
-										<td class="px-6 py-4">
-											<div class="flex items-center gap-4">
-												<div class="flex -space-x-4 hover:space-x-1 transition-all">
-													{#if product.image_1}
+									<tr class="hover:bg-gray-50 transition group">
+										<td class="px-5 py-3">
+											<div class="flex items-center gap-3">
+												<div class="flex -space-x-3 hover:space-x-0.5 transition-all">
+													{#each [product.image_1, product.image_2, product.image_3].filter(Boolean) as img, i}
 														<button
 															type="button"
-															class="h-12 w-12 rounded-lg overflow-hidden bg-gray-100 ring-2 ring-white z-30 cursor-pointer hover:ring-[var(--color-sunset-orange)] transition-all"
-															on:click={() => openImageModal(product.image_1)}
+															class="h-10 w-10 rounded-lg overflow-hidden ring-2 ring-white z-{30 -
+																i *
+																	10} hover:ring-[var(--color-sunset-orange)] transition cursor-pointer"
+															on:click={() => openImageModal(img)}
 														>
 															<img
-																src={product.image_1}
+																src={img}
 																alt={product.title}
 																class="h-full w-full object-cover"
 															/>
 														</button>
-													{/if}
-													{#if product.image_2}
-														<button
-															type="button"
-															class="h-12 w-12 rounded-lg overflow-hidden bg-gray-100 ring-2 ring-white z-20 cursor-pointer hover:ring-[var(--color-sunset-orange)] transition-all"
-															on:click={() => openImageModal(product.image_2)}
-														>
-															<img
-																src={product.image_2}
-																alt={product.title}
-																class="h-full w-full object-cover"
-															/>
-														</button>
-													{/if}
-													{#if product.image_3}
-														<button
-															type="button"
-															class="h-12 w-12 rounded-lg overflow-hidden bg-gray-100 ring-2 ring-white z-10 cursor-pointer hover:ring-[var(--color-sunset-orange)] transition-all"
-															on:click={() => openImageModal(product.image_3)}
-														>
-															<img
-																src={product.image_3}
-																alt={product.title}
-																class="h-full w-full object-cover"
-															/>
-														</button>
-													{/if}
+													{/each}
 												</div>
-												<span class="font-medium text-gray-900">{product.title}</span>
+												<span class="font-medium text-gray-900 text-sm">{product.title}</span>
 											</div>
 										</td>
-										<td class="px-6 py-4">
+										<td class="px-5 py-3">
 											<span
-												class="px-3 py-1 rounded-full text-xs font-bold bg-[var(--color-cream)] text-[var(--color-deep-forest)]"
+												class="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--color-cream)] text-[var(--color-deep-forest)]"
+												>{product.category}</span
 											>
-												{product.category === 'tenis' ||
-												product.category === 'Tenis' ||
-												product.category === 'tênis' ||
-												product.category === 'Tênis'
-													? 'Calçados'
-													: product.category}
-											</span>
 										</td>
-										<td class="px-6 py-4 font-bold text-[var(--color-sunset-orange)]">
-											{product.price}
-										</td>
-										<td class="px-6 py-4 text-center">
+										<td class="px-5 py-3 font-bold text-[var(--color-sunset-orange)]"
+											>{product.price}</td
+										>
+										<td class="px-5 py-3 text-center">
 											<form
 												method="POST"
 												action="?/toggleVisibility"
@@ -941,25 +912,27 @@
 												<input type="hidden" name="is_visible" value={product.is_visible} />
 												<button
 													type="submit"
-													class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-deep-forest)] focus:ring-offset-2
-												{product.is_visible ? 'bg-[var(--color-deep-forest)]' : 'bg-gray-200'}"
+													class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none {product.is_visible
+														? 'bg-[var(--color-deep-forest)]'
+														: 'bg-gray-200'}"
 												>
 													<span
-														class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform
-													{product.is_visible ? 'translate-x-6' : 'translate-x-1'}"
+														class="inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform shadow {product.is_visible
+															? 'translate-x-4'
+															: 'translate-x-1'}"
 													/>
 												</button>
 											</form>
 										</td>
-										<td class="px-6 py-4 text-right">
+										<td class="px-5 py-3 text-right">
 											<button
 												on:click={() => startEdit(product)}
-												class="text-gray-400 hover:text-[var(--color-sunset-orange)] transition-colors p-2 rounded-full hover:bg-orange-50 mr-2"
+												class="text-gray-300 hover:text-[var(--color-sunset-orange)] transition p-1.5 rounded-lg hover:bg-orange-50 mr-1"
 												title="Editar"
 											>
 												<svg
 													xmlns="http://www.w3.org/2000/svg"
-													class="h-5 w-5"
+													class="h-4 w-4"
 													fill="none"
 													viewBox="0 0 24 24"
 													stroke="currentColor"
@@ -974,12 +947,12 @@
 											</button>
 											<button
 												on:click={() => promptDelete(product.id)}
-												class="text-gray-400 hover:text-red-500 transition-colors p-2 rounded-full hover:bg-red-50"
+												class="text-gray-300 hover:text-red-500 transition p-1.5 rounded-lg hover:bg-red-50"
 												title="Excluir"
 											>
 												<svg
 													xmlns="http://www.w3.org/2000/svg"
-													class="h-5 w-5"
+													class="h-4 w-4"
 													fill="none"
 													viewBox="0 0 24 24"
 													stroke="currentColor"
@@ -1000,228 +973,171 @@
 					</div>
 
 					<!-- Mobile Cards -->
-					<div class="md:hidden grid grid-cols-1 gap-4 p-4 bg-gray-50">
+					<div class="md:hidden divide-y divide-gray-100">
 						{#each paginatedProducts as product (product.id)}
-							<div
-								class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 flex gap-4 items-start"
-								in:fly={{ y: 20, duration: 300 }}
-							>
-								<div class="flex flex-col gap-2">
-									{#if product.image_1}
-										<button
-											type="button"
-											class="h-24 w-24 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-[var(--color-sunset-orange)] transition-all"
-											on:click={() => openImageModal(product.image_1)}
+							<div class="p-4 flex gap-3 items-start" in:fly={{ y: 10, duration: 200 }}>
+								{#if product.image_1}
+									<button
+										type="button"
+										class="h-20 w-20 rounded-xl overflow-hidden shrink-0 cursor-pointer"
+										on:click={() => openImageModal(product.image_1)}
+									>
+										<img
+											src={product.image_1}
+											alt={product.title}
+											class="h-full w-full object-cover"
+										/>
+									</button>
+								{/if}
+								<div class="flex-1 min-w-0">
+									<div class="flex justify-between items-start">
+										<span
+											class="text-[10px] font-bold bg-[var(--color-cream)] text-[var(--color-deep-forest)] px-2 py-0.5 rounded-full"
+											>{product.category}</span
 										>
-											<img
-												src={product.image_1}
-												alt={product.title}
-												class="h-full w-full object-cover"
+										<div class="flex gap-0.5">
+											<button
+												on:click={() => startEdit(product)}
+												class="text-gray-300 hover:text-[var(--color-sunset-orange)] p-1.5 transition"
+											>
+												<svg
+													xmlns="http://www.w3.org/2000/svg"
+													class="h-4 w-4"
+													fill="none"
+													viewBox="0 0 24 24"
+													stroke="currentColor"
+													><path
+														stroke-linecap="round"
+														stroke-linejoin="round"
+														stroke-width="2"
+														d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+													/></svg
+												>
+											</button>
+											<button
+												on:click={() => promptDelete(product.id)}
+												class="text-gray-300 hover:text-red-500 p-1.5 transition"
+											>
+												<svg
+													xmlns="http://www.w3.org/2000/svg"
+													class="h-4 w-4"
+													fill="none"
+													viewBox="0 0 24 24"
+													stroke="currentColor"
+													><path
+														stroke-linecap="round"
+														stroke-linejoin="round"
+														stroke-width="2"
+														d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+													/></svg
+												>
+											</button>
+										</div>
+									</div>
+									<p class="font-bold text-gray-900 text-sm mt-0.5 truncate">{product.title}</p>
+									<p class="text-[var(--color-sunset-orange)] font-bold text-sm">{product.price}</p>
+									<form
+										method="POST"
+										action="?/toggleVisibility"
+										use:enhance
+										class="flex items-center gap-2 mt-1"
+									>
+										<input type="hidden" name="id" value={product.id} />
+										<input type="hidden" name="is_visible" value={product.is_visible} />
+										<button
+											type="submit"
+											class="relative inline-flex h-5 w-9 items-center rounded-full transition-colors {product.is_visible
+												? 'bg-[var(--color-deep-forest)]'
+												: 'bg-gray-200'}"
+										>
+											<span
+												class="inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform shadow {product.is_visible
+													? 'translate-x-4'
+													: 'translate-x-1'}"
 											/>
 										</button>
-									{/if}
-									<div class="flex gap-2">
-										{#if product.image_2}
-											<button
-												type="button"
-												class="h-10 w-10 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-[var(--color-sunset-orange)] transition-all"
-												on:click={() => openImageModal(product.image_2)}
-											>
-												<img
-													src={product.image_2}
-													alt={product.title}
-													class="h-full w-full object-cover"
-												/>
-											</button>
-										{/if}
-										{#if product.image_3}
-											<button
-												type="button"
-												class="h-10 w-10 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-[var(--color-sunset-orange)] transition-all"
-												on:click={() => openImageModal(product.image_3)}
-											>
-												<img
-													src={product.image_3}
-													alt={product.title}
-													class="h-full w-full object-cover"
-												/>
-											</button>
-										{/if}
-									</div>
-								</div>
-
-								<div class="flex-1 min-w-0">
-									<div class="flex justify-between items-start mb-1">
-										<span
-											class="px-2 py-0.5 rounded text-[10px] font-bold bg-[var(--color-cream)] text-[var(--color-deep-forest)] uppercase tracking-wide"
+										<span class="text-xs text-gray-400"
+											>{product.is_visible ? 'Visível' : 'Oculto'}</span
 										>
-											{product.category === 'tenis' ||
-											product.category === 'Tenis' ||
-											product.category === 'tênis' ||
-											product.category === 'Tênis'
-												? 'Calçados'
-												: product.category}
-										</span>
-										<button
-											on:click={() => startEdit(product)}
-											class="text-gray-400 hover:text-[var(--color-sunset-orange)] -mt-1 -mr-1 p-2"
-										>
-											<svg
-												xmlns="http://www.w3.org/2000/svg"
-												class="h-5 w-5"
-												fill="none"
-												viewBox="0 0 24 24"
-												stroke="currentColor"
-											>
-												<path
-													stroke-linecap="round"
-													stroke-linejoin="round"
-													stroke-width="2"
-													d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-												/>
-											</svg>
-										</button>
-										<button
-											on:click={() => promptDelete(product.id)}
-											class="text-gray-400 hover:text-red-500 -mt-1 -mr-1 p-2"
-										>
-											<svg
-												xmlns="http://www.w3.org/2000/svg"
-												class="h-5 w-5"
-												fill="none"
-												viewBox="0 0 24 24"
-												stroke="currentColor"
-											>
-												<path
-													stroke-linecap="round"
-													stroke-linejoin="round"
-													stroke-width="2"
-													d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-												/>
-											</svg>
-										</button>
-									</div>
-
-									<h3
-										class="font-bold text-[var(--color-deep-forest)] text-lg leading-tight mb-1 truncate"
-									>
-										{product.title}
-									</h3>
-									<p class="text-[var(--color-sunset-orange)] font-bold mb-3">{product.price}</p>
-
-									<div class="flex items-center justify-between">
-										<form
-											method="POST"
-											action="?/toggleVisibility"
-											use:enhance
-											class="flex items-center gap-2"
-										>
-											<input type="hidden" name="id" value={product.id} />
-											<input type="hidden" name="is_visible" value={product.is_visible} />
-											<span class="text-xs text-gray-500 font-medium"
-												>{product.is_visible ? 'Visível' : 'Oculto'}</span
-											>
-											<button
-												type="submit"
-												class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none
-											{product.is_visible ? 'bg-[var(--color-deep-forest)]' : 'bg-gray-200'}"
-											>
-												<span
-													class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm
-												{product.is_visible ? 'translate-x-6' : 'translate-x-1'}"
-												/>
-											</button>
-										</form>
-									</div>
+									</form>
 								</div>
 							</div>
 						{/each}
 					</div>
 
 					{#if filteredProducts.length === 0}
-						<div class="p-12 text-center text-gray-400">
-							<p class="text-xl">Nenhum produto encontrado.</p>
+						<div class="p-10 text-center text-gray-400">
+							<p class="text-lg">Nenhum produto encontrado.</p>
 						</div>
 					{/if}
 
-					<!-- Pagination Controls -->
 					{#if totalPages > 1}
-						<div class="p-6 border-t border-gray-100 flex justify-center items-center gap-2">
+						<div class="p-4 border-t border-gray-100 flex justify-center items-center gap-2">
 							<button
-								class="w-10 h-10 rounded-full flex items-center justify-center bg-gray-100 text-[var(--color-deep-forest)] font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 transition-colors"
+								class="w-9 h-9 rounded-full bg-gray-100 font-bold disabled:opacity-40 hover:bg-gray-200 transition"
 								on:click={() => goToPage(currentPage - 1)}
-								disabled={currentPage === 1}
+								disabled={currentPage === 1}>&lt;</button
 							>
-								&lt;
-							</button>
-
-							<span class="text-sm font-bold text-[var(--color-deep-forest)] mx-2">
-								Página {currentPage} de {totalPages}
-							</span>
-
+							<span class="text-sm font-bold text-gray-600 px-2"
+								>Página {currentPage} de {totalPages}</span
+							>
 							<button
-								class="w-10 h-10 rounded-full flex items-center justify-center bg-gray-100 text-[var(--color-deep-forest)] font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-200 transition-colors"
+								class="w-9 h-9 rounded-full bg-gray-100 font-bold disabled:opacity-40 hover:bg-gray-200 transition"
 								on:click={() => goToPage(currentPage + 1)}
-								disabled={currentPage === totalPages}
+								disabled={currentPage === totalPages}>&gt;</button
 							>
-								&gt;
-							</button>
 						</div>
 					{/if}
 				</div>
 			{/if}
 		</div>
-	</div>
 
-	<!-- Delete Confirmation Modal -->
-	{#if showDeleteModal}
-		<div
-			class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm"
-			transition:fade
-		>
+		<!-- Delete Modal -->
+		{#if showDeleteModal}
 			<div
-				class="bg-white p-6 rounded-2xl shadow-2xl max-w-sm w-full mx-4 text-center"
-				transition:scale
+				class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50"
+				transition:fade
 			>
-				<h3 class="font-display text-2xl text-[var(--color-deep-forest)] mb-2">Excluir Produto?</h3>
-				<p class="text-gray-500 mb-6">Essa ação não pode ser desfeita.</p>
-				<div class="flex gap-4 justify-center">
-					<button
-						on:click={closeDeleteModal}
-						class="px-6 py-2 rounded-full border border-gray-200 text-gray-600 font-bold hover:bg-gray-50 transition-colors"
-					>
-						Cancelar
-					</button>
-					<form method="POST" action="?/delete" use:enhance>
-						<input type="hidden" name="id" value={productToDelete} />
+				<div
+					class="bg-white p-6 rounded-2xl shadow-2xl max-w-sm w-full mx-4 text-center"
+					transition:scale
+				>
+					<h3 class="font-bold text-xl text-gray-900 mb-2">Excluir Produto?</h3>
+					<p class="text-gray-500 mb-6 text-sm">Essa ação não pode ser desfeita.</p>
+					<div class="flex gap-3 justify-center">
 						<button
-							type="submit"
 							on:click={closeDeleteModal}
-							class="px-6 py-2 rounded-full bg-red-500 text-white font-bold hover:bg-red-600 shadow-lg transition-colors"
+							class="px-5 py-2.5 rounded-full border border-gray-200 text-gray-600 font-bold hover:bg-gray-50 transition"
+							>Cancelar</button
 						>
-							Excluir
-						</button>
-					</form>
+						<form method="POST" action="?/delete" use:enhance>
+							<input type="hidden" name="id" value={productToDelete} />
+							<button
+								type="submit"
+								on:click={closeDeleteModal}
+								class="px-5 py-2.5 rounded-full bg-red-500 text-white font-bold hover:bg-red-600 transition shadow"
+								>Excluir</button
+							>
+						</form>
+					</div>
 				</div>
 			</div>
-		</div>
-	{/if}
+		{/if}
 
-	<!-- Image Preview Modal -->
-	{#if showImageModal && selectedImage}
-		<div
-			class="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
-			transition:fade
-			on:click|self={closeImageModal}
-		>
-			<div class="relative max-w-5xl max-h-[90vh] w-full flex items-center justify-center">
+		<!-- Image Modal -->
+		{#if showImageModal && selectedImage}
+			<div
+				class="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4"
+				transition:fade
+				on:click|self={closeImageModal}
+			>
 				<button
 					on:click={closeImageModal}
-					class="absolute -top-12 right-0 text-white hover:text-[var(--color-sunset-orange)] transition-colors p-2"
+					class="absolute top-4 right-4 text-white/70 hover:text-white p-2"
 				>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
-						class="h-8 w-8"
+						class="h-7 w-7"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -1236,27 +1152,17 @@
 				</button>
 				<img
 					src={selectedImage}
-					alt="Visualização ampliada"
-					class="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
+					alt="Visualização"
+					class="max-w-full max-h-[88vh] object-contain rounded-xl shadow-2xl"
 					in:scale={{ start: 0.9, duration: 300 }}
 				/>
 			</div>
-		</div>
-	{/if}
+		{/if}
+	</div>
 {/if}
 
 <style>
 	:global(.admin-font) {
-		--font-display: 'Helvetica', 'Helvetica Neue', Arial, sans-serif;
-		font-family: 'Helvetica', 'Helvetica Neue', Arial, sans-serif;
-	}
-
-	:global(.admin-font h1),
-	:global(.admin-font h2),
-	:global(.admin-font h3),
-	:global(.admin-font h4),
-	:global(.admin-font h5),
-	:global(.admin-font h6) {
-		font-family: 'Helvetica', 'Helvetica Neue', Arial, sans-serif;
+		font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
 	}
 </style>
