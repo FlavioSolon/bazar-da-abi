@@ -3,7 +3,6 @@
 	import Carousel from '$lib/components/Carousel.svelte';
 	import ProductModal from '$lib/components/ProductModal.svelte';
 	import CartDrawer from '$lib/components/CartDrawer.svelte';
-	import ShareButton from '$lib/components/ShareButton.svelte';
 	import { cart, cartCount } from '$lib/stores/cartStore';
 	import { fly, fade, slide } from 'svelte/transition';
 	import { tick } from 'svelte';
@@ -531,8 +530,6 @@
 
 <!-- ── Cart Drawer ──────────────────────────────────────────────────────── -->
 <CartDrawer open={cartOpen} on:close={() => (cartOpen = false)} />
-
-<ShareButton />
 
 <style>
 	.scrollbar-hide::-webkit-scrollbar {
