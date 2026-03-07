@@ -11,6 +11,7 @@
 	let currentImage = 0;
 	let deliveryOption = 'pickup';
 	let added = false;
+	let copiedLink = false;
 
 	$: images = product ? [product.image_1, product.image_2, product.image_3].filter(Boolean) : [];
 
@@ -36,6 +37,31 @@
 		const num = parseFloat(String(price).replace('R$', '').replace(',', '.').trim());
 		if (isNaN(num)) return price;
 		return `R$ ${num.toFixed(2).replace('.', ',')}`;
+	}
+
+	async function shareProduct() {
+		if (copiedLink) return;
+		const url = `${window.location.origin}?p=${product.id}`;
+		const shareData = {
+			title: `A Garagem | ${product.title}`,
+			text: `Olha essa peça na Garagem: ${product.title} por ${formatPrice(product.price)}!`,
+			url: url
+		};
+		if (navigator.share) {
+			try {
+				await navigator.share(shareData);
+			} catch (err) {
+				console.log('Error sharing:', err);
+			}
+		} else {
+			try {
+				await navigator.clipboard.writeText(url);
+				copiedLink = true;
+				setTimeout(() => (copiedLink = false), 2500);
+			} catch (err) {
+				console.error('Copy failed', err);
+			}
+		}
 	}
 
 	// Swipe-to-close gesture
@@ -277,20 +303,49 @@
 					</div>
 				</div>
 
-				<!-- Add to Cart Button -->
-				<button
-					class="w-full py-4 rounded-2xl text-white font-black text-lg transition-all duration-300 shadow-lg
-					{added
-						? 'bg-green-500 scale-95'
-						: 'bg-[var(--color-deep-forest)] hover:bg-[var(--color-sunset-orange)] active:scale-95'}"
-					on:click={addToCart}
-				>
-					{#if added}
-						✅ Adicionado ao carrinho!
-					{:else}
-						Adicionar ao Carrinho
-					{/if}
-				</button>
+				<!-- Actions -->
+				<div class="flex gap-3 mt-2">
+					<button
+						class="flex flex-col items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-2xl w-16 transition-colors shadow-sm"
+						on:click={shareProduct}
+						aria-label="Compartilhar produto"
+						title="Compartilhar produto"
+					>
+						{#if copiedLink}
+							<span class="text-green-600 text-[10px] font-bold mt-1">Copiado</span>
+						{:else}
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								class="h-6 w-6"
+								fill="none"
+								viewBox="0 0 24 24"
+								stroke="currentColor"
+							>
+								<path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
+								/>
+							</svg>
+						{/if}
+					</button>
+
+					<!-- Add to Cart Button -->
+					<button
+						class="flex-1 py-4 rounded-2xl text-white font-black text-lg transition-all duration-300 shadow-lg
+						{added
+							? 'bg-green-500 scale-95'
+							: 'bg-[var(--color-deep-forest)] hover:bg-[var(--color-sunset-orange)] active:scale-95'}"
+						on:click={addToCart}
+					>
+						{#if added}
+							✅ Adicionado!
+						{:else}
+							Comprar
+						{/if}
+					</button>
+				</div>
 
 				<!-- Minimum notice -->
 				<p class="text-center text-xs text-gray-400 mt-3">Pedido mínimo de R$30</p>

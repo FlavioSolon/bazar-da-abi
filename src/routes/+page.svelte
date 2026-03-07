@@ -3,6 +3,7 @@
 	import Carousel from '$lib/components/Carousel.svelte';
 	import ProductModal from '$lib/components/ProductModal.svelte';
 	import CartDrawer from '$lib/components/CartDrawer.svelte';
+	import ShareButton from '$lib/components/ShareButton.svelte';
 	import { cart, cartCount } from '$lib/stores/cartStore';
 	import { fly, fade, slide } from 'svelte/transition';
 	import { tick } from 'svelte';
@@ -50,6 +51,7 @@
 	let selectedProduct = null;
 	let cartOpen = false;
 	let searchQuery = '';
+	let catSearch = '';
 
 	$: allPrices = data.products
 		.map((p) => parseFloat(String(p.price).replace('R$', '').replace(',', '.').trim()))
@@ -91,6 +93,9 @@
 
 	// Check whether current category has shoe sizes
 	$: currentSizes = isShoeCategory(activeFilter) ? shoeSizes : shirtSizes;
+	$: visibleCategories = categories.filter((c) =>
+		c.toLowerCase().includes(catSearch.toLowerCase())
+	);
 
 	function openProduct(p) {
 		selectedProduct = p;
@@ -247,11 +252,19 @@
 
 					<!-- Categories -->
 					<div class="mb-5">
-						<p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
-							Categorias
-						</p>
-						<div class="flex flex-wrap gap-2">
-							{#each categories as cat}
+						<div class="flex items-center justify-between mb-2">
+							<p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+								Categorias
+							</p>
+						</div>
+						<input
+							type="text"
+							bind:value={catSearch}
+							placeholder="Buscar categoria..."
+							class="w-full bg-gray-50 text-gray-800 placeholder-gray-400 rounded-lg px-3 py-2 text-xs border border-gray-200 focus:outline-none focus:border-[var(--color-deep-forest)] transition mb-3"
+						/>
+						<div class="flex flex-wrap gap-2 max-h-[40vh] overflow-y-auto scrollbar-thin pb-2">
+							{#each visibleCategories as cat}
 								<button
 									class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all
 										{activeFilter === cat
@@ -340,13 +353,19 @@
 
 				<!-- Categories list -->
 				<div
-					class="bg-white rounded-2xl shadow-sm p-4 border border-gray-50 h-[45vh] overflow-y-auto scrollbar-thin"
+					class="bg-white rounded-2xl shadow-sm p-4 border border-gray-50 h-[45vh] flex flex-col"
 				>
-					<p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3 px-2">
+					<p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 px-2">
 						Categorias
 					</p>
-					<ul class="space-y-1">
-						{#each categories as cat}
+					<input
+						type="text"
+						bind:value={catSearch}
+						placeholder="Buscar categoria..."
+						class="w-full bg-gray-50 text-gray-800 placeholder-gray-400 rounded-lg px-3 py-2 text-xs border border-gray-200 focus:outline-none focus:border-[var(--color-deep-forest)] transition mb-3"
+					/>
+					<ul class="space-y-1 overflow-y-auto scrollbar-thin flex-1">
+						{#each visibleCategories as cat}
 							<li>
 								<button
 									class="w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-colors
@@ -512,6 +531,8 @@
 
 <!-- ── Cart Drawer ──────────────────────────────────────────────────────── -->
 <CartDrawer open={cartOpen} on:close={() => (cartOpen = false)} />
+
+<ShareButton />
 
 <style>
 	.scrollbar-hide::-webkit-scrollbar {

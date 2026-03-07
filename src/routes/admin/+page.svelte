@@ -13,9 +13,12 @@
 	let isChecking = true;
 	let passwordInput = '';
 	let authError = false;
+	let showPassword = false;
 
 	// ── State ─────────────────────────────────────────────────────────────────
+	// ── State ─────────────────────────────────────────────────────────────────
 	let searchTerm = '';
+	let catSearch = '';
 	let selectedCategory = 'Todos';
 	let visibilityFilter = 'all';
 	let currentPage = 1;
@@ -80,8 +83,16 @@
 		if (saved) abacateApiKey = saved;
 	});
 
-	function handleLogin() {
-		if (passwordInput.toLowerCase() === 'ohana') {
+	async function hashString(str) {
+		const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+		return Array.from(new Uint8Array(buf))
+			.map((b) => b.toString(16).padStart(2, '0'))
+			.join('');
+	}
+
+	async function handleLogin() {
+		const h = await hashString(passwordInput.toLowerCase());
+		if (h === 'dcac484646261545fc9eecb08f4c475ca24fd0bfe36bace0ec04879de762283e') {
 			isAuthenticated = true;
 			sessionStorage.setItem('admin_authenticated', 'true');
 			authError = false;
@@ -131,6 +142,10 @@
 	}
 
 	// ── Filtering & Pagination ───────────────────────────────────────────────
+	$: visibleCategories = categories.filter((c) =>
+		c.toLowerCase().includes(catSearch.toLowerCase())
+	);
+
 	$: filteredProducts = data.products.filter((p) => {
 		const matchesSearch = p.title.toLowerCase().includes(searchTerm.toLowerCase());
 		const matchesCategory = selectedCategory === 'Todos' || p.category === selectedCategory;
@@ -278,16 +293,59 @@
 			/>
 			<h2 class="font-display text-3xl text-[var(--color-deep-forest)] mb-2 mt-4">A Garagem</h2>
 			<p class="text-gray-400 text-sm mb-8">Painel Admin</p>
-			<form on:submit|preventDefault={handleLogin} class="space-y-4">
-				<input
-					type="password"
-					bind:value={passwordInput}
-					placeholder="Senha..."
-					class="w-full px-6 py-4 rounded-xl border-2 border-gray-100 bg-gray-50 focus:bg-white focus:border-[var(--color-sunset-orange)] focus:ring-4 focus:ring-[var(--color-sunset-orange)]/10 outline-none text-center text-xl tracking-widest transition-all {authError
-						? 'border-red-500 animate-pulse'
-						: ''}"
-					autofocus
-				/>
+			<form on:submit|preventDefault={handleLogin} class="space-y-4 relative">
+				<div class="relative">
+					<input
+						type={showPassword ? 'text' : 'password'}
+						bind:value={passwordInput}
+						placeholder="Senha..."
+						class="w-full px-6 py-4 rounded-xl border-2 border-gray-100 bg-gray-50 focus:bg-white focus:border-[var(--color-sunset-orange)] focus:ring-4 focus:ring-[var(--color-sunset-orange)]/10 outline-none text-center text-xl tracking-widest transition-all pr-12 {authError
+							? 'border-red-500 animate-pulse'
+							: ''}"
+						autofocus
+					/>
+					<button
+						type="button"
+						class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
+						on:click={() => (showPassword = !showPassword)}
+						aria-label="Toggle senha"
+					>
+						{#if showPassword}
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								class="h-6 w-6"
+								fill="none"
+								viewBox="0 0 24 24"
+								stroke="currentColor"
+								><path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
+								></path></svg
+							>
+						{:else}
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								class="h-6 w-6"
+								fill="none"
+								viewBox="0 0 24 24"
+								stroke="currentColor"
+								><path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+								></path><path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+								></path></svg
+							>
+						{/if}
+					</button>
+				</div>
 				<button
 					type="submit"
 					class="w-full bg-[var(--color-deep-forest)] hover:bg-[var(--color-sunset-orange)] text-white font-bold py-4 rounded-xl shadow-lg transition-all duration-300"
@@ -636,19 +694,26 @@
 										/>
 									</div>
 									<div>
-										<label
-											class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1"
-											for="category">Categoria *</label
+										<p
+											class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2"
 										>
+											Categoria *
+										</p>
+										<input
+											type="text"
+											bind:value={catSearch}
+											placeholder="Buscar categoria..."
+											class="w-full bg-gray-50 text-gray-800 placeholder-gray-400 rounded-lg px-3 py-2 text-xs border border-gray-200 focus:outline-none focus:border-[var(--color-deep-forest)] transition mb-2"
+										/>
 										<select
 											id="category"
 											name="category"
 											value={editingProduct?.category || ''}
 											required
-											class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none bg-white text-gray-800 transition"
+											class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none transition text-gray-800 bg-white"
 										>
 											<option value="" disabled selected={!editingProduct}>Selecione...</option>
-											{#each categories.filter((c) => c !== 'Todos') as cat}
+											{#each visibleCategories.filter((c) => c !== 'Todos') as cat}
 												<option value={cat} selected={editingProduct?.category === cat}
 													>{cat}</option
 												>
@@ -829,12 +894,23 @@
 							class="w-full pl-9 pr-4 py-2.5 rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-700"
 						/>
 					</div>
-					<select
-						bind:value={selectedCategory}
-						class="sm:w-44 px-4 py-2.5 rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none bg-white text-gray-700"
-					>
-						{#each categories as cat}<option value={cat}>{cat}</option>{/each}
-					</select>
+					<div class="flex flex-col sm:flex-row gap-2 items-center">
+						<input
+							type="text"
+							bind:value={catSearch}
+							placeholder="Buscar categoria..."
+							class="w-full sm:w-auto bg-gray-50 text-gray-800 placeholder-gray-400 rounded-lg px-3 py-2 text-sm border border-gray-200 focus:outline-none focus:border-[var(--color-deep-forest)] transition"
+						/>
+						<select
+							bind:value={selectedCategory}
+							class="w-full sm:w-44 px-4 py-2.5 rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none bg-white text-gray-700"
+						>
+							<option value="Todos">Todos</option>
+							{#each visibleCategories.filter((c) => c !== 'Todos') as cat}<option value={cat}
+									>{cat}</option
+								>{/each}
+						</select>
+					</div>
 					<select
 						bind:value={visibilityFilter}
 						class="sm:w-44 px-4 py-2.5 rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none bg-white text-gray-700"
