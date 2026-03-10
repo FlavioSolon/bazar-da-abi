@@ -12,9 +12,9 @@
 	// ── Categories ──────────────────────────────────────────────────────────────
 	const categories = [
 		'Todos',
-		'peças novas',
-		'calçados novos',
-		'coisas de casa',
+		'Peças novas',
+		'Calçados novos',
+		'Coisas de casa',
 		'Bolsas crochet',
 		'Peças masculinas',
 		'Peças unissex',
