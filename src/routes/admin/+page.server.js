@@ -13,17 +13,12 @@ export const load = async ({ setHeaders }) => {
         Expires: '0'
     });
 
-    const { data: products, error } = await supabase
-        .from('products')
-        .select('*')
-        .order('id', { ascending: false });
+    const [{ data: products }, { data: sales }] = await Promise.all([
+        supabase.from('products').select('*').order('id', { ascending: false }),
+        supabase.from('sales').select('*').order('id', { ascending: false })
+    ]);
 
-    if (error) {
-        console.error('Error fetching products:', error);
-        return { products: [] };
-    }
-
-    return { products };
+    return { products: products || [], sales: sales || [] };
 };
 
 // ── Upload helper: convert to WEBP 800×1000 and upload ───────────────────────
@@ -90,9 +85,8 @@ export const actions = {
         const description = formData.get('description') || null;
         const size = formData.get('size') || null;
         const color = formData.get('color') || null;
-        const width = formData.get('width') || null;
-        const length_cm = formData.get('length_cm') || null;
         const quantity = parseInt(formData.get('quantity')?.toString() || '1', 10);
+        const origin_zip = formData.get('origin_zip') || '69000-000';
 
         const image1File = /** @type {File} */ (formData.get('image_1'));
 
@@ -111,7 +105,7 @@ export const actions = {
 
         const { error } = await supabase.from('products').insert([{
             title, price, image_1, image_2, image_3, buy_link, category,
-            description, size, color, width, length_cm, quantity,
+            description, size, color, quantity, origin_zip,
             is_visible: true
         }]);
 
@@ -183,15 +177,14 @@ export const actions = {
         const description = formData.get('description') || null;
         const size = formData.get('size') || null;
         const color = formData.get('color') || null;
-        const width = formData.get('width') || null;
-        const length_cm = formData.get('length_cm') || null;
         const quantity = parseInt(formData.get('quantity')?.toString() || '1', 10);
+        const origin_zip = formData.get('origin_zip') || '69000-000';
 
         if (!id || !title || !price || !buy_link || !category) {
             return fail(400, { message: 'Por favor, preencha todos os campos obrigatórios.' });
         }
 
-        const updates = /** @type {Record<string,any>} */ ({ title, price, buy_link, category, description, size, color, width, length_cm, quantity });
+        const updates = /** @type {Record<string,any>} */ ({ title, price, buy_link, category, description, size, color, quantity, origin_zip });
 
         try {
             const i1 = /** @type {File} */ (formData.get('image_1'));

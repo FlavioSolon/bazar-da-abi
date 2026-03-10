@@ -1,41 +1,73 @@
 import { writable, derived } from 'svelte/store';
 
 function createCartStore() {
-    const { subscribe, set, update } = writable({
+    const isBrowser = typeof window !== 'undefined';
+    const saved = isBrowser ? localStorage.getItem('cart_data') : null;
+    const initial = saved ? JSON.parse(saved) : {
         items: [],
-        deliveryOption: 'pickup' // 'pickup' | 'delivery'
-    });
+        customer: {
+            name: '', cpf: '', email: '', phone: '', zip: '', address: '', number: '', complement: '', neighborhood: '', city: '', state: ''
+        }
+    };
+
+    const { subscribe, set, update } = writable(initial);
+
+    if (isBrowser) {
+        subscribe(state => {
+            localStorage.setItem('cart_data', JSON.stringify(state));
+        });
+    }
 
     return {
         subscribe,
         addItem: (product) =>
             update((state) => {
-                const exists = state.items.find((i) => i.id === product.id);
+                const maxQty = product.quantity || 1;
+                // Unique key: id + selectedDelivery
+                const exists = state.items.find((i) => i.id === product.id && i.selectedDelivery === product.selectedDelivery);
                 if (exists) {
+                    const newQty = Math.min(exists.qty + 1, maxQty);
                     return {
                         ...state,
                         items: state.items.map((i) =>
-                            i.id === product.id ? { ...i, qty: i.qty + 1 } : i
+                            (i.id === product.id && i.selectedDelivery === product.selectedDelivery) ? { ...i, qty: newQty } : i
                         )
                     };
                 }
                 return { ...state, items: [...state.items, { ...product, qty: 1 }] };
             }),
-        removeItem: (productId) =>
+        removeItem: (productId, selectedDelivery) =>
             update((state) => ({
                 ...state,
-                items: state.items.filter((i) => i.id !== productId)
+                items: state.items.filter((i) => !(i.id === productId && i.selectedDelivery === selectedDelivery))
             })),
-        updateQty: (productId, qty) =>
+        updateQty: (productId, selectedDelivery, qty) =>
+            update((state) => {
+                const item = state.items.find(i => i.id === productId && i.selectedDelivery === selectedDelivery);
+                const maxQty = item?.quantity || 1;
+                const safeQty = Math.min(qty, maxQty);
+
+                return {
+                    ...state,
+                    items: safeQty <= 0
+                        ? state.items.filter((i) => !(i.id === productId && i.selectedDelivery === selectedDelivery))
+                        : state.items.map((i) => (i.id === productId && i.selectedDelivery === selectedDelivery ? { ...i, qty: safeQty } : i))
+                };
+            }),
+        updateCustomer: (field, value) =>
             update((state) => ({
                 ...state,
-                items: qty <= 0
-                    ? state.items.filter((i) => i.id !== productId)
-                    : state.items.map((i) => (i.id === productId ? { ...i, qty } : i))
+                customer: { ...state.customer, [field]: value }
             })),
-        setDelivery: (option) =>
-            update((state) => ({ ...state, deliveryOption: option })),
-        clear: () => set({ items: [], deliveryOption: 'pickup' })
+        clear: () => {
+            const empty = {
+                items: [], customer: {
+                    name: '', cpf: '', email: '', phone: '', zip: '', address: '', number: '', complement: '', neighborhood: '', city: '', state: ''
+                }
+            };
+            set(empty);
+            if (isBrowser) localStorage.removeItem('cart_data');
+        }
     };
 }
 
@@ -48,8 +80,24 @@ export const cartTotal = derived(cart, ($cart) => {
         );
         return sum + (isNaN(price) ? 0 : price * item.qty);
     }, 0);
-    const deliveryFee = $cart.deliveryOption === 'delivery' ? 10 : 0;
-    return { itemsTotal, deliveryFee, total: itemsTotal + deliveryFee };
+
+    let deliveryFee = 0;
+    let hasExternalDelivery = false;
+    const customerZipPrefix = ($cart.customer.zip || '').substring(0, 5).replace(/\D/g, '');
+
+    $cart.items.forEach(item => {
+        if (item.selectedDelivery === 'delivery') {
+            const itemZipPrefix = (item.origin_zip || '69000-000').substring(0, 5).replace(/\D/g, '');
+            // If same region (first 5 digits), R$7. Else correios (standby)
+            if (customerZipPrefix && customerZipPrefix === itemZipPrefix) {
+                deliveryFee += 7;
+            } else if (customerZipPrefix) {
+                hasExternalDelivery = true;
+            }
+        }
+    });
+
+    return { itemsTotal, deliveryFee, total: itemsTotal + deliveryFee, hasExternalDelivery };
 });
 
 export const cartCount = derived(cart, ($cart) =>

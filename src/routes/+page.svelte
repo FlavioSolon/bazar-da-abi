@@ -5,14 +5,16 @@
 	import CartDrawer from '$lib/components/CartDrawer.svelte';
 	import { cart, cartCount } from '$lib/stores/cartStore';
 	import { fly, fade, slide } from 'svelte/transition';
-	import { tick } from 'svelte';
+	import { tick, onMount } from 'svelte';
 
 	export let data;
 
 	// ── Categories ──────────────────────────────────────────────────────────────
 	const categories = [
 		'Todos',
-		'Novos',
+		'peças novas',
+		'calçados novos',
+		'coisas de casa',
 		'Bolsas crochet',
 		'Peças masculinas',
 		'Peças unissex',
@@ -115,19 +117,44 @@
 			openProduct(product);
 		}
 	}
+
+	onMount(() => {
+		if (data.selectedProduct) {
+			selectedProduct = data.selectedProduct;
+		}
+	});
 </script>
 
 <svelte:head>
-	<title>A Garagem | Bazar Online</title>
-	<meta
-		name="description"
-		content="A Garagem — Peças únicas, estilo sem filtro. Bazar online em Manaus."
-	/>
-	<meta property="og:type" content="website" />
-	<meta property="og:title" content="A Garagem | Bazar Online" />
-	<meta property="og:description" content="Peças únicas, estilo sem filtro." />
-	<meta property="og:site_name" content="A Garagem" />
-	<meta itemprop="name" content="A Garagem | Bazar Online" />
+	{#if data.selectedProduct}
+		{@const p = data.selectedProduct}
+		{@const price = formatPrice(p.price)}
+		<title>{p.title} - {price} | A Garagem</title>
+		<meta
+			name="description"
+			content="{p.description ||
+				'Confira esta peça única no Bazar A Garagem!'} - Apenas {price} em {p.category}."
+		/>
+		<meta property="og:title" content="{p.title} - {price}" />
+		<meta
+			property="og:description"
+			content="{p.description ||
+				'Peças únicas, estilo sem filtro.'} Categoria: {p.category}. Garanta já!"
+		/>
+		<meta property="og:image" content={p.image_1} />
+		<meta property="og:url" content="https://dainty-phoenix-b84aac.netlify.app/?p={p.id}" />
+		<meta property="og:type" content="product" />
+	{:else}
+		<title>A Garagem | Bazar Online</title>
+		<meta
+			name="description"
+			content="A Garagem — Peças únicas, estilo sem filtro. Bazar online em Manaus."
+		/>
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content="A Garagem | Bazar Online" />
+		<meta property="og:description" content="Peças únicas, estilo sem filtro." />
+		<meta property="og:site_name" content="A Garagem" />
+	{/if}
 </svelte:head>
 
 <div class="flex flex-col min-h-screen bg-[#f7f5f2]">
@@ -179,6 +206,35 @@
 			</div>
 		</div>
 	</header>
+
+	<!-- ── Intro Section ───────────────────────────────────────────────────── -->
+	<section class="bg-white border-b border-gray-100 py-12">
+		<div class="max-w-6xl mx-auto px-6">
+			<div class="flex flex-col md:flex-row items-center gap-8 md:gap-12">
+				<!-- Standby photo space -->
+				<div
+					class="w-full md:w-1/2 aspect-[4/3] bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200 flex items-center justify-center text-gray-300 text-sm font-medium"
+				>
+					[ Espaço para Foto - Standby ]
+				</div>
+				<div class="w-full md:w-1/2 text-center md:text-left">
+					<h2 class="font-display text-3xl text-[var(--color-deep-forest)] mb-6 leading-tight">
+						Bem-vindo ao nosso Bazar!
+					</h2>
+					<p class="text-gray-600 font-body text-lg leading-relaxed mb-6">
+						Esse bazar oferece oportunidades de garimpo barato com foco em gerar renda para vidas
+						missionárias no Amazonas.
+					</p>
+					<p class="text-gray-600 font-body text-lg leading-relaxed">
+						Promovendo também a sustentabilidade e deixando a moda circular.
+						<span class="block mt-4 font-bold text-[var(--color-sunset-orange)]">
+							Pode entrar, fique à vontade 🙂
+						</span>
+					</p>
+				</div>
+			</div>
+		</div>
+	</section>
 
 	<!-- Main Content Area -->
 	<div class="flex-1 w-full max-w-7xl mx-auto px-4 py-6 flex flex-col lg:flex-row gap-8">

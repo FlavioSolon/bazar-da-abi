@@ -93,9 +93,15 @@
 	onMount(() => window.addEventListener('keydown', onKeydown));
 	onDestroy(() => window.removeEventListener('keydown', onKeydown));
 
+	function getOriginLabel(zip) {
+		if (!zip) return 'Não especificado';
+		if (zip.startsWith('690')) return 'Manaus, AM';
+		return `CEP ${zip}`;
+	}
+
 	const deliveryOptions = [
 		{ value: 'pickup', label: '🛍️ Retirar na loja', sublabel: 'Grátis' },
-		{ value: 'delivery', label: '🛵 Entrega', sublabel: '+R$ 10,00' }
+		{ value: 'delivery', label: '🛵 Entrega', sublabel: 'Consulte taxa' }
 	];
 </script>
 
@@ -249,38 +255,27 @@
 				{/if}
 
 				<!-- Details chips -->
-				{#if product.size || product.color || product.width || product.length_cm}
-					<div class="flex flex-wrap gap-2 mb-5">
-						{#if product.size}
-							<span
-								class="text-xs bg-[var(--color-deep-forest)]/10 text-[var(--color-deep-forest)] px-3 py-1.5 rounded-lg font-semibold"
-							>
-								Tamanho: {product.size}
-							</span>
-						{/if}
-						{#if product.color}
-							<span
-								class="text-xs bg-[var(--color-deep-forest)]/10 text-[var(--color-deep-forest)] px-3 py-1.5 rounded-lg font-semibold"
-							>
-								Cor: {product.color}
-							</span>
-						{/if}
-						{#if product.width}
-							<span
-								class="text-xs bg-[var(--color-deep-forest)]/10 text-[var(--color-deep-forest)] px-3 py-1.5 rounded-lg font-semibold"
-							>
-								Largura: {product.width}
-							</span>
-						{/if}
-						{#if product.length_cm}
-							<span
-								class="text-xs bg-[var(--color-deep-forest)]/10 text-[var(--color-deep-forest)] px-3 py-1.5 rounded-lg font-semibold"
-							>
-								Comprimento: {product.length_cm}
-							</span>
-						{/if}
-					</div>
-				{/if}
+				<div class="flex flex-wrap gap-2 mb-5">
+					{#if product.size}
+						<span
+							class="text-xs bg-[var(--color-deep-forest)]/10 text-[var(--color-deep-forest)] px-3 py-1.5 rounded-lg font-semibold"
+						>
+							Tamanho: {product.size}
+						</span>
+					{/if}
+					{#if product.color}
+						<span
+							class="text-xs bg-[var(--color-deep-forest)]/10 text-[var(--color-deep-forest)] px-3 py-1.5 rounded-lg font-semibold"
+						>
+							Cor: {product.color}
+						</span>
+					{/if}
+					<span
+						class="text-xs bg-[var(--color-sunset-orange)]/10 text-[var(--color-sunset-orange)] px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1"
+					>
+						📍 {getOriginLabel(product.origin_zip)}
+					</span>
+				</div>
 
 				<!-- Delivery Option -->
 				<div class="mb-5">

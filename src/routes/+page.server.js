@@ -1,6 +1,18 @@
 import { supabase } from '$lib/supabaseClient';
 
-export const load = async () => {
+export const load = async ({ url }) => {
+    const productId = url.searchParams.get('p');
+    let selectedProduct = null;
+
+    if (productId) {
+        const { data } = await supabase
+            .from('products')
+            .select('*')
+            .eq('id', productId)
+            .single();
+        selectedProduct = data;
+    }
+
     // Try to fetch with position ordering first
     let { data: products, error } = await supabase
         .from('products')
@@ -24,8 +36,8 @@ export const load = async () => {
 
     if (error) {
         console.error('Error fetching products:', error);
-        return { products: [] };
+        return { products: [], selectedProduct };
     }
 
-    return { products };
+    return { products, selectedProduct };
 };

@@ -1,7 +1,7 @@
 <script>
 	import { cart, cartTotal, cartCount } from '$lib/stores/cartStore';
 	import { createEventDispatcher } from 'svelte';
-	import { fly, fade } from 'svelte/transition';
+	import { fly, fade, slide } from 'svelte/transition';
 
 	export let open = false;
 
@@ -21,15 +21,37 @@
 		const items = $cart.items
 			.map((i) => {
 				const price = parseFloat(String(i.price).replace('R$', '').replace(',', '.').trim());
-				return `• ${i.title} (x${i.qty}) — R$${(price * i.qty).toFixed(2).replace('.', ',')}`;
+				const itemTotal = price * i.qty;
+				const itemZipPrefix = (i.origin_zip || '69000-000').substring(0, 5).replace(/\D/g, '');
+				const customerZipPrefix = ($cart.customer.zip || '').substring(0, 5).replace(/\D/g, '');
+				let itemDelivery = i.selectedDelivery === 'delivery' ? ' (Entrega)' : ' (Retirar)';
+
+				if (i.selectedDelivery === 'delivery') {
+					itemDelivery +=
+						customerZipPrefix === itemZipPrefix ? ' [Local R$7,00]' : ' [Correios/Externo]';
+				}
+
+				return `• ${i.title} (x${i.qty}) — R$${itemTotal.toFixed(2).replace('.', ',')}${itemDelivery}`;
 			})
 			.join('\n');
 
-		const delivery = $cart.deliveryOption === 'delivery' ? 'Entrega (+R$10,00)' : 'Retirar na loja';
+		const customerInfo = `\n\n*Dados do Cliente:*\nNome: ${$cart.customer.name}\nCPF: ${$cart.customer.cpf}\nWhatsApp: ${$cart.customer.phone}\nCEP: ${$cart.customer.zip}\nEndereço: ${$cart.customer.address}, ${$cart.customer.number} ${$cart.customer.complement ? '- ' + $cart.customer.complement : ''}\nBairro: ${$cart.customer.neighborhood}\nCidade: ${$cart.customer.city}/${$cart.customer.state}`;
 
 		return encodeURIComponent(
-			`Olá! Quero fazer um pedido na A Garagem 🛍️\n\n${items}\n\nForma de recebimento: ${delivery}\nTotal: ${formatPrice($cartTotal.total)}\n\nAinda estão disponíveis?`
+			`Olá! Quero fazer um pedido na A Garagem 🛍️\n\n${items}\n\n*Resumo:*\nTotal: ${formatPrice($cartTotal.total)}${customerInfo}\n\nAinda estão disponíveis?`
 		);
+	}
+
+	function handleInput(e) {
+		const { name, value } = e.target;
+		cart.updateCustomer(name, value);
+	}
+
+	function isFar(itemZip, customerZip) {
+		if (!itemZip || !customerZip) return false;
+		const iPrefix = itemZip.substring(0, 5).replace(/\D/g, '');
+		const cPrefix = customerZip.substring(0, 5).replace(/\D/g, '');
+		return iPrefix !== cPrefix;
 	}
 </script>
 
@@ -118,8 +140,8 @@
 					<p class="text-sm">Adicione peças para continuar</p>
 				</div>
 			{:else}
-				{#each $cart.items as item (item.id)}
-					<div class="flex gap-3 bg-gray-50 rounded-xl p-3 items-start">
+				{#each $cart.items as item (item.id + item.selectedDelivery)}
+					<div class="flex gap-3 bg-gray-50 rounded-xl p-3 items-start relative overflow-hidden">
 						{#if item.image_1}
 							<img
 								src={item.image_1}
@@ -135,24 +157,40 @@
 						{/if}
 						<div class="flex-1 min-w-0">
 							<p class="font-bold text-[var(--color-deep-forest)] text-sm truncate">{item.title}</p>
-							<p class="text-[var(--color-sunset-orange)] font-bold text-sm">{item.price}</p>
-							<div class="flex items-center gap-2 mt-1">
+							<div class="flex items-center gap-2">
+								<p class="text-[var(--color-sunset-orange)] font-bold text-sm">{item.price}</p>
+								<span
+									class="text-[9px] bg-white border border-gray-200 px-1.5 py-0.5 rounded text-gray-500 font-bold uppercase"
+								>
+									{item.selectedDelivery === 'delivery' ? '🛵 Entrega' : '🛍️ Retirar'}
+								</span>
+							</div>
+
+							{#if item.selectedDelivery === 'pickup' && isFar(item.origin_zip, $cart.customer.zip)}
+								<p class="text-[9px] text-amber-600 font-bold mt-1 leading-tight">
+									⚠️ CEP informado é distante da origem ({item.origin_zip || '...'}).
+								</p>
+							{/if}
+
+							<div class="flex items-center gap-2 mt-2">
 								<button
 									class="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-700 hover:bg-gray-300 transition"
-									on:click={() => cart.updateQty(item.id, item.qty - 1)}>-</button
+									on:click={() => cart.updateQty(item.id, item.selectedDelivery, item.qty - 1)}
+									>-</button
 								>
 								<span class="text-sm font-bold text-[var(--color-deep-forest)] w-4 text-center"
 									>{item.qty}</span
 								>
 								<button
 									class="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center font-bold text-gray-700 hover:bg-gray-300 transition"
-									on:click={() => cart.updateQty(item.id, item.qty + 1)}>+</button
+									on:click={() => cart.updateQty(item.id, item.selectedDelivery, item.qty + 1)}
+									>+</button
 								>
 							</div>
 						</div>
 						<button
 							class="text-gray-300 hover:text-red-400 transition p-1 shrink-0"
-							on:click={() => cart.removeItem(item.id)}
+							on:click={() => cart.removeItem(item.id, item.selectedDelivery)}
 						>
 							<svg
 								xmlns="http://www.w3.org/2000/svg"
@@ -176,22 +214,107 @@
 
 		<!-- Footer -->
 		{#if $cart.items.length > 0}
-			<div class="shrink-0 border-t border-gray-100 px-4 py-4 space-y-3 bg-white">
-				<!-- Delivery toggle -->
-				<div>
-					<p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Entrega</p>
+			<div
+				class="shrink-0 border-t border-gray-100 px-4 py-4 space-y-4 bg-white overflow-y-auto max-h-[60vh]"
+			>
+				<!-- Customer Data Form -->
+				<div class="space-y-3 bg-gray-50 rounded-2xl p-4 border border-gray-100">
+					<p
+						class="text-xs font-bold text-[var(--color-deep-forest)] uppercase tracking-wider mb-1"
+					>
+						Seus Dados
+					</p>
+
+					<input
+						type="text"
+						name="name"
+						placeholder="Nome completo"
+						value={$cart.customer.name}
+						on:input={handleInput}
+						class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-800"
+						required
+					/>
+
 					<div class="grid grid-cols-2 gap-2">
-						{#each [{ value: 'pickup', label: '🛍️ Retirar', sub: 'Grátis' }, { value: 'delivery', label: '🛵 Entrega', sub: '+R$10' }] as opt}
-							<button
-								class="py-2 rounded-xl border-2 text-xs font-bold transition-all
-									{$cart.deliveryOption === opt.value
-									? 'border-[var(--color-deep-forest)] bg-[var(--color-deep-forest)]/5 text-[var(--color-deep-forest)]'
-									: 'border-gray-200 text-gray-500'}"
-								on:click={() => cart.setDelivery(opt.value)}
-							>
-								{opt.label}<br /><span class="font-normal opacity-70">{opt.sub}</span>
-							</button>
-						{/each}
+						<input
+							type="text"
+							name="cpf"
+							placeholder="CPF"
+							value={$cart.customer.cpf}
+							on:input={handleInput}
+							class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-800"
+							required
+						/>
+						<input
+							type="text"
+							name="phone"
+							placeholder="WhatsApp"
+							value={$cart.customer.phone}
+							on:input={handleInput}
+							class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-800"
+							required
+						/>
+					</div>
+
+					<input
+						type="text"
+						name="zip"
+						placeholder="CEP"
+						value={$cart.customer.zip}
+						on:input={handleInput}
+						class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-800"
+						required
+					/>
+
+					<div class="grid grid-cols-3 gap-2">
+						<input
+							type="text"
+							name="address"
+							placeholder="Rua / Logradouro"
+							value={$cart.customer.address}
+							on:input={handleInput}
+							class="col-span-2 w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-800"
+							required
+						/>
+						<input
+							type="text"
+							name="number"
+							placeholder="Nº"
+							value={$cart.customer.number}
+							on:input={handleInput}
+							class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-800"
+							required
+						/>
+					</div>
+
+					<input
+						type="text"
+						name="complement"
+						placeholder="Complemento"
+						value={$cart.customer.complement}
+						on:input={handleInput}
+						class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-800"
+					/>
+
+					<div class="grid grid-cols-2 gap-2">
+						<input
+							type="text"
+							name="city"
+							placeholder="Cidade"
+							value={$cart.customer.city}
+							on:input={handleInput}
+							class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-800"
+							required
+						/>
+						<input
+							type="text"
+							name="state"
+							placeholder="UF"
+							value={$cart.customer.state}
+							on:input={handleInput}
+							class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 focus:border-[var(--color-deep-forest)] outline-none text-gray-800"
+							required
+						/>
 					</div>
 				</div>
 
@@ -203,8 +326,16 @@
 					</div>
 					{#if $cartTotal.deliveryFee > 0}
 						<div class="flex justify-between text-gray-600">
-							<span>Entrega</span>
+							<span>Taxa Entrega (Local)</span>
 							<span>+{formatPrice($cartTotal.deliveryFee)}</span>
+						</div>
+					{/if}
+					{#if $cartTotal.hasExternalDelivery}
+						<div
+							class="bg-amber-50 text-amber-700 text-[10px] p-2 rounded-lg font-medium leading-tight"
+						>
+							⚠️ Um ou mais itens requerem cálculo de frete via Correios/Plataforma externa.
+							Finalize para combinar os detalhes.
 						</div>
 					{/if}
 					<div
