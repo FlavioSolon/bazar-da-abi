@@ -1,7 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CatalogExperience from '../components/catalog/CatalogExperience.svelte';
+import FaqSection from '../components/editorial/FaqSection.astro';
 import { getPublicProducts } from '../lib/server/products';
+import { buildHomeJsonLd, getSiteUrl } from '../lib/seo';
 
 const legacyProductId = Astro.url.searchParams.get('p');
 if (legacyProductId) {
@@ -11,6 +13,7 @@ if (legacyProductId) {
 Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
 
 const { products, error } = await getPublicProducts();
+const siteUrl = getSiteUrl(Astro.site);
 
 const sp = Astro.url.searchParams;
 const initialParams = {
@@ -21,11 +24,23 @@ const initialParams = {
 	ordem: sp.get('ordem') || 'newest',
 	view: sp.get('view') || 'grade'
 };
+
+const activeCategoryTitle =
+	initialParams.categoria !== 'Todos'
+		? `${initialParams.categoria} — A Garagem | Peças Únicas em Manaus`
+		: 'A Garagem — Loja & Bazar de Peças Únicas em Manaus';
+
+const description =
+	'Acervo independente de peças únicas, moda circular e garimpos selecionados em Manaus, AM. Veja fotos reais e reserve direto pelo WhatsApp.';
 ---
 
 <BaseLayout
-	title="A Garagem — Loja & Bazar | Acervo em Manaus"
-	description="Acervo curado de peças únicas garimpadas em Manaus, AM. Moda circular, peças vintage e achados com atendimento direto pelo WhatsApp."
+	title={activeCategoryTitle}
+	description={description}
+	canonicalUrl={`${siteUrl}/`}
+	ogImage="/brand/og-cover.png"
+	ogImageAlt="A Garagem — Loja & Bazar de Peças Únicas em Manaus"
+	jsonLd={buildHomeJsonLd(siteUrl, products)}
 	searchProducts={products}
 >
 	<CatalogExperience
@@ -34,4 +49,6 @@ const initialParams = {
 		dbError={error}
 		client:load
 	/>
+
+	<FaqSection />
 </BaseLayout>

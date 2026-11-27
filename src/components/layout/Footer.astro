@@ -1,8 +1,10 @@
 ---
 import { DEFAULT_WHATSAPP_NUMBER } from '../../lib/catalog';
+
+const currentYear = new Date().getFullYear();
 ---
 
-<footer class="mt-24 border-t border-[#222220] bg-[#060606]">
+<footer class="mt-20 sm:mt-24 border-t border-[#222220] bg-[#060606]">
 	<div class="relative h-7 border-b border-[#222220] overflow-hidden" aria-hidden="true">
 		<div class="doodle-texture absolute inset-0 opacity-[0.06]"></div>
 	</div>
@@ -82,10 +84,40 @@ import { DEFAULT_WHATSAPP_NUMBER } from '../../lib/catalog';
 		</div>
 
 		<div
-			class="mt-12 pt-6 border-t border-[#222220] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#5A5A55] font-mono-tech"
+			class="mt-12 pt-6 border-t border-[#222220] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-[#8A8A84] font-mono-tech"
 		>
-			<span>&copy; 2026 A Garagem — Loja &amp; Bazar</span>
-			<span>Venda de garagem · Peças únicas</span>
+			<span>&copy; {currentYear} A Garagem — Manaus, AM</span>
+
+			<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[#8A8A84]">
+				<span>Desenvolvido com amor</span>
+				<span class="text-[#5A5A55]" aria-hidden="true">·</span>
+				<a
+					href="https://flaviosolon.com"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="hover:text-[#F4F3EE] transition-colors"
+				>
+					flaviosolon.com ↗
+				</a>
+				<span class="text-[#5A5A55]" aria-hidden="true">·</span>
+				<a
+					href="https://github.com/flaviosolon"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="hover:text-[#F4F3EE] transition-colors"
+				>
+					GitHub ↗
+				</a>
+				<span class="text-[#5A5A55]" aria-hidden="true">·</span>
+				<a
+					href="https://instagram.com/flaviosolon_"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="hover:text-[#F4F3EE] transition-colors"
+				>
+					Instagram ↗
+				</a>
+			</div>
 		</div>
 	</div>
 </footer>

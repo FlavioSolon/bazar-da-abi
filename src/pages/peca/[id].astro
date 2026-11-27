@@ -8,8 +8,15 @@ import {
 	getDisplayCategory,
 	getOriginLabel,
 	getProductImages,
-	isProductAvailable
+	isProductAvailable,
+	parsePrice
 } from '../../lib/catalog';
+import {
+	buildProductAlt,
+	buildProductJsonLd,
+	getSiteUrl,
+	inferItemConditionLabel
+} from '../../lib/seo';
 import { getProductById, getPublicProducts, getRelatedProducts } from '../../lib/server/products';
 
 const { id } = Astro.params;
@@ -31,25 +38,40 @@ const [{ products: allPublicProducts }, relatedProducts] = await Promise.all([
 	product && canView ? getRelatedProducts(product, 4) : Promise.resolve([])
 ]);
 
+const siteUrl = getSiteUrl(Astro.site);
 const images = product ? getProductImages(product) : [];
 const available = product ? isProductAvailable(product) : false;
 const displayCategory = product ? getDisplayCategory(product.category) : 'Acervo';
 const formattedPrice = product ? formatPrice(product.price) : '';
+const numericPrice = product ? parsePrice(product.price) : 0;
+const canonicalUrl = product ? `${siteUrl}/peca/${product.id}` : `${siteUrl}/`;
 
 const pageTitle = product && canView
-	? `${product.title} — ${formattedPrice} | A Garagem`
+	? `${product.title} (${formattedPrice}) — ${displayCategory} | A Garagem Manaus`
 	: 'Peça não encontrada | A Garagem';
 
 const pageDescription = product && canView
-	? `${product.description ? `${product.description} — ` : ''}${displayCategory}${product.size ? ` · Tam. ${product.size}` : ''} · ${formattedPrice}. Peça única em Manaus na A Garagem.`
+	? `${product.title} por ${formattedPrice} em ${displayCategory}${product.size ? ` (Tam. ${product.size})` : ''}. ${product.description ? `${product.description} — ` : ''}Peça única disponível para reserva pelo WhatsApp em Manaus, AM.`
 	: 'Esta peça não está mais disponível no acervo da A Garagem.';
 ---
 
 <BaseLayout
 	title={pageTitle}
 	description={pageDescription}
-	ogImage={product && canView && product.image_1 ? product.image_1 : '/og-image.png'}
+	canonicalUrl={canonicalUrl}
+	ogImage={product && canView && product.image_1 ? product.image_1 : '/brand/og-cover.png'}
+	ogImageAlt={product && canView ? buildProductAlt(product) : 'A Garagem — Loja & Bazar'}
+	ogImageWidth={product && canView && product.image_1 ? 800 : 1200}
+	ogImageHeight={product && canView && product.image_1 ? 1000 : 630}
 	ogType={product && canView ? 'product' : 'website'}
+	productMeta={product && canView
+		? {
+				priceAmount: numericPrice > 0 ? numericPrice.toFixed(2) : '0.00',
+				availability: available ? 'in stock' : 'out of stock'
+			}
+		: undefined}
+	jsonLd={product && canView ? buildProductJsonLd(siteUrl, product, canonicalUrl) : null}
+	noIndex={!product || !canView}
 	searchProducts={allPublicProducts}
 >
 	{!product || !canView ? (
@@ -74,7 +96,6 @@ const pageDescription = product && canView
 		</section>
 	) : (
 		<div class="max-w-[1440px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 w-full">
-			<!-- Breadcrumb -->
 			<nav
 				aria-label="Navegação estrutural"
 				class="pb-6 mb-8 border-b border-[#222220] flex flex-wrap items-center justify-between gap-4"
@@ -100,14 +121,12 @@ const pageDescription = product && canView
 				</a>
 			</nav>
 
-			<!-- Split Detail Layout -->
 			<div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
 				<div class="lg:col-span-7">
-					<ProductGallery images={images} title={product.title} client:load />
+					<ProductGallery images={images} title={buildProductAlt(product)} client:load />
 				</div>
 
 				<div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
-					<!-- Status -->
 					<div class="flex items-center gap-2">
 						<span
 							class:list={[
@@ -125,7 +144,6 @@ const pageDescription = product && canView
 						</span>
 					</div>
 
-					<!-- Title & Price -->
 					<div class="space-y-3">
 						<h1 class="text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-[1.08] text-[#F4F3EE]">
 							{product.title}
@@ -135,13 +153,19 @@ const pageDescription = product && canView
 						</p>
 					</div>
 
-					<!-- Hairline Technical Specs -->
 					<dl class="border-y border-[#222220] divide-y divide-[#222220] text-sm">
 						<div class="py-3 flex justify-between gap-4">
 							<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
 								Categoria
 							</dt>
 							<dd class="text-[#F4F3EE] text-right">{displayCategory}</dd>
+						</div>
+
+						<div class="py-3 flex justify-between gap-4">
+							<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+								Condição
+							</dt>
+							<dd class="text-[#F4F3EE] text-right">{inferItemConditionLabel(product)}</dd>
 						</div>
 
 						{product.size && (
@@ -201,7 +225,6 @@ const pageDescription = product && canView
 						</div>
 					</dl>
 
-					<!-- Description -->
 					{product.description && (
 						<div class="space-y-1.5">
 							<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
@@ -213,11 +236,10 @@ const pageDescription = product && canView
 						</div>
 					)}
 
-					<WhatsAppAction product={product} absoluteUrl={Astro.url.href} client:load />
+					<WhatsAppAction product={product} absoluteUrl={canonicalUrl} client:load />
 				</div>
 			</div>
 
-			<!-- Related Pieces -->
 			{relatedProducts.length > 0 && (
 				<section class="mt-20 pt-10 border-t border-[#222220]">
 					<div class="flex items-baseline justify-between mb-8">
@@ -250,7 +272,7 @@ const pageDescription = product && canView
 										{rel.image_1 ? (
 											<img
 												src={rel.image_1}
-												alt={rel.title}
+												alt={buildProductAlt(rel)}
 												loading="lazy"
 												decoding="async"
 												class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"

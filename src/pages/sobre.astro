@@ -1,14 +1,21 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import FaqSection from '../components/editorial/FaqSection.astro';
 import { DEFAULT_WHATSAPP_NUMBER } from '../lib/catalog';
 import { getPublicProducts } from '../lib/server/products';
+import { buildSobreJsonLd, getSiteUrl } from '../lib/seo';
 
 const { products } = await getPublicProducts();
+const siteUrl = getSiteUrl(Astro.site);
 ---
 
 <BaseLayout
 	title="Sobre — A Garagem | Loja & Bazar em Manaus"
-	description="Conheça a história da A Garagem em Manaus, Amazonas: venda de garagem real, moda circular e garimpos com propósito missionário."
+	description="Conheça a história da A Garagem em Manaus, Amazonas: venda de garagem real, moda circular, peças únicas e reserva direta pelo WhatsApp."
+	canonicalUrl={`${siteUrl}/sobre`}
+	ogImage="/brand/og-cover.png"
+	ogImageAlt="Sobre A Garagem — Loja & Bazar em Manaus"
+	jsonLd={buildSobreJsonLd(siteUrl)}
 	searchProducts={products}
 >
 	<div class="max-w-[1440px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 w-full">
@@ -160,4 +167,6 @@ const { products } = await getPublicProducts();
 			</div>
 		</div>
 	</div>
+
+	<FaqSection />
 </BaseLayout>

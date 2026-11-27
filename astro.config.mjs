@@ -39,6 +39,7 @@ function disableBrokenNetlifyViteDev() {
 }
 
 export default defineConfig({
+	site: process.env.PUBLIC_SITE_URL || 'https://agaragem.netlify.app',
 	output: 'server',
 	adapter: netlify({ devFeatures: false }),
 	integrations: [svelte(), disableBrokenNetlifyViteDev()],

@@ -2,14 +2,34 @@
 	interface Props {
 		images?: string[];
 		title?: string;
+		onLightboxChange?: (open: boolean) => void;
 	}
 
-	let { images = [], title = 'Peça A Garagem' }: Props = $props();
+	let { images = [], title = 'Peça A Garagem', onLightboxChange }: Props = $props();
 
 	let currentIndex = $state(0);
 	let lightboxOpen = $state(false);
 	let brokenImages = $state<Record<string, boolean>>({});
 	let touchStartX = 0;
+
+	function portal(node: HTMLElement) {
+		document.body.appendChild(node);
+		return {
+			destroy() {
+				node.remove();
+			}
+		};
+	}
+
+	$effect(() => {
+		images;
+		currentIndex = 0;
+	});
+
+	function setLightbox(open: boolean) {
+		lightboxOpen = open;
+		onLightboxChange?.(open);
+	}
 
 	function markBroken(url?: string) {
 		if (!url || brokenImages[url]) return;
@@ -38,9 +58,18 @@
 
 	function handleKeydown(e: KeyboardEvent) {
 		if (!lightboxOpen) return;
-		if (e.key === 'Escape') lightboxOpen = false;
-		if (e.key === 'ArrowRight') next();
-		if (e.key === 'ArrowLeft') prev();
+		if (e.key === 'Escape') {
+			e.stopPropagation();
+			setLightbox(false);
+		}
+		if (e.key === 'ArrowRight') {
+			e.stopPropagation();
+			next();
+		}
+		if (e.key === 'ArrowLeft') {
+			e.stopPropagation();
+			prev();
+		}
 	}
 </script>
 
@@ -67,7 +96,7 @@
 			{:else}
 				<button
 					type="button"
-					onclick={() => (lightboxOpen = true)}
+					onclick={() => setLightbox(true)}
 					class="w-full h-full block cursor-zoom-in"
 					aria-label="Ampliar fotografia"
 				>
@@ -137,6 +166,7 @@
 
 {#if lightboxOpen && images[currentIndex]}
 	<div
+		use:portal
 		class="fixed inset-0 z-[95] bg-[#060606]/95 flex items-center justify-center p-4 sm:p-8"
 		role="dialog"
 		aria-modal="true"
@@ -144,7 +174,7 @@
 	>
 		<button
 			type="button"
-			onclick={() => (lightboxOpen = false)}
+			onclick={() => setLightbox(false)}
 			class="fixed inset-0 cursor-default"
 			aria-label="Fechar ampliação"
 			tabindex="-1"
@@ -152,7 +182,7 @@
 
 		<button
 			type="button"
-			onclick={() => (lightboxOpen = false)}
+			onclick={() => setLightbox(false)}
 			class="fixed top-5 right-5 z-20 font-mono-tech text-xs border border-[#363632] bg-[#0F0F0E] text-[#F4F3EE] px-3 py-1.5 hover:border-[#F4F3EE] cursor-pointer"
 		>
 			Fechar ×

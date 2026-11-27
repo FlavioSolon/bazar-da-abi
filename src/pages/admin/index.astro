@@ -10,6 +10,7 @@ const { products } = isAuthenticated ? await getAllAdminProducts() : { products:
 <BaseLayout
 	title="Admin — A Garagem | Gestão de Acervo"
 	description="Painel administrativo da loja A Garagem."
+	noIndex={true}
 	hideChrome={true}
 >
 	<AdminDashboard

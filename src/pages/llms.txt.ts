@@ -1,0 +1,55 @@
+import type { APIRoute } from 'astro';
+import { getPublicProducts } from '../lib/server/products';
+import {
+	DEFAULT_WHATSAPP_NUMBER,
+	getAvailableCategories,
+	getDisplayCategory,
+	isProductAvailable,
+	matchesCategory
+} from '../lib/catalog';
+import { getSiteUrl } from '../lib/seo';
+
+export const GET: APIRoute = async ({ site }) => {
+	const siteUrl = getSiteUrl(site);
+	const { products } = await getPublicProducts();
+	const categories = getAvailableCategories(products).filter((c) => c !== 'Todos');
+	const activeCount = products.filter((p) => isProductAvailable(p)).length;
+
+	const categoryLines = categories.map((cat) => {
+		const count = products.filter(
+			(p) => isProductAvailable(p) && matchesCategory(getDisplayCategory(p.category), cat)
+		).length;
+		return `- [${cat}](${siteUrl}/?categoria=${encodeURIComponent(cat)}): ${count} peça(s) disponível(is)`;
+	});
+
+	const markdown = [
+		'# A Garagem — Loja & Bazar',
+		'',
+		'> Curadoria independente de peças únicas, moda circular e achados novos em Manaus, Amazonas, com atendimento e reserva direta pelo WhatsApp.',
+		'',
+		'## Dados da Loja',
+		`- Site oficial: ${siteUrl}/`,
+		'- Cidade / Estado: Manaus, AM — Brasil',
+		`- Peças disponíveis no acervo atual: ${activeCount}`,
+		`- Atendimento e reservas (WhatsApp): https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`,
+		'- Instagram oficial: https://www.instagram.com/agaragem_online/',
+		'- Fluxo de compra: Seleção direta de 1 peça ou montagem da Lista de Garimpo no site e envio para o WhatsApp oficial, sem intermediários.',
+		'',
+		'## Páginas Principais',
+		`- [Acervo Atual](${siteUrl}/): Catálogo completo em Grade Editorial e Índice Técnico com filtros na URL.`,
+		`- [Sobre a Garagem](${siteUrl}/sobre): História da loja física em Manaus, propósito missionário e perguntas frequentes.`,
+		`- [Inventário Completo para IA](${siteUrl}/llms-full.txt): Lista estruturada com todas as peças, preços em BRL, tamanhos e links diretos.`,
+		`- [Mapa do Site XML](${siteUrl}/sitemap.xml): Índice atualizado de URLs.`,
+		'',
+		'## Categorias do Acervo',
+		...categoryLines
+	].join('\n');
+
+	return new Response(markdown, {
+		status: 200,
+		headers: {
+			'Content-Type': 'text/plain; charset=utf-8',
+			'Cache-Control': 'public, max-age=300'
+		}
+	});
+};

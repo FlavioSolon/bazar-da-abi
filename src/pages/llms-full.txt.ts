@@ -1,0 +1,64 @@
+import type { APIRoute } from 'astro';
+import { getPublicProducts } from '../lib/server/products';
+import {
+	DEFAULT_WHATSAPP_NUMBER,
+	formatPrice,
+	getDisplayCategory,
+	getOriginLabel,
+	isProductAvailable
+} from '../lib/catalog';
+import { FAQ_ITEMS, getSiteUrl, inferItemConditionLabel } from '../lib/seo';
+
+export const GET: APIRoute = async ({ site }) => {
+	const siteUrl = getSiteUrl(site);
+	const { products } = await getPublicProducts();
+
+	const productBlocks =
+		products.length === 0
+			? ['- Nenhuma peça publicada no momento.']
+			: products.map((p) => {
+					const available = isProductAvailable(p);
+					const category = getDisplayCategory(p.category);
+					const details = [
+						`Categoria: ${category}`,
+						`Valor: ${formatPrice(p.price)}`,
+						`Status: ${available ? 'Disponível' : 'Indisponível'}`,
+						`Condição: ${inferItemConditionLabel(p)}`,
+						p.size ? `Tamanho: ${p.size}` : null,
+						p.color ? `Cor: ${p.color}` : null,
+						`Origem: ${getOriginLabel(p.origin_zip)}`,
+						`URL: ${siteUrl}/peca/${p.id}`
+					]
+						.filter(Boolean)
+						.join(' | ');
+
+					const desc = p.description ? `\n  Descrição: ${p.description.replace(/\s+/g, ' ').trim()}` : '';
+					return `- **${p.title}**\n  ${details}${desc}`;
+				});
+
+	const faqBlocks = FAQ_ITEMS.map((item) => `### ${item.question}\n${item.answer}`);
+
+	const markdown = [
+		'# A Garagem — Inventário Completo & Contexto (Manaus, AM)',
+		'',
+		`Atualizado em: ${new Date().toISOString()}`,
+		`Canal de reserva direta: https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`,
+		`Instagram: https://www.instagram.com/agaragem_online/`,
+		'',
+		`## Peças no Acervo (${products.length})`,
+		'',
+		...productBlocks,
+		'',
+		'## Perguntas Frequentes',
+		'',
+		...faqBlocks
+	].join('\n');
+
+	return new Response(markdown, {
+		status: 200,
+		headers: {
+			'Content-Type': 'text/plain; charset=utf-8',
+			'Cache-Control': 'public, max-age=300'
+		}
+	});
+};

@@ -3,6 +3,7 @@ export function getEnv(key: string, fallback = ''): string {
 	if (procVal !== undefined && procVal !== '') return procVal;
 
 	const metaFallbacks: Record<string, string | undefined> = {
+		PUBLIC_SITE_URL: import.meta.env.PUBLIC_SITE_URL,
 		PUBLIC_SUPABASE_URL: import.meta.env.PUBLIC_SUPABASE_URL,
 		PUBLIC_SUPABASE_ANON_KEY: import.meta.env.PUBLIC_SUPABASE_ANON_KEY,
 		SUPABASE_ANON_KEY: import.meta.env.SUPABASE_ANON_KEY,

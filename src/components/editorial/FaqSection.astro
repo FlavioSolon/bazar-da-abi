@@ -1,0 +1,52 @@
+---
+import { FAQ_ITEMS } from '../../lib/seo';
+import { formatIndex } from '../../lib/catalog';
+---
+
+<section
+	aria-labelledby="faq-heading"
+	class="max-w-[1440px] mx-auto px-4 sm:px-8 pt-16 sm:pt-20 w-full"
+>
+	<div class="border-t border-[#222220] pt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+		<div class="lg:col-span-4 space-y-2">
+			<p class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#8A8A84]">
+				Informações diretas
+			</p>
+			<h2
+				id="faq-heading"
+				class="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#F4F3EE]"
+			>
+				Perguntas frequentes
+			</h2>
+			<p class="text-sm text-[#8A8A84] max-w-sm leading-relaxed">
+				Respostas objetivas sobre reservas, disponibilidade e atendimento em Manaus.
+			</p>
+		</div>
+
+		<div class="lg:col-span-8 border-t border-[#222220] divide-y divide-[#222220]">
+			{FAQ_ITEMS.map((item, idx) => (
+				<details class="faq-item group py-4">
+					<summary class="flex items-baseline justify-between gap-4 cursor-pointer list-none select-none py-1">
+						<div class="flex items-baseline gap-4 min-w-0">
+							<span class="font-mono-tech text-xs text-[#5A5A55] shrink-0">
+								{formatIndex(idx + 1)}
+							</span>
+							<span class="text-sm sm:text-base font-medium text-[#F4F3EE] group-hover:text-white transition-colors">
+								{item.question}
+							</span>
+						</div>
+						<span
+							class="font-mono-tech text-sm text-[#8A8A84] group-open:text-[#F4F3EE] shrink-0 transition-transform duration-200 group-open:rotate-45"
+							aria-hidden="true"
+						>
+							+
+						</span>
+					</summary>
+					<p class="pt-3 pl-9 pr-6 text-sm text-[#B8B8B0] leading-relaxed max-w-prose">
+						{item.answer}
+					</p>
+				</details>
+			))}
+		</div>
+	</div>
+</section>

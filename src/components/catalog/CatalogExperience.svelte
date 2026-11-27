@@ -10,8 +10,11 @@
 		matchesCategory,
 		parsePrice
 	} from '../../lib/catalog';
+	import { buildProductAlt } from '../../lib/seo';
 	import { addToGarimpo, garimpoItems, isInGarimpoList, removeFromGarimpo } from '../../stores/garimpo';
 	import { onMount, untrack } from 'svelte';
+	import CategoryRail from './CategoryRail.svelte';
+	import ProductBottomSheet from './ProductBottomSheet.svelte';
 
 	interface InitialParams {
 		categoria?: string;
@@ -57,16 +60,57 @@
 	let previewY = $state(0);
 	let brokenImages = $state<Record<string, boolean>>({});
 
+	// Bottom Sheet & Shallow Routing state
+	let sheetProduct = $state<Product | null>(null);
+	let catalogUrlBeforeSheet = '';
+	let catalogTitleBeforeSheet = '';
+	let savedScrollY = 0;
+
 	function markImageBroken(url?: string | null) {
 		if (!url || brokenImages[url]) return;
 		brokenImages = { ...brokenImages, [url]: true };
+	}
+
+	function buildCatalogRelativeUrl(): string {
+		const params = new URLSearchParams();
+		if (activeCategory !== 'Todos') params.set('categoria', activeCategory);
+		if (searchQuery.trim()) params.set('q', searchQuery.trim());
+		if (sizeFilter) params.set('tamanho', sizeFilter);
+		if (maxPrice > 0) params.set('precoMax', String(maxPrice));
+		if (sortBy !== 'newest') params.set('ordem', sortBy);
+		if (viewMode === 'indice') params.set('view', 'indice');
+
+		const qs = params.toString();
+		return qs ? `/?${qs}` : '/';
 	}
 
 	onMount(() => {
 		const unsub = garimpoItems.subscribe((val) => {
 			listItems = val;
 		});
-		return () => unsub();
+
+		const onPopState = (e: PopStateEvent) => {
+			const stateId = e.state?.sheetProductId;
+			if (stateId) {
+				const found = products.find((p) => p.id === stateId) || null;
+				sheetProduct = found;
+				if (found) {
+					document.title = `${found.title} (${formatPrice(found.price)}) — ${getDisplayCategory(found.category)} | A Garagem Manaus`;
+				}
+			} else if (sheetProduct) {
+				sheetProduct = null;
+				if (catalogTitleBeforeSheet) {
+					document.title = catalogTitleBeforeSheet;
+				}
+				requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+			}
+		};
+
+		window.addEventListener('popstate', onPopState);
+		return () => {
+			unsub();
+			window.removeEventListener('popstate', onPopState);
+		};
 	});
 
 	let categories = $derived(getAvailableCategories(products));
@@ -134,19 +178,55 @@
 			(sortBy !== 'newest' ? 1 : 0)
 	);
 
-	// Sync filter state to URL query parameters without reload
-	$effect(() => {
-		if (typeof window === 'undefined') return;
-		const params = new URLSearchParams();
-		if (activeCategory !== 'Todos') params.set('categoria', activeCategory);
-		if (searchQuery.trim()) params.set('q', searchQuery.trim());
-		if (sizeFilter) params.set('tamanho', sizeFilter);
-		if (maxPrice > 0) params.set('precoMax', String(maxPrice));
-		if (sortBy !== 'newest') params.set('ordem', sortBy);
-		if (viewMode === 'indice') params.set('view', 'indice');
+	let activeChips = $derived.by(() => {
+		const chips: Array<{ id: string; label: string; clear: () => void }> = [];
+		if (activeCategory !== 'Todos') {
+			chips.push({
+				id: 'cat',
+				label: `Categoria: ${activeCategory}`,
+				clear: () => selectCategory('Todos')
+			});
+		}
+		if (searchQuery.trim()) {
+			chips.push({
+				id: 'q',
+				label: `Busca: "${searchQuery.trim()}"`,
+				clear: () => (searchQuery = '')
+			});
+		}
+		if (sizeFilter) {
+			chips.push({
+				id: 'size',
+				label: `Tam. ${sizeFilter}`,
+				clear: () => (sizeFilter = '')
+			});
+		}
+		if (maxPrice > 0) {
+			chips.push({
+				id: 'price',
+				label: `Até ${formatPrice(maxPrice)}`,
+				clear: () => (maxPrice = 0)
+			});
+		}
+		if (sortBy !== 'newest') {
+			chips.push({
+				id: 'sort',
+				label: sortBy === 'price-asc' ? 'Menor preço' : 'Maior preço',
+				clear: () => (sortBy = 'newest')
+			});
+		}
+		return chips;
+	});
 
-		const qs = params.toString();
-		const target = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+	let sheetProductIndex = $derived.by(() => {
+		if (!sheetProduct) return 0;
+		return sortedProducts.findIndex((p) => p.id === sheetProduct?.id);
+	});
+
+	// Sync filter state to URL query parameters when Bottom Sheet is closed
+	$effect(() => {
+		if (typeof window === 'undefined' || sheetProduct) return;
+		const target = buildCatalogRelativeUrl();
 		window.history.replaceState({}, '', target);
 	});
 
@@ -178,6 +258,51 @@
 		}
 	}
 
+	function handleProductLinkClick(e: MouseEvent, product: Product) {
+		if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+			return;
+		}
+		e.preventDefault();
+		if (typeof window === 'undefined') return;
+
+		catalogUrlBeforeSheet = buildCatalogRelativeUrl();
+		catalogTitleBeforeSheet = document.title;
+		savedScrollY = window.scrollY;
+
+		sheetProduct = product;
+		hoveredProduct = null;
+
+		const nextUrl = `/peca/${product.id}`;
+		window.history.pushState({ sheetProductId: product.id }, '', nextUrl);
+		document.title = `${product.title} (${formatPrice(product.price)}) — ${getDisplayCategory(product.category)} | A Garagem Manaus`;
+	}
+
+	function closeProductSheet() {
+		if (!sheetProduct || typeof window === 'undefined') return;
+		sheetProduct = null;
+		const restoreUrl = catalogUrlBeforeSheet || buildCatalogRelativeUrl();
+		if (window.location.pathname.startsWith('/peca/')) {
+			window.history.replaceState({}, '', restoreUrl);
+		}
+		if (catalogTitleBeforeSheet) {
+			document.title = catalogTitleBeforeSheet;
+		}
+		requestAnimationFrame(() => {
+			window.scrollTo(0, savedScrollY);
+		});
+	}
+
+	function navigateSheetProduct(delta: -1 | 1) {
+		if (sheetProductIndex === -1) return;
+		const targetIdx = sheetProductIndex + delta;
+		const next = sortedProducts[targetIdx];
+		if (!next || typeof window === 'undefined') return;
+
+		sheetProduct = next;
+		window.history.replaceState({ sheetProductId: next.id }, '', `/peca/${next.id}`);
+		document.title = `${next.title} (${formatPrice(next.price)}) — ${getDisplayCategory(next.category)} | A Garagem Manaus`;
+	}
+
 	function handleRowMouseMove(e: MouseEvent, product: Product) {
 		hoveredProduct = product;
 		const vw = window.innerWidth;
@@ -202,15 +327,6 @@
 		</div>
 
 		<div class="flex items-center gap-4 font-mono-tech text-xs text-[#8A8A84]">
-			{#if searchQuery.trim()}
-				<span>Busca: "{searchQuery.trim()}"</span>
-			{/if}
-			{#if sizeFilter}
-				<span>Tam. {sizeFilter}</span>
-			{/if}
-			{#if maxPrice > 0}
-				<span>Até {formatPrice(maxPrice)}</span>
-			{/if}
 			<span class="text-[#F4F3EE]">
 				{sortedProducts.length} {sortedProducts.length === 1 ? 'peça' : 'peças'}
 			</span>
@@ -224,31 +340,13 @@
 	class="sticky top-16 z-[30] bg-[#060606]/95 backdrop-blur-sm border-b border-[#222220]"
 >
 	<div
-		class="max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-0 lg:gap-6"
+		class="max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-0 lg:gap-4"
 	>
-		<!-- Horizontal Categories Strip -->
-		<div class="relative flex-1 min-w-0 border-b lg:border-b-0 border-[#222220]">
-			<div
-				class="flex items-center gap-5 overflow-x-auto no-scrollbar py-3 pr-6"
-				role="tablist"
-				aria-label="Categorias do acervo"
-			>
-				{#each categories as cat}
-					<button
-						type="button"
-						role="tab"
-						aria-selected={activeCategory === cat}
-						onclick={() => selectCategory(cat)}
-						class="shrink-0 text-xs sm:text-[13px] whitespace-nowrap pb-1 border-b transition-colors cursor-pointer {activeCategory ===
-						cat
-							? 'text-[#F4F3EE] font-semibold border-[#F4F3EE]'
-							: 'text-[#8A8A84] hover:text-[#F4F3EE] border-transparent'}"
-					>
-						{cat}
-					</button>
-				{/each}
-			</div>
-		</div>
+		<CategoryRail
+			{categories}
+			{activeCategory}
+			onSelect={selectCategory}
+		/>
 
 		<!-- Filter Drawer Toggle + View Switcher -->
 		<div class="flex items-center justify-between lg:justify-end gap-3 py-2.5 shrink-0">
@@ -263,16 +361,6 @@
 			>
 				Filtros{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''} {filtersOpen ? '−' : '+'}
 			</button>
-
-			{#if activeCategory !== 'Todos' || activeFiltersCount > 0}
-				<button
-					type="button"
-					onclick={clearAllFilters}
-					class="text-xs font-mono-tech text-[#8A8A84] hover:text-[#E03E2D] transition-colors cursor-pointer"
-				>
-					Limpar
-				</button>
-			{/if}
 
 			<div class="inline-flex border border-[#222220]" role="group" aria-label="Modo de visualização">
 				<button
@@ -299,11 +387,39 @@
 		</div>
 	</div>
 
+	<!-- Active Filter Chips Strip (SXO 1-click removal) -->
+	{#if activeChips.length > 0}
+		<div class="border-t border-[#222220] bg-[#060606]">
+			<div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center gap-2">
+				<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#5A5A55] mr-1">
+					Filtros ativos:
+				</span>
+				{#each activeChips as chip (chip.id)}
+					<button
+						type="button"
+						onclick={chip.clear}
+						class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#0F0F0E] border border-[#363632] hover:border-[#F4F3EE] font-mono-tech text-[11px] text-[#F4F3EE] transition-colors cursor-pointer"
+						aria-label={`Remover filtro ${chip.label}`}
+					>
+						<span>{chip.label}</span>
+						<span class="text-[#8A8A84]">×</span>
+					</button>
+				{/each}
+				<button
+					type="button"
+					onclick={clearAllFilters}
+					class="ml-auto font-mono-tech text-[11px] text-[#8A8A84] hover:text-[#E03E2D] underline underline-offset-4 cursor-pointer"
+				>
+					Limpar tudo
+				</button>
+			</div>
+		</div>
+	{/if}
+
 	<!-- Expandable Filter Panel -->
 	{#if filtersOpen}
 		<div class="border-t border-[#222220] bg-[#0F0F0E]">
 			<div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-6 grid grid-cols-1 md:grid-cols-12 gap-6">
-				<!-- Search -->
 				<div class="md:col-span-4 space-y-2">
 					<label
 						for="catalog-search"
@@ -320,7 +436,6 @@
 					/>
 				</div>
 
-				<!-- Sort -->
 				<div class="md:col-span-2 space-y-2">
 					<label
 						for="catalog-sort"
@@ -339,7 +454,6 @@
 					</select>
 				</div>
 
-				<!-- Max Price -->
 				<div class="md:col-span-2 space-y-2">
 					<label
 						for="catalog-max-price"
@@ -359,7 +473,6 @@
 					/>
 				</div>
 
-				<!-- Size Filter -->
 				<div class="md:col-span-4 space-y-2">
 					<span class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]">
 						Tamanho
@@ -380,7 +493,6 @@
 					</div>
 				</div>
 
-				<!-- Quick Category Search inside filter panel -->
 				<div class="md:col-span-12 pt-4 border-t border-[#222220] space-y-3">
 					<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
 						<span class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]">
@@ -434,7 +546,7 @@
 				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
 					00. Acervo
 				</p>
-				<h2 class="text-xl font-semibold text-[#F4F3EE]">Sem resultados para este filtro</h2>
+				<h2 class="text-xl font-semibold text-[#F4F3EE]">Nenhuma peça encontrada com estes filtros</h2>
 				<p class="text-sm text-[#8A8A84]">
 					Tente ajustar a categoria, o tamanho ou o termo buscado.
 				</p>
@@ -443,7 +555,7 @@
 					onclick={clearAllFilters}
 					class="mt-2 px-5 py-2.5 bg-[#F4F3EE] text-[#060606] text-xs font-semibold tracking-tight hover:bg-white transition-colors cursor-pointer"
 				>
-					Limpar filtros
+					Ver todo o acervo
 				</button>
 			</div>
 		</div>
@@ -455,14 +567,16 @@
 			{@const third = sortedProducts[2]}
 			{@const rest = sortedProducts.slice(3)}
 
-			<!-- Asymmetric Abduzeedo 12-Col Hero -->
 			<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 sm:pb-16 border-b border-[#222220]">
-				<!-- 01. Hero (6 cols) -->
 				{#each [hero] as item (item.id)}
 					{@const available = isProductAvailable(item)}
 					{@const inList = isInGarimpoList(item.id, listItems)}
 					<article class="lg:col-span-6 group flex flex-col">
-						<a href={`/peca/${item.id}`} class="flex flex-col flex-1">
+						<a
+							href={`/peca/${item.id}`}
+							onclick={(e) => handleProductLinkClick(e, item)}
+							class="flex flex-col flex-1"
+						>
 							<div class="flex items-center justify-between gap-2 mb-2">
 								<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(1)}</span>
 								{#if !available}
@@ -491,7 +605,7 @@
 								{#if item.image_1 && !brokenImages[item.image_1]}
 									<img
 										src={item.image_1}
-										alt={item.title}
+										alt={buildProductAlt(item)}
 										loading="eager"
 										fetchpriority="high"
 										onerror={() => markImageBroken(item.image_1)}
@@ -500,7 +614,7 @@
 									{#if item.image_2 && !brokenImages[item.image_2]}
 										<img
 											src={item.image_2}
-											alt={`${item.title} — vista alternativa`}
+											alt={buildProductAlt(item, 'vista alternativa')}
 											loading="lazy"
 											decoding="async"
 											onerror={() => markImageBroken(item.image_2)}
@@ -545,13 +659,16 @@
 					</article>
 				{/each}
 
-				<!-- 02. & 03. Secondary Hero Slots (3 cols each) -->
 				{#each [second, third] as item, subIdx (item.id)}
 					{@const num = subIdx + 2}
 					{@const available = isProductAvailable(item)}
 					{@const inList = isInGarimpoList(item.id, listItems)}
 					<article class="lg:col-span-3 group flex flex-col">
-						<a href={`/peca/${item.id}`} class="flex flex-col flex-1">
+						<a
+							href={`/peca/${item.id}`}
+							onclick={(e) => handleProductLinkClick(e, item)}
+							class="flex flex-col flex-1"
+						>
 							<div class="flex items-center justify-between gap-2 mb-2">
 								<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(num)}</span>
 								{#if !available}
@@ -576,7 +693,7 @@
 								{#if item.image_1 && !brokenImages[item.image_1]}
 									<img
 										src={item.image_1}
-										alt={item.title}
+										alt={buildProductAlt(item)}
 										loading="eager"
 										decoding="async"
 										onerror={() => markImageBroken(item.image_1)}
@@ -585,7 +702,7 @@
 									{#if item.image_2 && !brokenImages[item.image_2]}
 										<img
 											src={item.image_2}
-											alt={`${item.title} — vista alternativa`}
+											alt={buildProductAlt(item, 'vista alternativa')}
 											loading="lazy"
 											decoding="async"
 											onerror={() => markImageBroken(item.image_2)}
@@ -628,7 +745,6 @@
 				{/each}
 			</div>
 
-			<!-- 04. Onward Editorial Grid -->
 			{#if rest.length > 0}
 				<div class="pt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-12">
 					{#each rest as item, idx (item.id)}
@@ -636,7 +752,11 @@
 						{@const available = isProductAvailable(item)}
 						{@const inList = isInGarimpoList(item.id, listItems)}
 						<article class="group flex flex-col">
-							<a href={`/peca/${item.id}`} class="flex flex-col flex-1">
+							<a
+								href={`/peca/${item.id}`}
+								onclick={(e) => handleProductLinkClick(e, item)}
+								class="flex flex-col flex-1"
+							>
 								<div class="flex items-center justify-between gap-2 mb-1.5">
 									<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(num)}</span>
 									{#if !available}
@@ -661,7 +781,7 @@
 									{#if item.image_1 && !brokenImages[item.image_1]}
 										<img
 											src={item.image_1}
-											alt={item.title}
+											alt={buildProductAlt(item)}
 											loading="lazy"
 											decoding="async"
 											onerror={() => markImageBroken(item.image_1)}
@@ -670,7 +790,7 @@
 										{#if item.image_2 && !brokenImages[item.image_2]}
 											<img
 												src={item.image_2}
-												alt={`${item.title} — vista alternativa`}
+												alt={buildProductAlt(item, 'vista alternativa')}
 												loading="lazy"
 												decoding="async"
 												onerror={() => markImageBroken(item.image_2)}
@@ -714,13 +834,16 @@
 				</div>
 			{/if}
 		{:else}
-			<!-- Filtered Uniform Editorial Grid -->
 			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-12">
 				{#each sortedProducts as item, idx (item.id)}
 					{@const available = isProductAvailable(item)}
 					{@const inList = isInGarimpoList(item.id, listItems)}
 					<article class="group flex flex-col">
-						<a href={`/peca/${item.id}`} class="flex flex-col flex-1">
+						<a
+							href={`/peca/${item.id}`}
+							onclick={(e) => handleProductLinkClick(e, item)}
+							class="flex flex-col flex-1"
+						>
 							<div class="flex items-center justify-between gap-2 mb-1.5">
 								<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(idx + 1)}</span>
 								{#if !available}
@@ -745,7 +868,7 @@
 								{#if item.image_1 && !brokenImages[item.image_1]}
 									<img
 										src={item.image_1}
-										alt={item.title}
+										alt={buildProductAlt(item)}
 										loading={idx < 4 ? 'eager' : 'lazy'}
 										decoding="async"
 										onerror={() => markImageBroken(item.image_1)}
@@ -754,7 +877,7 @@
 									{#if item.image_2 && !brokenImages[item.image_2]}
 										<img
 											src={item.image_2}
-											alt={`${item.title} — vista alternativa`}
+											alt={buildProductAlt(item, 'vista alternativa')}
 											loading="lazy"
 											decoding="async"
 											onerror={() => markImageBroken(item.image_2)}
@@ -826,6 +949,7 @@
 							<td class="py-3.5 pr-4 align-middle">
 								<a
 									href={`/peca/${item.id}`}
+									onclick={(e) => handleProductLinkClick(e, item)}
 									class="text-sm font-medium text-[#F4F3EE] group-hover:underline underline-offset-4 block"
 								>
 									{item.title}
@@ -860,6 +984,7 @@
 									{/if}
 									<a
 										href={`/peca/${item.id}`}
+										onclick={(e) => handleProductLinkClick(e, item)}
 										class="font-mono-tech text-xs text-[#F4F3EE] hover:underline underline-offset-4 px-1"
 										aria-label={`Ver ${item.title}`}
 									>
@@ -873,14 +998,15 @@
 			</table>
 		</div>
 
-		{#if hoveredProduct && hoveredProduct.image_1}
+		{#if hoveredProduct && hoveredProduct.image_1 && !brokenImages[hoveredProduct.image_1]}
 			<div
 				class="hidden lg:block fixed z-[60] pointer-events-none w-[220px] h-[275px] bg-[#0F0F0E] border border-[#363632] overflow-hidden"
 				style={`left: ${previewX}px; top: ${previewY}px;`}
 			>
 				<img
 					src={hoveredProduct.image_1}
-					alt={hoveredProduct.title}
+					alt={buildProductAlt(hoveredProduct)}
+					onerror={() => markImageBroken(hoveredProduct?.image_1)}
 					class="w-full h-full object-cover"
 				/>
 				<div class="absolute inset-x-0 bottom-0 bg-[#060606]/90 border-t border-[#222220] px-2.5 py-1.5 flex items-center justify-between gap-2">
@@ -895,3 +1021,12 @@
 		{/if}
 	{/if}
 </div>
+
+<ProductBottomSheet
+	product={sheetProduct}
+	indexNumber={sheetProductIndex >= 0 ? sheetProductIndex + 1 : 1}
+	hasPrev={sheetProductIndex > 0}
+	hasNext={sheetProductIndex >= 0 && sheetProductIndex < sortedProducts.length - 1}
+	onClose={closeProductSheet}
+	onNavigate={navigateSheetProduct}
+/>

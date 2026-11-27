@@ -1,0 +1,634 @@
+<script lang="ts">
+	import { onDestroy, onMount, tick } from 'svelte';
+	import type { Product } from '../../lib/catalog';
+	import {
+		buildSingleProductWhatsAppUrl,
+		formatIndex,
+		formatPrice,
+		getDisplayCategory,
+		getOriginLabel,
+		getProductImages,
+		isProductAvailable
+	} from '../../lib/catalog';
+	import { buildProductAlt, inferItemConditionLabel } from '../../lib/seo';
+	import { addToGarimpo, garimpoItems, isInGarimpoList } from '../../stores/garimpo';
+	import { openDrawer } from '../../stores/ui';
+	import ProductGallery from '../product/ProductGallery.svelte';
+
+	interface Props {
+		product: Product | null;
+		indexNumber?: number;
+		hasPrev?: boolean;
+		hasNext?: boolean;
+		onClose: () => void;
+		onNavigate: (delta: -1 | 1) => void;
+	}
+
+	let {
+		product = null,
+		indexNumber = 1,
+		hasPrev = false,
+		hasNext = false,
+		onClose,
+		onNavigate
+	}: Props = $props();
+
+	let sheetEl: HTMLElement | null = $state(null);
+	let scrollEl: HTMLElement | null = $state(null);
+	let offsetY = $state(0);
+	let isDragging = $state(false);
+	let isClosing = $state(false);
+	let isOpening = $state(true);
+	let handleActive = $state(false);
+	let copied = $state(false);
+	let lightboxOpen = $state(false);
+	let listItems = $state<ReturnType<typeof garimpoItems.get>>([]);
+
+	let activePointerId: number | null = null;
+	let dragOrigin: 'handle' | 'content' | null = null;
+	let startY = 0;
+	let lastY = 0;
+	let lastTime = 0;
+	let velocityY = 0;
+	let contentDragArmed = false;
+	let previousProductId: number | null = null;
+
+	function portal(node: HTMLElement) {
+		document.body.appendChild(node);
+		return {
+			destroy() {
+				node.remove();
+			}
+		};
+	}
+
+	function reducedMotion(): boolean {
+		return (
+			typeof window !== 'undefined' &&
+			window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		);
+	}
+
+	function lockBodyScroll() {
+		if (typeof document === 'undefined') return;
+		const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+		document.body.style.overflow = 'hidden';
+		if (scrollbarWidth > 0) {
+			document.body.style.paddingRight = `${scrollbarWidth}px`;
+		}
+	}
+
+	function unlockBodyScroll() {
+		if (typeof document === 'undefined') return;
+		document.body.style.overflow = '';
+		document.body.style.paddingRight = '';
+	}
+
+	function setBackgroundScale(progress: number, dragging = false) {
+		if (typeof document === 'undefined' || reducedMotion()) return;
+		const shell = document.getElementById('page-shell');
+		if (!shell) return;
+		const clamped = Math.max(0, Math.min(1, progress));
+		const scale = 0.985 + clamped * 0.015;
+		shell.style.transition = dragging ? 'none' : '';
+		shell.style.transform = clamped >= 0.999 ? '' : `scale(${scale.toFixed(4)})`;
+	}
+
+	function resetBackgroundScale() {
+		if (typeof document === 'undefined') return;
+		const shell = document.getElementById('page-shell');
+		if (!shell) return;
+		shell.style.transition = '';
+		shell.style.transform = '';
+	}
+
+	onMount(() => {
+		const unsub = garimpoItems.subscribe((v) => {
+			listItems = v;
+		});
+		return () => {
+			unsub();
+			unlockBodyScroll();
+			resetBackgroundScale();
+		};
+	});
+
+	onDestroy(() => {
+		unlockBodyScroll();
+		resetBackgroundScale();
+	});
+
+	$effect(() => {
+		const currentId = product?.id ?? null;
+		if (currentId !== null) {
+			const isOpeningFromClosed = previousProductId === null;
+			previousProductId = currentId;
+
+			isClosing = false;
+			offsetY = 0;
+			copied = false;
+			lockBodyScroll();
+
+			if (isOpeningFromClosed) {
+				if (reducedMotion()) {
+					isOpening = false;
+					setBackgroundScale(0, false);
+				} else {
+					isOpening = true;
+					requestAnimationFrame(() => {
+						requestAnimationFrame(() => {
+							isOpening = false;
+							setBackgroundScale(0, false);
+						});
+					});
+				}
+			}
+
+			void tick().then(() => {
+				if (scrollEl) scrollEl.scrollTop = 0;
+			});
+		} else {
+			previousProductId = null;
+			isOpening = false;
+			isClosing = false;
+			offsetY = 0;
+			unlockBodyScroll();
+			resetBackgroundScale();
+		}
+	});
+
+	let dragProgress = $derived.by(() => {
+		if (!sheetEl || offsetY <= 0) return 0;
+		const h = Math.max(300, sheetEl.offsetHeight);
+		return Math.min(1, offsetY / h);
+	});
+
+	let backdropOpacity = $derived(isOpening || isClosing ? 0 : Math.max(0, 0.78 * (1 - dragProgress)));
+
+	function triggerClose() {
+		if (isClosing) return;
+		isClosing = true;
+		isDragging = false;
+		setBackgroundScale(1);
+		if (reducedMotion()) {
+			offsetY = 0;
+			unlockBodyScroll();
+			resetBackgroundScale();
+			onClose();
+			return;
+		}
+		const h = sheetEl?.offsetHeight || 720;
+		offsetY = h;
+		setTimeout(() => {
+			unlockBodyScroll();
+			resetBackgroundScale();
+			onClose();
+		}, 260);
+	}
+
+	function handlePointerDown(e: PointerEvent, source: 'handle' | 'content') {
+		if (!product || isClosing) return;
+		if (e.pointerType === 'mouse' && e.button !== 0) return;
+		if (source === 'content' && scrollEl && scrollEl.scrollTop > 0) return;
+
+		activePointerId = e.pointerId;
+		dragOrigin = source;
+		startY = e.clientY;
+		lastY = e.clientY;
+		lastTime = performance.now();
+		velocityY = 0;
+		contentDragArmed = source === 'handle';
+
+		if (source === 'handle') {
+			handleActive = true;
+			isDragging = true;
+			try {
+				(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+			} catch {
+				// Ignore capture fallback
+			}
+		}
+	}
+
+	function handlePointerMove(e: PointerEvent) {
+		if (activePointerId !== e.pointerId || !dragOrigin) return;
+
+		const deltaY = e.clientY - startY;
+
+		if (dragOrigin === 'content' && !contentDragArmed) {
+			if (scrollEl && scrollEl.scrollTop > 0) {
+				activePointerId = null;
+				dragOrigin = null;
+				return;
+			}
+			if (deltaY > 6) {
+				contentDragArmed = true;
+				isDragging = true;
+				startY = e.clientY;
+				lastY = e.clientY;
+				lastTime = performance.now();
+			} else if (deltaY < -6) {
+				activePointerId = null;
+				dragOrigin = null;
+			}
+			return;
+		}
+
+		if (deltaY < 0) {
+			// Rubber-band upward resistance
+			offsetY = Math.max(-40, deltaY * 0.15);
+		} else {
+			offsetY = deltaY;
+		}
+
+		const now = performance.now();
+		const dt = Math.max(1, now - lastTime);
+		velocityY = (e.clientY - lastY) / dt;
+		lastY = e.clientY;
+		lastTime = now;
+
+		const h = Math.max(300, sheetEl?.offsetHeight || 700);
+		setBackgroundScale(Math.max(0, offsetY / h), true);
+	}
+
+	function handlePointerUp(e: PointerEvent) {
+		if (activePointerId !== e.pointerId) return;
+		const wasDragging = isDragging;
+		activePointerId = null;
+		dragOrigin = null;
+		contentDragArmed = false;
+		handleActive = false;
+		isDragging = false;
+
+		if (!wasDragging) return;
+
+		const h = Math.max(300, sheetEl?.offsetHeight || 700);
+		if (offsetY > h * 0.25 || velocityY > 0.55) {
+			triggerClose();
+		} else {
+			offsetY = 0;
+			setBackgroundScale(0, false);
+		}
+	}
+
+	function handleKeydown(e: KeyboardEvent) {
+		if (!product || isClosing || lightboxOpen) return;
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			triggerClose();
+		} else if (e.key === 'ArrowLeft' && hasPrev) {
+			e.preventDefault();
+			onNavigate(-1);
+		} else if (e.key === 'ArrowRight' && hasNext) {
+			e.preventDefault();
+			onNavigate(1);
+		}
+	}
+
+	let images = $derived(product ? getProductImages(product) : []);
+	let available = $derived(product ? isProductAvailable(product) : false);
+	let displayCategory = $derived(product ? getDisplayCategory(product.category) : '');
+	let inList = $derived(product ? isInGarimpoList(product.id, listItems) : false);
+	let canonicalProductUrl = $derived(
+		product && typeof window !== 'undefined'
+			? `${window.location.origin}/peca/${product.id}`
+			: product
+				? `https://agaragem.netlify.app/peca/${product.id}`
+				: ''
+	);
+	let whatsappUrl = $derived(
+		product ? buildSingleProductWhatsAppUrl(product, canonicalProductUrl) : '#'
+	);
+
+	function handleListAction() {
+		if (!product || !available) return;
+		if (inList) {
+			triggerClose();
+			openDrawer();
+		} else {
+			addToGarimpo(product);
+		}
+	}
+
+	async function handleShare() {
+		if (!product || typeof window === 'undefined') return;
+		const shareUrl = `${window.location.origin}/peca/${product.id}`;
+		const isMobileTouch = window.matchMedia('(pointer: coarse)').matches;
+
+		if (isMobileTouch && navigator.share) {
+			try {
+				await navigator.share({
+					title: `${product.title} — ${formatPrice(product.price)} | A Garagem`,
+					text: `${product.title} (${displayCategory}) por ${formatPrice(product.price)} na A Garagem.`,
+					url: shareUrl
+				});
+				return;
+			} catch {
+				// Fall through to clipboard copy
+			}
+		}
+
+		try {
+			await navigator.clipboard.writeText(shareUrl);
+			copied = true;
+			setTimeout(() => (copied = false), 2200);
+		} catch {
+			// Ignore clipboard failures
+		}
+	}
+
+	let sheetTransform = $derived(
+		isOpening
+			? 'translate3d(0, 100%, 0)'
+			: isClosing || isDragging || offsetY !== 0
+				? `translate3d(0, ${offsetY}px, 0)`
+				: 'none'
+	);
+</script>
+
+<svelte:window
+	onkeydown={handleKeydown}
+	onpointermove={handlePointerMove}
+	onpointerup={handlePointerUp}
+	onpointercancel={handlePointerUp}
+/>
+
+{#if product}
+	<div
+		use:portal
+		class="fixed inset-0 z-[75] flex items-end justify-center px-0 lg:px-6"
+		role="dialog"
+		aria-modal="true"
+		aria-label={product.title}
+	>
+		<!-- Backdrop -->
+		<button
+			type="button"
+			onclick={triggerClose}
+			aria-label="Fechar visualização da peça"
+			tabindex="-1"
+			class="fixed inset-0 bg-[#060606] cursor-default {isDragging
+				? ''
+				: 'transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'}"
+			style={`opacity: ${backdropOpacity};`}
+		></button>
+
+		<!-- Bottom Sheet Panel -->
+		<section
+			bind:this={sheetEl}
+			class="relative z-10 w-full max-w-[1120px] h-[90dvh] lg:h-[88dvh] max-h-[92vh] bg-[#0A0A0A] border-t border-x border-[#363632] flex flex-col will-change-transform {isDragging
+				? ''
+				: 'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'}"
+			style={`transform: ${sheetTransform};`}
+		>
+			<!-- Drag Handle & Fixed Header -->
+			<header class="shrink-0 border-b border-[#222220] bg-[#0A0A0A]">
+				<!-- Dedicated 44px Drag Zone -->
+				<div
+					role="presentation"
+					onpointerdown={(e) => handlePointerDown(e, 'handle')}
+					onmouseenter={() => (handleActive = true)}
+					onmouseleave={() => {
+						if (!isDragging) handleActive = false;
+					}}
+					class="h-[44px] w-full flex items-center justify-center cursor-grab active:cursor-grabbing select-none touch-none"
+				>
+					<span
+						class="w-[40px] h-[3px] transition-colors {handleActive || isDragging
+							? 'bg-[#F4F3EE]'
+							: 'bg-[#4A4A46]'}"
+					></span>
+				</div>
+
+				<!-- Sheet Controls Row -->
+				<div class="px-4 sm:px-6 pb-3 flex items-center justify-between gap-3">
+					<div class="flex items-center gap-2 min-w-0 font-mono-tech text-xs">
+						<span class="text-[#8A8A84] shrink-0">{formatIndex(indexNumber)}</span>
+						<span class="text-[#5A5A55] shrink-0">·</span>
+						<span class="text-[#F4F3EE] truncate">{displayCategory}</span>
+					</div>
+
+					<div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+						<button
+							type="button"
+							disabled={!hasPrev}
+							onclick={() => onNavigate(-1)}
+							class="px-2.5 py-1.5 border border-[#222220] hover:border-[#F4F3EE] disabled:opacity-30 disabled:pointer-events-none font-mono-tech text-[11px] text-[#F4F3EE] transition-colors cursor-pointer"
+							aria-label="Peça anterior"
+						>
+							<span class="hidden sm:inline">Anterior </span>←
+						</button>
+						<button
+							type="button"
+							disabled={!hasNext}
+							onclick={() => onNavigate(1)}
+							class="px-2.5 py-1.5 border border-[#222220] hover:border-[#F4F3EE] disabled:opacity-30 disabled:pointer-events-none font-mono-tech text-[11px] text-[#F4F3EE] transition-colors cursor-pointer"
+							aria-label="Próxima peça"
+						>
+							<span class="hidden sm:inline">Próxima </span>→
+						</button>
+
+						<button
+							type="button"
+							onclick={handleShare}
+							class="px-2.5 py-1.5 border border-[#222220] hover:border-[#F4F3EE] font-mono-tech text-[11px] text-[#8A8A84] hover:text-[#F4F3EE] transition-colors cursor-pointer"
+						>
+							{copied ? 'Link copiado' : 'Compartilhar'}
+						</button>
+
+						<button
+							type="button"
+							onclick={triggerClose}
+							class="w-8 h-8 border border-[#222220] hover:border-[#F4F3EE] font-mono-tech text-sm text-[#F4F3EE] flex items-center justify-center transition-colors cursor-pointer"
+							aria-label="Fechar ficha da peça"
+						>
+							×
+						</button>
+					</div>
+				</div>
+			</header>
+
+			<!-- Scrollable Body -->
+			<div
+				bind:this={scrollEl}
+				onpointerdown={(e) => handlePointerDown(e, 'content')}
+				class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-8 py-6 sm:py-8"
+			>
+				<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+					<div class="lg:col-span-7">
+						<ProductGallery
+							{images}
+							title={buildProductAlt(product)}
+							onLightboxChange={(open) => (lightboxOpen = open)}
+						/>
+					</div>
+
+					<div class="lg:col-span-5 space-y-6">
+						<div class="flex items-center justify-between gap-3">
+							<div class="flex items-center gap-2">
+								<span
+									class="w-2 h-2 inline-block {available ? 'bg-[#1E5645]' : 'bg-[#E03E2D]'}"
+								></span>
+								<span
+									class="font-mono-tech text-[11px] uppercase tracking-[0.14em] {available
+										? 'text-[#8A8A84]'
+										: 'text-[#E03E2D]'}"
+								>
+									{available ? 'Disponível' : 'Indisponível'}
+								</span>
+							</div>
+
+							<a
+								href={`/peca/${product.id}`}
+								class="font-mono-tech text-[11px] text-[#8A8A84] hover:text-[#F4F3EE] transition-colors"
+							>
+								Página da peça ↗
+							</a>
+						</div>
+
+						<div class="space-y-2.5">
+							<h2 class="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] leading-[1.1] text-[#F4F3EE]">
+								{product.title}
+							</h2>
+							<p class="font-mono-tech text-2xl font-medium text-[#F4F3EE]">
+								{formatPrice(product.price)}
+							</p>
+						</div>
+
+						<dl class="border-y border-[#222220] divide-y divide-[#222220] text-sm">
+							<div class="py-2.5 flex justify-between gap-4">
+								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+									Categoria
+								</dt>
+								<dd class="text-[#F4F3EE] text-right">{displayCategory}</dd>
+							</div>
+							<div class="py-2.5 flex justify-between gap-4">
+								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+									Condição
+								</dt>
+								<dd class="text-[#F4F3EE] text-right">{inferItemConditionLabel(product)}</dd>
+							</div>
+							{#if product.size}
+								<div class="py-2.5 flex justify-between gap-4">
+									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+										Tamanho
+									</dt>
+									<dd class="font-mono-tech text-[#F4F3EE] text-right">{product.size}</dd>
+								</div>
+							{/if}
+							{#if product.color}
+								<div class="py-2.5 flex justify-between gap-4">
+									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+										Cor
+									</dt>
+									<dd class="text-[#F4F3EE] text-right">{product.color}</dd>
+								</div>
+							{/if}
+							{#if product.width}
+								<div class="py-2.5 flex justify-between gap-4">
+									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+										Largura
+									</dt>
+									<dd class="font-mono-tech text-[#F4F3EE] text-right">{product.width}</dd>
+								</div>
+							{/if}
+							{#if product.length_cm}
+								<div class="py-2.5 flex justify-between gap-4">
+									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+										Comprimento
+									</dt>
+									<dd class="font-mono-tech text-[#F4F3EE] text-right">{product.length_cm}</dd>
+								</div>
+							{/if}
+							<div class="py-2.5 flex justify-between gap-4">
+								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+									Estoque
+								</dt>
+								<dd class="font-mono-tech text-[#F4F3EE] text-right">
+									{!product.quantity || product.quantity === 1
+										? 'Peça única'
+										: `${product.quantity} unidades`}
+								</dd>
+							</div>
+							<div class="py-2.5 flex justify-between gap-4">
+								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+									Origem
+								</dt>
+								<dd class="font-mono-tech text-[#F4F3EE] text-right">
+									{getOriginLabel(product.origin_zip)}
+								</dd>
+							</div>
+						</dl>
+
+						{#if product.description}
+							<div class="space-y-1.5">
+								<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
+									Notas da curadoria
+								</p>
+								<p class="text-sm text-[#C8C7C0] leading-relaxed max-w-prose whitespace-pre-line">
+									{product.description}
+								</p>
+							</div>
+						{/if}
+
+						<!-- Desktop Actions -->
+						<div class="hidden lg:block space-y-3 pt-2">
+							{#if available}
+								<a
+									href={whatsappUrl}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="w-full py-3.5 px-5 bg-[#F4F3EE] text-[#060606] hover:bg-white text-sm font-semibold tracking-tight flex items-center justify-center gap-2 transition-colors"
+								>
+									Reservar no WhatsApp ↗
+								</a>
+								<button
+									type="button"
+									onclick={handleListAction}
+									class="w-full py-3 px-5 border transition-colors text-sm font-medium cursor-pointer {inList
+										? 'border-[#1E5645] bg-[#1E5645]/15 text-[#F4F3EE]'
+										: 'border-[#363632] bg-transparent text-[#F4F3EE] hover:border-[#F4F3EE]'}"
+								>
+									{inList ? 'Na Lista de Garimpo — Abrir Lista' : '+ Lista de Garimpo'}
+								</button>
+							{:else}
+								<div class="w-full py-3.5 px-5 bg-[#0F0F0E] border border-[#222220] text-[#8A8A84] text-xs font-mono-tech text-center uppercase tracking-wider">
+									Peça Indisponível no Momento
+								</div>
+							{/if}
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Sticky Mobile Action Bar (thumb-friendly) -->
+			<footer class="lg:hidden shrink-0 border-t border-[#222220] bg-[#060606] px-4 py-3">
+				{#if available}
+					<div class="grid grid-cols-12 gap-2">
+						<a
+							href={whatsappUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="col-span-7 py-3 px-3 bg-[#F4F3EE] text-[#060606] text-xs font-semibold tracking-tight flex items-center justify-center"
+						>
+							Reservar no WhatsApp ↗
+						</a>
+						<button
+							type="button"
+							onclick={handleListAction}
+							class="col-span-5 py-3 px-2 border text-xs font-mono-tech cursor-pointer {inList
+								? 'border-[#1E5645] bg-[#1E5645]/20 text-[#F4F3EE]'
+								: 'border-[#363632] text-[#F4F3EE]'}"
+						>
+							{inList ? 'Na Lista' : '+ Lista'}
+						</button>
+					</div>
+				{:else}
+					<div class="py-2.5 text-center font-mono-tech text-xs uppercase text-[#E03E2D]">
+						Peça Indisponível no Momento
+					</div>
+				{/if}
+			</footer>
+		</section>
+	</div>
+{/if}
