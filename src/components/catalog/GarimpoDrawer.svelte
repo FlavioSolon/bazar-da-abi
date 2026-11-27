@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import type { GarimpoItem } from '../../lib/catalog';
+	import { lockPageScroll, unlockPageScroll } from '../../lib/scrollLock';
 	import {
 		buildGarimpoListWhatsAppUrl,
 		formatIndex,
@@ -18,14 +19,28 @@
 	import { closeDrawer, isDrawerOpen } from '../../stores/ui';
 
 	let open = $state(false);
-	let items = $state<GarimpoItem[]>([]);
+	let items = $state<readonly GarimpoItem[]>([]);
 	let count = $state(0);
 	let total = $state(0);
-	let origin = $state('https://agaragem.online');
+	let origin = $state('https://agaragem.netlify.app');
+	let hasScrollLock = false;
+
+	function syncScrollLock(isOpen: boolean) {
+		if (isOpen && !hasScrollLock) {
+			hasScrollLock = true;
+			lockPageScroll();
+		} else if (!isOpen && hasScrollLock) {
+			hasScrollLock = false;
+			unlockPageScroll();
+		}
+	}
 
 	onMount(() => {
 		origin = window.location.origin;
-		const u1 = isDrawerOpen.subscribe((v) => (open = v));
+		const u1 = isDrawerOpen.subscribe((v) => {
+			open = v;
+			syncScrollLock(v);
+		});
 		const u2 = garimpoItems.subscribe((v) => (items = v));
 		const u3 = garimpoCount.subscribe((v) => (count = v));
 		const u4 = garimpoTotal.subscribe((v) => (total = v));
@@ -34,7 +49,12 @@
 			u2();
 			u3();
 			u4();
+			syncScrollLock(false);
 		};
+	});
+
+	onDestroy(() => {
+		syncScrollLock(false);
 	});
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -66,7 +86,7 @@
 		></button>
 
 		<aside
-			class="relative z-10 w-full max-w-md bg-[#0F0F0E] border-l border-[#222220] h-full flex flex-col"
+			class="relative z-10 w-full max-w-md bg-[#0F0F0E] border-l border-[#222220] h-full max-h-[100dvh] flex flex-col"
 		>
 			<div class="h-16 px-6 border-b border-[#222220] flex items-center justify-between shrink-0">
 				<div class="flex items-center gap-3">
@@ -88,7 +108,7 @@
 				</button>
 			</div>
 
-			<div class="flex-1 overflow-y-auto divide-y divide-[#222220]">
+			<div class="flex-1 overflow-y-auto overscroll-contain ios-scroll divide-y divide-[#222220]">
 				{#if items.length === 0}
 					<div class="h-full flex flex-col items-center justify-center p-8 text-center">
 						<div class="w-full max-w-xs border border-[#222220] p-8 relative overflow-hidden">
@@ -181,7 +201,7 @@
 			</div>
 
 			{#if items.length > 0}
-				<div class="p-5 sm:p-6 border-t border-[#222220] bg-[#060606] space-y-4 shrink-0">
+				<div class="px-5 sm:px-6 pt-5 sm:pt-6 pb-safe-lg border-t border-[#222220] bg-[#060606] space-y-4 shrink-0">
 					<div class="flex items-baseline justify-between">
 						<span class="font-mono-tech text-xs uppercase tracking-[0.1em] text-[#8A8A84]">
 							Total estimado

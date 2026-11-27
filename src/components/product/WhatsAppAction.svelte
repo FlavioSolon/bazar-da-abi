@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { Product } from '../../lib/catalog';
+	import type { GarimpoItem, Product } from '../../lib/catalog';
 	import { buildSingleProductWhatsAppUrl, isProductAvailable } from '../../lib/catalog';
 	import { addToGarimpo, garimpoItems, isInGarimpoList } from '../../stores/garimpo';
 	import { openDrawer } from '../../stores/ui';
@@ -12,7 +12,7 @@
 
 	let { product, absoluteUrl }: Props = $props();
 
-	let items = $state<ReturnType<typeof garimpoItems.get>>([]);
+	let items = $state<readonly GarimpoItem[]>([]);
 	let copied = $state(false);
 
 	onMount(() => {

@@ -36,7 +36,7 @@ export const garimpoTotal = computed(garimpoItems, (items) =>
 	items.reduce((sum, item) => sum + parsePrice(item.price) * item.qty, 0)
 );
 
-export function isInGarimpoList(productId: number, items: GarimpoItem[]): boolean {
+export function isInGarimpoList(productId: number, items: readonly GarimpoItem[]): boolean {
 	return items.some((i) => i.id === productId);
 }
 

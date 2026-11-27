@@ -8,6 +8,8 @@
 		font-family: var(--font-sans);
 		color-scheme: dark;
 		scroll-behavior: smooth;
+		-webkit-tap-highlight-color: transparent;
+		-webkit-text-size-adjust: 100%;
 	}
 
 	body {
@@ -17,7 +19,17 @@
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 		min-height: 100vh;
+		min-height: 100dvh;
 		overflow-x: hidden;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	@media (max-width: 767px) {
+		input,
+		select,
+		textarea {
+			font-size: 16px !important;
+		}
 	}
 
 	*:focus-visible {
@@ -47,6 +59,18 @@
 .no-scrollbar {
 	-ms-overflow-style: none;
 	scrollbar-width: none;
+}
+
+.ios-scroll {
+	-webkit-overflow-scrolling: touch;
+}
+
+.pb-safe {
+	padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pb-safe-lg {
+	padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
 }
 
 .doodle-texture {

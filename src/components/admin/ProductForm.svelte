@@ -124,7 +124,12 @@
 			let cleanup: (() => void) | null = null;
 
 			if (typeof createImageBitmap === 'function') {
-				const bitmap = await createImageBitmap(file);
+				let bitmap: ImageBitmap;
+				try {
+					bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+				} catch {
+					bitmap = await createImageBitmap(file);
+				}
 				sourceWidth = bitmap.width;
 				sourceHeight = bitmap.height;
 				drawSource = bitmap;
@@ -164,11 +169,15 @@
 			let blob = await encode('image/webp', 0.85);
 			let outExt = 'webp';
 			let outMime = 'image/webp';
-			if (!blob || blob.size === 0) {
+			if (!blob || blob.size === 0 || blob.type !== 'image/webp') {
 				blob = await encode('image/jpeg', 0.85);
 				outExt = 'jpg';
 				outMime = 'image/jpeg';
 			}
+
+			// Release backing bitmap memory promptly on iOS WebKit
+			canvas.width = 0;
+			canvas.height = 0;
 
 			if (!blob || blob.size === 0) return file;
 			if (blob.size >= file.size && scale === 1) return file;

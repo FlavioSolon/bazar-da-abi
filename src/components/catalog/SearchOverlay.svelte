@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import type { Product } from '../../lib/catalog';
+	import { lockPageScroll, unlockPageScroll } from '../../lib/scrollLock';
 	import {
 		formatIndex,
 		formatPrice,
@@ -19,6 +20,17 @@
 	let query = $state('');
 	let activeIndex = $state(0);
 	let inputEl: HTMLInputElement | null = $state(null);
+	let hasScrollLock = false;
+
+	function syncScrollLock(isOpen: boolean) {
+		if (isOpen && !hasScrollLock) {
+			hasScrollLock = true;
+			lockPageScroll();
+		} else if (!isOpen && hasScrollLock) {
+			hasScrollLock = false;
+			unlockPageScroll();
+		}
+	}
 
 	let results = $derived.by(() => {
 		const q = query.trim().toLowerCase();
@@ -43,14 +55,22 @@
 	onMount(() => {
 		const unsub = isSearchOpen.subscribe(async (val) => {
 			open = val;
+			syncScrollLock(val);
 			if (val) {
 				query = '';
 				activeIndex = 0;
 				await tick();
-				inputEl?.focus();
+				inputEl?.focus({ preventScroll: true });
 			}
 		});
-		return () => unsub();
+		return () => {
+			unsub();
+			syncScrollLock(false);
+		};
+	});
+
+	onDestroy(() => {
+		syncScrollLock(false);
 	});
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -89,7 +109,7 @@
 		></button>
 
 		<div
-			class="relative z-10 w-full max-w-2xl bg-[#0F0F0E] border border-[#363632] flex flex-col max-h-[75vh]"
+			class="relative z-10 w-full max-w-2xl bg-[#0F0F0E] border border-[#363632] flex flex-col max-h-[75vh] max-h-[75dvh]"
 		>
 			<div class="flex items-center border-b border-[#222220] px-4">
 				<span class="font-mono-tech text-xs text-[#5A5A55] mr-3 select-none">/</span>
@@ -109,7 +129,7 @@
 				</button>
 			</div>
 
-			<div class="overflow-y-auto divide-y divide-[#222220]">
+			<div class="overflow-y-auto overscroll-contain ios-scroll divide-y divide-[#222220]">
 				{#if results.length === 0}
 					<div class="py-12 px-6 text-center">
 						<p class="text-sm text-[#8A8A84]">Nenhuma peça encontrada para "{query}".</p>

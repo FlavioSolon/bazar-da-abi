@@ -195,7 +195,7 @@ export function buildSingleProductWhatsAppUrl(product: Product, productUrl: stri
 	return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
-export function buildGarimpoListWhatsAppUrl(items: GarimpoItem[], origin: string): string {
+export function buildGarimpoListWhatsAppUrl(items: readonly GarimpoItem[], origin: string): string {
 	const total = items.reduce((sum, item) => sum + parsePrice(item.price) * item.qty, 0);
 	const cleanOrigin = origin.replace(/\/$/, '');
 

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
+	import { lockPageScroll, unlockPageScroll } from '../../lib/scrollLock';
+
 	interface Props {
 		images?: string[];
 		title?: string;
@@ -11,6 +14,8 @@
 	let lightboxOpen = $state(false);
 	let brokenImages = $state<Record<string, boolean>>({});
 	let touchStartX = 0;
+	let touchStartY = 0;
+	let hasLightboxLock = false;
 
 	function portal(node: HTMLElement) {
 		document.body.appendChild(node);
@@ -28,8 +33,22 @@
 
 	function setLightbox(open: boolean) {
 		lightboxOpen = open;
+		if (open && !hasLightboxLock) {
+			hasLightboxLock = true;
+			lockPageScroll();
+		} else if (!open && hasLightboxLock) {
+			hasLightboxLock = false;
+			unlockPageScroll();
+		}
 		onLightboxChange?.(open);
 	}
+
+	onDestroy(() => {
+		if (hasLightboxLock) {
+			hasLightboxLock = false;
+			unlockPageScroll();
+		}
+	});
 
 	function markBroken(url?: string) {
 		if (!url || brokenImages[url]) return;
@@ -47,13 +66,18 @@
 	}
 
 	function handleTouchStart(e: TouchEvent) {
-		touchStartX = e.changedTouches[0].screenX;
+		if (e.changedTouches.length === 0) return;
+		touchStartX = e.changedTouches[0].clientX;
+		touchStartY = e.changedTouches[0].clientY;
 	}
 
 	function handleTouchEnd(e: TouchEvent) {
-		const diff = e.changedTouches[0].screenX - touchStartX;
-		if (diff < -40) next();
-		if (diff > 40) prev();
+		if (e.changedTouches.length === 0) return;
+		const dx = e.changedTouches[0].clientX - touchStartX;
+		const dy = e.changedTouches[0].clientY - touchStartY;
+		if (Math.abs(dx) <= Math.abs(dy) || Math.abs(dx) < 40) return;
+		if (dx < 0) next();
+		else prev();
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -210,7 +234,7 @@
 		<img
 			src={images[currentIndex]}
 			alt={title}
-			class="relative z-10 max-w-full max-h-[88vh] object-contain border border-[#222220]"
+			class="relative z-10 max-w-full max-h-[85vh] max-h-[85dvh] object-contain border border-[#222220]"
 		/>
 	</div>
 {/if}

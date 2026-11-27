@@ -227,7 +227,7 @@
 		onclickcapture={handleClickCapture}
 		role="tablist"
 		aria-label="Categorias do acervo"
-		class="flex items-center gap-5 overflow-x-auto no-scrollbar py-3 flex-1 min-w-0 {isDragging
+		class="flex items-center gap-5 overflow-x-auto no-scrollbar ios-scroll touch-pan-x py-3 flex-1 min-w-0 {isDragging
 			? 'cursor-grabbing select-none'
 			: 'lg:cursor-grab'}"
 	>

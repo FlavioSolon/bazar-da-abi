@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick } from 'svelte';
-	import type { Product } from '../../lib/catalog';
+	import type { GarimpoItem, Product } from '../../lib/catalog';
 	import {
 		buildSingleProductWhatsAppUrl,
 		formatIndex,
@@ -13,6 +13,7 @@
 	import { buildProductAlt, inferItemConditionLabel } from '../../lib/seo';
 	import { addToGarimpo, garimpoItems, isInGarimpoList } from '../../stores/garimpo';
 	import { openDrawer } from '../../stores/ui';
+	import { lockPageScroll, unlockPageScroll } from '../../lib/scrollLock';
 	import ProductGallery from '../product/ProductGallery.svelte';
 
 	interface Props {
@@ -42,7 +43,7 @@
 	let handleActive = $state(false);
 	let copied = $state(false);
 	let lightboxOpen = $state(false);
-	let listItems = $state<ReturnType<typeof garimpoItems.get>>([]);
+	let listItems = $state<readonly GarimpoItem[]>([]);
 
 	let activePointerId: number | null = null;
 	let dragOrigin: 'handle' | 'content' | null = null;
@@ -52,6 +53,7 @@
 	let velocityY = 0;
 	let contentDragArmed = false;
 	let previousProductId: number | null = null;
+	let hasScrollLock = false;
 
 	function portal(node: HTMLElement) {
 		document.body.appendChild(node);
@@ -69,19 +71,16 @@
 		);
 	}
 
-	function lockBodyScroll() {
-		if (typeof document === 'undefined') return;
-		const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-		document.body.style.overflow = 'hidden';
-		if (scrollbarWidth > 0) {
-			document.body.style.paddingRight = `${scrollbarWidth}px`;
-		}
+	function acquireScrollLock() {
+		if (hasScrollLock) return;
+		hasScrollLock = true;
+		lockPageScroll();
 	}
 
-	function unlockBodyScroll() {
-		if (typeof document === 'undefined') return;
-		document.body.style.overflow = '';
-		document.body.style.paddingRight = '';
+	function releaseScrollLock() {
+		if (!hasScrollLock) return;
+		hasScrollLock = false;
+		unlockPageScroll();
 	}
 
 	function setBackgroundScale(progress: number, dragging = false) {
@@ -108,14 +107,107 @@
 		});
 		return () => {
 			unsub();
-			unlockBodyScroll();
+			releaseScrollLock();
 			resetBackgroundScale();
 		};
 	});
 
 	onDestroy(() => {
-		unlockBodyScroll();
+		releaseScrollLock();
 		resetBackgroundScale();
+	});
+
+	$effect(() => {
+		const el = scrollEl;
+		if (!el) return;
+
+		let touchStartX = 0;
+		let touchStartY = 0;
+		let touchLastY = 0;
+		let touchLastTime = 0;
+		let touchVelocityY = 0;
+		let touchScrollTopAtStart = 0;
+		let touchMode: 'none' | 'scroll' | 'drag' = 'none';
+
+		const onTouchStart = (e: TouchEvent) => {
+			if (!product || isClosing || e.touches.length !== 1) return;
+			const t = e.touches[0];
+			touchStartX = t.clientX;
+			touchStartY = t.clientY;
+			touchLastY = t.clientY;
+			touchLastTime = performance.now();
+			touchVelocityY = 0;
+			touchScrollTopAtStart = el.scrollTop;
+			touchMode = 'none';
+		};
+
+		const onTouchMove = (e: TouchEvent) => {
+			if (!product || isClosing || e.touches.length !== 1) return;
+			const t = e.touches[0];
+			const dx = t.clientX - touchStartX;
+			const dy = t.clientY - touchStartY;
+
+			if (touchMode === 'scroll') return;
+
+			if (touchMode === 'none') {
+				if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+				if (Math.abs(dx) >= Math.abs(dy)) {
+					touchMode = 'scroll';
+					return;
+				}
+				if (touchScrollTopAtStart > 0 || el.scrollTop > 0 || dy <= 0) {
+					touchMode = 'scroll';
+					return;
+				}
+				touchMode = 'drag';
+				isDragging = true;
+				touchStartY = t.clientY;
+				touchLastY = t.clientY;
+				touchLastTime = performance.now();
+			}
+
+			if (e.cancelable) e.preventDefault();
+
+			const deltaY = t.clientY - touchStartY;
+			offsetY = deltaY < 0 ? Math.max(-40, deltaY * 0.15) : deltaY;
+
+			const now = performance.now();
+			const dt = Math.max(1, now - touchLastTime);
+			touchVelocityY = (t.clientY - touchLastY) / dt;
+			touchLastY = t.clientY;
+			touchLastTime = now;
+
+			const h = Math.max(300, sheetEl?.offsetHeight || 700);
+			setBackgroundScale(Math.max(0, offsetY / h), true);
+		};
+
+		const onTouchEnd = () => {
+			if (touchMode !== 'drag') {
+				touchMode = 'none';
+				return;
+			}
+			touchMode = 'none';
+			isDragging = false;
+			const h = Math.max(300, sheetEl?.offsetHeight || 700);
+			if (offsetY > h * 0.25 || touchVelocityY > 0.55) {
+				triggerClose();
+			} else {
+				offsetY = 0;
+				setBackgroundScale(0, false);
+			}
+		};
+
+		el.addEventListener('touchstart', onTouchStart, { passive: true });
+		el.addEventListener('touchmove', onTouchMove, { passive: false });
+		el.addEventListener('touchend', onTouchEnd, { passive: true });
+		el.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+		return () => {
+			el.removeEventListener('touchstart', onTouchStart);
+			el.removeEventListener('touchmove', onTouchMove);
+			el.removeEventListener('touchend', onTouchEnd);
+			el.removeEventListener('touchcancel', onTouchEnd);
+		};
 	});
 
 	$effect(() => {
@@ -127,7 +219,7 @@
 			isClosing = false;
 			offsetY = 0;
 			copied = false;
-			lockBodyScroll();
+			acquireScrollLock();
 
 			if (isOpeningFromClosed) {
 				if (reducedMotion()) {
@@ -152,7 +244,7 @@
 			isOpening = false;
 			isClosing = false;
 			offsetY = 0;
-			unlockBodyScroll();
+			releaseScrollLock();
 			resetBackgroundScale();
 		}
 	});
@@ -172,7 +264,7 @@
 		setBackgroundScale(1);
 		if (reducedMotion()) {
 			offsetY = 0;
-			unlockBodyScroll();
+			releaseScrollLock();
 			resetBackgroundScale();
 			onClose();
 			return;
@@ -180,7 +272,7 @@
 		const h = sheetEl?.offsetHeight || 720;
 		offsetY = h;
 		setTimeout(() => {
-			unlockBodyScroll();
+			releaseScrollLock();
 			resetBackgroundScale();
 			onClose();
 		}, 260);
@@ -329,9 +421,31 @@
 		}
 
 		try {
-			await navigator.clipboard.writeText(shareUrl);
-			copied = true;
-			setTimeout(() => (copied = false), 2200);
+			if (navigator.clipboard?.writeText) {
+				await navigator.clipboard.writeText(shareUrl);
+				copied = true;
+				setTimeout(() => (copied = false), 2200);
+				return;
+			}
+		} catch {
+			// Fall back to execCommand below (iOS Safari non-HTTPS / restricted contexts)
+		}
+
+		try {
+			const ta = document.createElement('textarea');
+			ta.value = shareUrl;
+			ta.setAttribute('readonly', '');
+			ta.style.position = 'fixed';
+			ta.style.opacity = '0';
+			document.body.appendChild(ta);
+			ta.select();
+			ta.setSelectionRange(0, ta.value.length);
+			const ok = document.execCommand('copy');
+			ta.remove();
+			if (ok) {
+				copied = true;
+				setTimeout(() => (copied = false), 2200);
+			}
 		} catch {
 			// Ignore clipboard failures
 		}
@@ -376,7 +490,7 @@
 		<!-- Bottom Sheet Panel -->
 		<section
 			bind:this={sheetEl}
-			class="relative z-10 w-full max-w-[1120px] h-[90dvh] lg:h-[88dvh] max-h-[92vh] bg-[#0A0A0A] border-t border-x border-[#363632] flex flex-col will-change-transform {isDragging
+			class="relative z-10 w-full max-w-[1120px] h-[90vh] h-[90dvh] lg:h-[88vh] lg:h-[88dvh] max-h-[92vh] max-h-[92dvh] bg-[#0A0A0A] border-t border-x border-[#363632] flex flex-col will-change-transform {isDragging
 				? ''
 				: 'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'}"
 			style={`transform: ${sheetTransform};`}
@@ -451,8 +565,10 @@
 			<!-- Scrollable Body -->
 			<div
 				bind:this={scrollEl}
-				onpointerdown={(e) => handlePointerDown(e, 'content')}
-				class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-8 py-6 sm:py-8"
+				onpointerdown={(e) => {
+					if (e.pointerType === 'mouse') handlePointerDown(e, 'content');
+				}}
+				class="flex-1 overflow-y-auto overscroll-contain ios-scroll px-4 sm:px-8 py-6 sm:py-8"
 			>
 				<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
 					<div class="lg:col-span-7">
@@ -602,7 +718,7 @@
 			</div>
 
 			<!-- Sticky Mobile Action Bar (thumb-friendly) -->
-			<footer class="lg:hidden shrink-0 border-t border-[#222220] bg-[#060606] px-4 py-3">
+			<footer class="lg:hidden shrink-0 border-t border-[#222220] bg-[#060606] px-4 pt-3 pb-safe">
 				{#if available}
 					<div class="grid grid-cols-12 gap-2">
 						<a

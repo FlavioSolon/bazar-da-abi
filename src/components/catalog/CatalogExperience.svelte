@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Product } from '../../lib/catalog';
+	import type { GarimpoItem, Product } from '../../lib/catalog';
 	import {
 		formatIndex,
 		formatPrice,
@@ -52,7 +52,7 @@
 
 	let filtersOpen = $state(false);
 	let catSearch = $state('');
-	let listItems = $state<ReturnType<typeof garimpoItems.get>>([]);
+	let listItems = $state<readonly GarimpoItem[]>([]);
 
 	// Hover preview for Índice view
 	let hoveredProduct = $state<Product | null>(null);
