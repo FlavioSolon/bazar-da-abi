@@ -1,0 +1,221 @@
+export interface Product {
+	id: number;
+	created_at?: string;
+	title: string;
+	price: string;
+	image_1: string;
+	image_2?: string | null;
+	image_3?: string | null;
+	buy_link: string;
+	category: string;
+	description?: string | null;
+	size?: string | null;
+	color?: string | null;
+	width?: string | null;
+	length_cm?: string | null;
+	is_visible: boolean;
+	position?: number | null;
+	quantity?: number | null;
+	origin_zip?: string | null;
+}
+
+export interface GarimpoItem {
+	id: number;
+	title: string;
+	price: string;
+	category: string;
+	size?: string | null;
+	image_1: string;
+	quantity: number;
+	buy_link: string;
+	qty: number;
+}
+
+export const CANONICAL_CATEGORIES = [
+	'Peças novas',
+	'Calçados novos',
+	'Coisas de casa',
+	'Bolsas crochet',
+	'Peças masculinas',
+	'Peças unissex',
+	'Acessórios',
+	'Bonés',
+	'Croppeds',
+	'Regatas',
+	'Camisas',
+	'Camisas sociais',
+	'Calças',
+	'Bermudas',
+	'Shorts',
+	'Calçados',
+	'Importados',
+	'Vestidos românticos',
+	'Vestidos festa',
+	'Casacos',
+	'Academia',
+	'Bolsas'
+] as const;
+
+export const SHIRT_SIZES = ['PP', 'P', 'M', 'G', 'GG', 'XGG'] as const;
+export const SHOE_SIZES = [
+	'33',
+	'34',
+	'35',
+	'36',
+	'37',
+	'38',
+	'39',
+	'40',
+	'41',
+	'42',
+	'43',
+	'44'
+] as const;
+
+const EMOJI_STRIP_RE = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u200D\uFE0F]/gu;
+
+/**
+ * Strips emoji/flag Unicode sequences so UI labels remain pure typography
+ * while still matching legacy DB records (e.g. "Importados 🇺🇸").
+ */
+export function getDisplayCategory(raw?: string | null): string {
+	if (!raw) return 'Acervo';
+	return raw.replace(EMOJI_STRIP_RE, '').replace(/\s+/g, ' ').trim() || 'Acervo';
+}
+
+export function normalizeCategoryKey(raw?: string | null): string {
+	return getDisplayCategory(raw)
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.toLowerCase();
+}
+
+export function matchesCategory(productCategory: string, activeCategory: string): boolean {
+	if (!activeCategory || activeCategory === 'Todos') return true;
+	return normalizeCategoryKey(productCategory) === normalizeCategoryKey(activeCategory);
+}
+
+export function getAvailableCategories(products: Product[]): string[] {
+	const seen = new Set<string>();
+	const result: string[] = ['Todos'];
+
+	for (const cat of CANONICAL_CATEGORIES) {
+		const key = normalizeCategoryKey(cat);
+		if (!seen.has(key)) {
+			seen.add(key);
+			result.push(cat);
+		}
+	}
+
+	for (const product of products) {
+		const clean = getDisplayCategory(product.category);
+		const key = normalizeCategoryKey(clean);
+		if (clean && !seen.has(key)) {
+			seen.add(key);
+			result.push(clean);
+		}
+	}
+
+	return result;
+}
+
+export function isShoeCategory(cat: string): boolean {
+	const key = normalizeCategoryKey(cat);
+	return key === 'calcados' || key === 'calcados novos';
+}
+
+export function getSizesForCategory(cat: string): string[] {
+	return isShoeCategory(cat) ? [...SHOE_SIZES] : [...SHIRT_SIZES, 'Único'];
+}
+
+export function parsePrice(price: string | number | null | undefined): number {
+	if (typeof price === 'number') return Number.isFinite(price) ? price : 0;
+	if (!price) return 0;
+	const raw = String(price).replace('R$', '').trim();
+	// Handle Brazilian format "1.234,56" vs plain "49,90" vs "49.90"
+	const normalized = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw;
+	const val = parseFloat(normalized);
+	return Number.isFinite(val) ? val : 0;
+}
+
+export function formatPrice(price: string | number | null | undefined): string {
+	const val = parsePrice(price);
+	if (val <= 0 && (price === null || price === undefined || String(price).trim() === '')) {
+		return 'Consulte';
+	}
+	return `R$ ${val.toFixed(2).replace('.', ',')}`;
+}
+
+export function formatIndex(idx: number): string {
+	return `${String(idx).padStart(2, '0')}.`;
+}
+
+export function isProductAvailable(product: Pick<Product, 'is_visible' | 'quantity'>): boolean {
+	return Boolean(product.is_visible) && (product.quantity === null || product.quantity === undefined || product.quantity > 0);
+}
+
+export function getProductImages(product: Pick<Product, 'image_1' | 'image_2' | 'image_3'>): string[] {
+	return [product.image_1, product.image_2, product.image_3].filter(
+		(img): img is string => typeof img === 'string' && img.trim().length > 0
+	);
+}
+
+export function getOriginLabel(zip?: string | null): string {
+	if (!zip) return 'Manaus, AM';
+	if (zip.trim().startsWith('690')) return 'Manaus, AM';
+	return `CEP ${zip.trim()}`;
+}
+
+export const DEFAULT_WHATSAPP_NUMBER =
+	(typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_WHATSAPP_NUMBER) || '5592981496477';
+
+export function extractWhatsAppNumber(buyLink?: string | null): string {
+	if (!buyLink) return DEFAULT_WHATSAPP_NUMBER;
+	const match = buyLink.match(/wa\.me\/(\d{10,15})/);
+	if (match?.[1]) return match[1];
+	const digits = buyLink.replace(/\D/g, '');
+	if (digits.length >= 10 && digits.length <= 15) return digits;
+	return DEFAULT_WHATSAPP_NUMBER;
+}
+
+export function buildSingleProductWhatsAppUrl(product: Product, productUrl: string): string {
+	const phone = extractWhatsAppNumber(product.buy_link);
+	const lines = [
+		'Ola, A Garagem. Tenho interesse nesta peca do site:',
+		`- ${product.title}`,
+		`- Categoria: ${getDisplayCategory(product.category)}`
+	];
+	if (product.size) {
+		lines.push(`- Tamanho: ${product.size}`);
+	}
+	lines.push(`- Valor: ${formatPrice(product.price)}`);
+	lines.push(`- Link: ${productUrl}`);
+	lines.push('Ainda esta disponivel?');
+
+	return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+export function buildGarimpoListWhatsAppUrl(items: GarimpoItem[], origin: string): string {
+	const total = items.reduce((sum, item) => sum + parsePrice(item.price) * item.qty, 0);
+	const cleanOrigin = origin.replace(/\/$/, '');
+
+	const itemLines = items.map((item, idx) => {
+		const num = formatIndex(idx + 1);
+		const qtyPart = item.qty > 1 ? ` (x${item.qty})` : '';
+		const sizePart = item.size ? ` | Tam. ${item.size}` : '';
+		const itemPrice = formatPrice(parsePrice(item.price) * item.qty);
+		const link = `${cleanOrigin}/peca/${item.id}`;
+		return `${num} ${item.title}${qtyPart} — ${getDisplayCategory(item.category)}${sizePart} — ${itemPrice}\n   ${link}`;
+	});
+
+	const message = [
+		'Ola, A Garagem. Gostaria de reservar estas pecas da minha Lista de Garimpo:',
+		'',
+		...itemLines,
+		'',
+		`Valor total estimado: ${formatPrice(total)}`,
+		'Ainda estao disponiveis?'
+	].join('\n');
+
+	return `https://wa.me/${DEFAULT_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" fill="none">
+  <g stroke="#F4F3EE" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Spiral top-left -->
+    <path d="M44 46c0-10 9-17 18-15 11 2 16 14 12 24-5 12-20 17-31 11-13-7-17-24-9-36 9-14 29-18 43-8" />
+    <!-- Zigzag top-center -->
+    <path d="M116 26l14 22 14-20 14 22 14-20 12 18" />
+    <!-- 5-point hand-drawn star top-right -->
+    <path d="M254 24l6 17 18 1-14 11 5 18-15-10-15 10 5-18-14-11 18-1 6-17z" />
+    <!-- Wavy vertical loop left -->
+    <path d="M26 112c14 4 14 16 0 20s-14 16 0 20 14 16 0 20" />
+    <!-- Curved arrow center-left -->
+    <path d="M74 134c18-14 42-12 56 4" />
+    <path d="M122 124l10 15-17 3" />
+    <!-- Concentric organic circles center -->
+    <circle cx="176" cy="126" r="18" />
+    <circle cx="176" cy="126" r="7" />
+    <!-- Hand-drawn cross & dots right -->
+    <path d="M236 106l18 18M254 106l-18 18" />
+    <path d="M286 98c12 10 12 28 0 38" />
+    <!-- Diagonal zigzag center-right -->
+    <path d="M228 176l18-10 4 20 18-10 4 20 18-10" />
+    <!-- Squiggle coil lower-left -->
+    <path d="M44 218c10-12 26-4 22 10-3 10-16 12-18 2-2-11 16-20 26-8 9 10 4 28-10 30" />
+    <!-- Small 4-point spark lower-center -->
+    <path d="M138 206l4 14 14 4-14 4-4 14-4-14-14-4 14-4 4-14z" />
+    <!-- Double arc bottom-center -->
+    <path d="M172 266c16-16 40-16 56 0" />
+    <path d="M184 282c10-10 24-10 34 0" />
+    <!-- Spiral bottom-right -->
+    <path d="M274 264c0-8 7-13 14-11 9 2 13 11 9 19-4 10-17 13-25 7-10-7-12-21-4-30" />
+    <!-- Triangle bottom-left -->
+    <path d="M28 282l24-12-4 26-20-14z" />
+    <!-- Small ticks & dots -->
+    <path d="M104 74l6 8M198 64l-8 10M92 268l12 6M296 204l-10 6" />
+  </g>
+  <g fill="#F4F3EE">
+    <circle cx="104" cy="184" r="3.5" />
+    <circle cx="214" cy="48" r="3.5" />
+    <circle cx="294" cy="54" r="3" />
+    <circle cx="148" cy="292" r="3.5" />
+    <circle cx="24" cy="194" r="3" />
+    <circle cx="242" cy="236" r="3.5" />
+  </g>
+</svg>

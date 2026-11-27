@@ -1,0 +1,31 @@
+import { defineMiddleware } from 'astro:middleware';
+import { ADMIN_COOKIE_NAME, verifySessionToken } from './lib/server/auth';
+
+export const onRequest = defineMiddleware(async (context, next) => {
+	const token = context.cookies.get(ADMIN_COOKIE_NAME)?.value;
+	context.locals.isAdmin = verifySessionToken(token);
+
+	const { pathname } = context.url;
+	const isAdminApi = pathname.startsWith('/api/admin');
+	const isAuthRoute = pathname === '/api/admin/login' || pathname === '/api/admin/logout';
+
+	if (isAdminApi && !isAuthRoute && !context.locals.isAdmin) {
+		return new Response(JSON.stringify({ error: 'Não autorizado.' }), {
+			status: 401,
+			headers: {
+				'Content-Type': 'application/json',
+				'Cache-Control': 'no-cache, no-store, must-revalidate'
+			}
+		});
+	}
+
+	const response = await next();
+
+	if (pathname.startsWith('/admin') || isAdminApi) {
+		response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+		response.headers.set('Pragma', 'no-cache');
+		response.headers.set('Expires', '0');
+	}
+
+	return response;
+});

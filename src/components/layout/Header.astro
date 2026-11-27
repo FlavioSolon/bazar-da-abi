@@ -1,0 +1,63 @@
+---
+import HeaderActions from './HeaderActions.svelte';
+
+interface Props {
+	currentPath?: string;
+}
+
+const { currentPath = '/' } = Astro.props;
+const isHome = currentPath === '/';
+const isSobre = currentPath.startsWith('/sobre');
+---
+
+<header
+	class="sticky top-0 z-[40] h-16 bg-[#060606]/95 backdrop-blur-sm border-b border-[#222220]"
+>
+	<div class="max-w-[1440px] mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-4">
+		<a
+			href="/"
+			class="inline-flex items-center shrink-0 focus-visible:outline-1 focus-visible:outline-[#F4F3EE]"
+			aria-label="A Garagem — Página inicial"
+		>
+			<img
+				src="/brand/logo-agaragem.png"
+				alt="a garagem loja e bazar"
+				class="h-8 sm:h-9 w-auto block select-none"
+				width="160"
+				height="42"
+				decoding="async"
+			/>
+		</a>
+
+		<nav aria-label="Navegação principal" class="flex items-center gap-4 sm:gap-7">
+			<a
+				href="/"
+				class:list={[
+					'text-xs sm:text-[13px] font-medium tracking-[0.02em] transition-colors',
+					isHome ? 'text-[#F4F3EE]' : 'text-[#8A8A84] hover:text-[#F4F3EE]'
+				]}
+			>
+				Acervo
+			</a>
+			<a
+				href="/#categorias"
+				class="hidden sm:inline-block text-[13px] font-medium tracking-[0.02em] text-[#8A8A84] hover:text-[#F4F3EE] transition-colors"
+			>
+				Categorias
+			</a>
+			<a
+				href="/sobre"
+				class:list={[
+					'text-xs sm:text-[13px] font-medium tracking-[0.02em] transition-colors',
+					isSobre ? 'text-[#F4F3EE]' : 'text-[#8A8A84] hover:text-[#F4F3EE]'
+				]}
+			>
+				Sobre
+			</a>
+
+			<div class="h-3.5 w-px bg-[#222220]" aria-hidden="true"></div>
+
+			<HeaderActions client:load />
+		</nav>
+	</div>
+</header>

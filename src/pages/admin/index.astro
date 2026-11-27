@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdminDashboard from '../../components/admin/AdminDashboard.svelte';
+import { getAllAdminProducts } from '../../lib/server/products';
+
+const isAuthenticated = Astro.locals.isAdmin;
+const { products } = isAuthenticated ? await getAllAdminProducts() : { products: [] };
+---
+
+<BaseLayout
+	title="Admin — A Garagem | Gestão de Acervo"
+	description="Painel administrativo da loja A Garagem."
+	hideChrome={true}
+>
+	<AdminDashboard
+		initialAuthenticated={isAuthenticated}
+		initialProducts={products}
+		client:only="svelte"
+	/>
+</BaseLayout>

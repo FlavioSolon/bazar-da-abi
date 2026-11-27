@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CatalogExperience from '../components/catalog/CatalogExperience.svelte';
+import { getPublicProducts } from '../lib/server/products';
+
+const legacyProductId = Astro.url.searchParams.get('p');
+if (legacyProductId) {
+	return Astro.redirect(`/peca/${encodeURIComponent(legacyProductId)}`, 302);
+}
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+
+const { products, error } = await getPublicProducts();
+
+const sp = Astro.url.searchParams;
+const initialParams = {
+	categoria: sp.get('categoria') || 'Todos',
+	q: sp.get('q') || '',
+	tamanho: sp.get('tamanho') || '',
+	precoMax: Number(sp.get('precoMax') || '0') || 0,
+	ordem: sp.get('ordem') || 'newest',
+	view: sp.get('view') || 'grade'
+};
+---
+
+<BaseLayout
+	title="A Garagem — Loja & Bazar | Acervo em Manaus"
+	description="Acervo curado de peças únicas garimpadas em Manaus, AM. Moda circular, peças vintage e achados com atendimento direto pelo WhatsApp."
+	searchProducts={products}
+>
+	<CatalogExperience
+		products={products}
+		initialParams={initialParams}
+		dbError={error}
+		client:load
+	/>
+</BaseLayout>

@@ -1,0 +1,897 @@
+<script lang="ts">
+	import type { Product } from '../../lib/catalog';
+	import {
+		formatIndex,
+		formatPrice,
+		getAvailableCategories,
+		getDisplayCategory,
+		getSizesForCategory,
+		isProductAvailable,
+		matchesCategory,
+		parsePrice
+	} from '../../lib/catalog';
+	import { addToGarimpo, garimpoItems, isInGarimpoList, removeFromGarimpo } from '../../stores/garimpo';
+	import { onMount, untrack } from 'svelte';
+
+	interface InitialParams {
+		categoria?: string;
+		q?: string;
+		tamanho?: string;
+		precoMax?: number;
+		ordem?: string;
+		view?: string;
+	}
+
+	interface Props {
+		products?: Product[];
+		initialParams?: InitialParams;
+		dbError?: string | null;
+	}
+
+	let { products = [], initialParams = {}, dbError = null }: Props = $props();
+
+	let activeCategory = $state(untrack(() => initialParams.categoria || 'Todos'));
+	let searchQuery = $state(untrack(() => initialParams.q || ''));
+	let sizeFilter = $state(untrack(() => initialParams.tamanho || ''));
+	let maxPrice = $state(
+		untrack(() => (initialParams.precoMax && initialParams.precoMax > 0 ? initialParams.precoMax : 0))
+	);
+	let sortBy = $state(
+		untrack(() =>
+			initialParams.ordem === 'price-asc' || initialParams.ordem === 'price-desc'
+				? initialParams.ordem
+				: 'newest'
+		)
+	);
+	let viewMode = $state<'grade' | 'indice'>(
+		untrack(() => (initialParams.view === 'indice' ? 'indice' : 'grade'))
+	);
+
+	let filtersOpen = $state(false);
+	let catSearch = $state('');
+	let listItems = $state<ReturnType<typeof garimpoItems.get>>([]);
+
+	// Hover preview for Índice view
+	let hoveredProduct = $state<Product | null>(null);
+	let previewX = $state(0);
+	let previewY = $state(0);
+	let brokenImages = $state<Record<string, boolean>>({});
+
+	function markImageBroken(url?: string | null) {
+		if (!url || brokenImages[url]) return;
+		brokenImages = { ...brokenImages, [url]: true };
+	}
+
+	onMount(() => {
+		const unsub = garimpoItems.subscribe((val) => {
+			listItems = val;
+		});
+		return () => unsub();
+	});
+
+	let categories = $derived(getAvailableCategories(products));
+	let visibleFilterCategories = $derived.by(() => {
+		const q = catSearch.trim().toLowerCase();
+		if (!q) return categories;
+		return categories.filter((c) => c.toLowerCase().includes(q));
+	});
+
+	let currentSizes = $derived(getSizesForCategory(activeCategory));
+
+	let globalMaxPrice = $derived.by(() => {
+		const prices = products.map((p) => parsePrice(p.price)).filter((n) => n > 0);
+		return prices.length > 0 ? Math.ceil(Math.max(...prices)) : 500;
+	});
+
+	let filteredProducts = $derived.by(() => {
+		const q = searchQuery.trim().toLowerCase();
+		return products.filter((p) => {
+			if (!matchesCategory(p.category, activeCategory)) return false;
+			if (q) {
+				const haystack = [p.title, getDisplayCategory(p.category), p.description, p.color, p.size]
+					.filter(Boolean)
+					.join(' ')
+					.toLowerCase();
+				if (!haystack.includes(q)) return false;
+			}
+			if (sizeFilter && (p.size || '').toLowerCase() !== sizeFilter.toLowerCase()) return false;
+			if (maxPrice > 0) {
+				const price = parsePrice(p.price);
+				if (price > maxPrice) return false;
+			}
+			return true;
+		});
+	});
+
+	let sortedProducts = $derived.by(() => {
+		return [...filteredProducts].sort((a, b) => {
+			if (sortBy === 'price-asc') {
+				return parsePrice(a.price) - parsePrice(b.price);
+			}
+			if (sortBy === 'price-desc') {
+				return parsePrice(b.price) - parsePrice(a.price);
+			}
+			const posA = a.position !== null && a.position !== undefined ? a.position : 999999;
+			const posB = b.position !== null && b.position !== undefined ? b.position : 999999;
+			if (posA !== posB) return posA - posB;
+			return b.id - a.id;
+		});
+	});
+
+	let isDefaultCuratedView = $derived(
+		activeCategory === 'Todos' &&
+			searchQuery.trim() === '' &&
+			sizeFilter === '' &&
+			maxPrice === 0 &&
+			sortBy === 'newest' &&
+			sortedProducts.length >= 3
+	);
+
+	let activeFiltersCount = $derived(
+		(searchQuery.trim() ? 1 : 0) +
+			(sizeFilter ? 1 : 0) +
+			(maxPrice > 0 ? 1 : 0) +
+			(sortBy !== 'newest' ? 1 : 0)
+	);
+
+	// Sync filter state to URL query parameters without reload
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		const params = new URLSearchParams();
+		if (activeCategory !== 'Todos') params.set('categoria', activeCategory);
+		if (searchQuery.trim()) params.set('q', searchQuery.trim());
+		if (sizeFilter) params.set('tamanho', sizeFilter);
+		if (maxPrice > 0) params.set('precoMax', String(maxPrice));
+		if (sortBy !== 'newest') params.set('ordem', sortBy);
+		if (viewMode === 'indice') params.set('view', 'indice');
+
+		const qs = params.toString();
+		const target = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+		window.history.replaceState({}, '', target);
+	});
+
+	function selectCategory(cat: string) {
+		activeCategory = cat;
+		const nextSizes = getSizesForCategory(cat);
+		if (sizeFilter && !nextSizes.includes(sizeFilter)) {
+			sizeFilter = '';
+		}
+	}
+
+	function clearAllFilters() {
+		activeCategory = 'Todos';
+		searchQuery = '';
+		sizeFilter = '';
+		maxPrice = 0;
+		sortBy = 'newest';
+		catSearch = '';
+	}
+
+	function toggleGarimpo(e: MouseEvent, product: Product) {
+		e.preventDefault();
+		e.stopPropagation();
+		if (!isProductAvailable(product)) return;
+		if (isInGarimpoList(product.id, listItems)) {
+			removeFromGarimpo(product.id);
+		} else {
+			addToGarimpo(product);
+		}
+	}
+
+	function handleRowMouseMove(e: MouseEvent, product: Product) {
+		hoveredProduct = product;
+		const vw = window.innerWidth;
+		const vh = window.innerHeight;
+		previewX = Math.min(e.clientX + 24, vw - 248);
+		previewY = Math.max(80, Math.min(e.clientY - 110, vh - 300));
+	}
+</script>
+
+<!-- Editorial Masthead Strip -->
+<section class="border-b border-[#222220]">
+	<div
+		class="max-w-[1440px] mx-auto px-4 sm:px-8 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2"
+	>
+		<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+			<h1 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-[#F4F3EE]">
+				{activeCategory === 'Todos' ? 'Acervo Atual' : activeCategory}
+			</h1>
+			<span class="text-xs sm:text-sm text-[#8A8A84]">
+				Peças únicas garimpadas em Manaus
+			</span>
+		</div>
+
+		<div class="flex items-center gap-4 font-mono-tech text-xs text-[#8A8A84]">
+			{#if searchQuery.trim()}
+				<span>Busca: "{searchQuery.trim()}"</span>
+			{/if}
+			{#if sizeFilter}
+				<span>Tam. {sizeFilter}</span>
+			{/if}
+			{#if maxPrice > 0}
+				<span>Até {formatPrice(maxPrice)}</span>
+			{/if}
+			<span class="text-[#F4F3EE]">
+				{sortedProducts.length} {sortedProducts.length === 1 ? 'peça' : 'peças'}
+			</span>
+		</div>
+	</div>
+</section>
+
+<!-- Hairline Category & Controls Bar -->
+<section
+	id="categorias"
+	class="sticky top-16 z-[30] bg-[#060606]/95 backdrop-blur-sm border-b border-[#222220]"
+>
+	<div
+		class="max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-0 lg:gap-6"
+	>
+		<!-- Horizontal Categories Strip -->
+		<div class="relative flex-1 min-w-0 border-b lg:border-b-0 border-[#222220]">
+			<div
+				class="flex items-center gap-5 overflow-x-auto no-scrollbar py-3 pr-6"
+				role="tablist"
+				aria-label="Categorias do acervo"
+			>
+				{#each categories as cat}
+					<button
+						type="button"
+						role="tab"
+						aria-selected={activeCategory === cat}
+						onclick={() => selectCategory(cat)}
+						class="shrink-0 text-xs sm:text-[13px] whitespace-nowrap pb-1 border-b transition-colors cursor-pointer {activeCategory ===
+						cat
+							? 'text-[#F4F3EE] font-semibold border-[#F4F3EE]'
+							: 'text-[#8A8A84] hover:text-[#F4F3EE] border-transparent'}"
+					>
+						{cat}
+					</button>
+				{/each}
+			</div>
+		</div>
+
+		<!-- Filter Drawer Toggle + View Switcher -->
+		<div class="flex items-center justify-between lg:justify-end gap-3 py-2.5 shrink-0">
+			<button
+				type="button"
+				onclick={() => (filtersOpen = !filtersOpen)}
+				class="text-xs font-mono-tech px-3 py-1.5 border transition-colors cursor-pointer {filtersOpen ||
+				activeFiltersCount > 0
+					? 'border-[#F4F3EE] text-[#F4F3EE] bg-[#0F0F0E]'
+					: 'border-[#222220] text-[#8A8A84] hover:text-[#F4F3EE] hover:border-[#363632]'}"
+				aria-expanded={filtersOpen}
+			>
+				Filtros{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''} {filtersOpen ? '−' : '+'}
+			</button>
+
+			{#if activeCategory !== 'Todos' || activeFiltersCount > 0}
+				<button
+					type="button"
+					onclick={clearAllFilters}
+					class="text-xs font-mono-tech text-[#8A8A84] hover:text-[#E03E2D] transition-colors cursor-pointer"
+				>
+					Limpar
+				</button>
+			{/if}
+
+			<div class="inline-flex border border-[#222220]" role="group" aria-label="Modo de visualização">
+				<button
+					type="button"
+					onclick={() => (viewMode = 'grade')}
+					class="px-3 py-1.5 text-xs font-mono-tech transition-colors cursor-pointer {viewMode ===
+					'grade'
+						? 'bg-[#F4F3EE] text-[#060606] font-medium'
+						: 'bg-transparent text-[#8A8A84] hover:text-[#F4F3EE]'}"
+				>
+					Grade
+				</button>
+				<button
+					type="button"
+					onclick={() => (viewMode = 'indice')}
+					class="px-3 py-1.5 text-xs font-mono-tech border-l border-[#222220] transition-colors cursor-pointer {viewMode ===
+					'indice'
+						? 'bg-[#F4F3EE] text-[#060606] font-medium'
+						: 'bg-transparent text-[#8A8A84] hover:text-[#F4F3EE]'}"
+				>
+					Índice
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Expandable Filter Panel -->
+	{#if filtersOpen}
+		<div class="border-t border-[#222220] bg-[#0F0F0E]">
+			<div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+				<!-- Search -->
+				<div class="md:col-span-4 space-y-2">
+					<label
+						for="catalog-search"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]"
+					>
+						Buscar peça
+					</label>
+					<input
+						id="catalog-search"
+						type="text"
+						bind:value={searchQuery}
+						placeholder="Nome, cor, descrição..."
+						class="w-full bg-[#060606] border border-[#222220] focus:border-[#F4F3EE] px-3 py-2 text-sm text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+					/>
+				</div>
+
+				<!-- Sort -->
+				<div class="md:col-span-2 space-y-2">
+					<label
+						for="catalog-sort"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]"
+					>
+						Ordenar por
+					</label>
+					<select
+						id="catalog-sort"
+						bind:value={sortBy}
+						class="w-full bg-[#060606] border border-[#222220] focus:border-[#F4F3EE] px-3 py-2 text-sm text-[#F4F3EE] focus:outline-none"
+					>
+						<option value="newest">Destaques</option>
+						<option value="price-asc">Menor preço</option>
+						<option value="price-desc">Maior preço</option>
+					</select>
+				</div>
+
+				<!-- Max Price -->
+				<div class="md:col-span-2 space-y-2">
+					<label
+						for="catalog-max-price"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]"
+					>
+						Preço máximo (R$)
+					</label>
+					<input
+						id="catalog-max-price"
+						type="number"
+						min="0"
+						max={globalMaxPrice}
+						step="5"
+						bind:value={maxPrice}
+						placeholder={`Até ${globalMaxPrice}`}
+						class="w-full bg-[#060606] border border-[#222220] focus:border-[#F4F3EE] px-3 py-2 text-sm font-mono-tech text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+					/>
+				</div>
+
+				<!-- Size Filter -->
+				<div class="md:col-span-4 space-y-2">
+					<span class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]">
+						Tamanho
+					</span>
+					<div class="flex flex-wrap gap-1.5">
+						{#each currentSizes as sz}
+							<button
+								type="button"
+								onclick={() => (sizeFilter = sizeFilter === sz ? '' : sz)}
+								class="px-2.5 py-1.5 text-xs font-mono-tech border transition-colors cursor-pointer {sizeFilter ===
+								sz
+									? 'bg-[#F4F3EE] text-[#060606] border-[#F4F3EE]'
+									: 'bg-[#060606] text-[#8A8A84] border-[#222220] hover:border-[#F4F3EE] hover:text-[#F4F3EE]'}"
+							>
+								{sz}
+							</button>
+						{/each}
+					</div>
+				</div>
+
+				<!-- Quick Category Search inside filter panel -->
+				<div class="md:col-span-12 pt-4 border-t border-[#222220] space-y-3">
+					<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+						<span class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]">
+							Todas as categorias
+						</span>
+						<input
+							type="text"
+							bind:value={catSearch}
+							placeholder="Filtrar categoria..."
+							class="w-full sm:w-56 bg-[#060606] border border-[#222220] focus:border-[#F4F3EE] px-3 py-1.5 text-xs text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+						/>
+					</div>
+					<div class="flex flex-wrap gap-1.5">
+						{#each visibleFilterCategories as cat}
+							<button
+								type="button"
+								onclick={() => selectCategory(cat)}
+								class="px-2.5 py-1 text-xs border transition-colors cursor-pointer {activeCategory ===
+								cat
+									? 'bg-[#F4F3EE] text-[#060606] border-[#F4F3EE] font-medium'
+									: 'bg-[#060606] text-[#8A8A84] border-[#222220] hover:text-[#F4F3EE]'}"
+							>
+								{cat}
+							</button>
+						{/each}
+					</div>
+				</div>
+			</div>
+		</div>
+	{/if}
+</section>
+
+<!-- Main Catalog Stage -->
+<div class="max-w-[1440px] mx-auto w-full px-4 sm:px-8 pt-8 sm:pt-12 flex-1">
+	{#if dbError && products.length === 0}
+		<div class="border border-[#222220] bg-[#0F0F0E] p-10 sm:p-14 text-center max-w-2xl mx-auto my-8">
+			<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#E03E2D] mb-3">
+				Conexão indisponível
+			</p>
+			<h2 class="text-xl font-semibold text-[#F4F3EE] mb-2">
+				Não foi possível carregar o acervo no momento
+			</h2>
+			<p class="text-sm text-[#8A8A84]">
+				Tente recarregar a página em instantes ou fale direto pelo WhatsApp.
+			</p>
+		</div>
+	{:else if sortedProducts.length === 0}
+		<div class="relative border border-[#222220] bg-[#0F0F0E] py-20 px-6 text-center overflow-hidden">
+			<div class="doodle-texture absolute inset-0 opacity-[0.04] pointer-events-none"></div>
+			<div class="relative z-10 max-w-md mx-auto space-y-4">
+				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
+					00. Acervo
+				</p>
+				<h2 class="text-xl font-semibold text-[#F4F3EE]">Sem resultados para este filtro</h2>
+				<p class="text-sm text-[#8A8A84]">
+					Tente ajustar a categoria, o tamanho ou o termo buscado.
+				</p>
+				<button
+					type="button"
+					onclick={clearAllFilters}
+					class="mt-2 px-5 py-2.5 bg-[#F4F3EE] text-[#060606] text-xs font-semibold tracking-tight hover:bg-white transition-colors cursor-pointer"
+				>
+					Limpar filtros
+				</button>
+			</div>
+		</div>
+	{:else if viewMode === 'grade'}
+		<!-- GRADE EDITORIAL MODE -->
+		{#if isDefaultCuratedView}
+			{@const hero = sortedProducts[0]}
+			{@const second = sortedProducts[1]}
+			{@const third = sortedProducts[2]}
+			{@const rest = sortedProducts.slice(3)}
+
+			<!-- Asymmetric Abduzeedo 12-Col Hero -->
+			<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 sm:pb-16 border-b border-[#222220]">
+				<!-- 01. Hero (6 cols) -->
+				{#each [hero] as item (item.id)}
+					{@const available = isProductAvailable(item)}
+					{@const inList = isInGarimpoList(item.id, listItems)}
+					<article class="lg:col-span-6 group flex flex-col">
+						<a href={`/peca/${item.id}`} class="flex flex-col flex-1">
+							<div class="flex items-center justify-between gap-2 mb-2">
+								<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(1)}</span>
+								{#if !available}
+									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
+										Indisponível
+									</span>
+								{:else}
+									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#8A8A84]">
+										Destaque
+									</span>
+								{/if}
+							</div>
+
+							<h2
+								class="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] leading-[1.1] text-[#F4F3EE] group-hover:text-white transition-colors mb-2.5"
+							>
+								{item.title}
+							</h2>
+
+							<p class="font-mono-tech text-xs text-[#8A8A84] mb-5">
+								{getDisplayCategory(item.category)}{item.size ? ` · Tam. ${item.size}` : ''} ·
+								<span class="text-[#F4F3EE] font-medium">{formatPrice(item.price)}</span>
+							</p>
+
+							<div class="relative aspect-[4/5] bg-[#0F0F0E] overflow-hidden border border-[#222220]">
+								{#if item.image_1 && !brokenImages[item.image_1]}
+									<img
+										src={item.image_1}
+										alt={item.title}
+										loading="eager"
+										fetchpriority="high"
+										onerror={() => markImageBroken(item.image_1)}
+										class="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
+									/>
+									{#if item.image_2 && !brokenImages[item.image_2]}
+										<img
+											src={item.image_2}
+											alt={`${item.title} — vista alternativa`}
+											loading="lazy"
+											decoding="async"
+											onerror={() => markImageBroken(item.image_2)}
+											class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+										/>
+									{/if}
+								{:else}
+									<div class="doodle-texture absolute inset-0 opacity-[0.05]"></div>
+									<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[#5A5A55]">
+										Sem foto
+									</div>
+								{/if}
+
+								{#if !available}
+									<div class="absolute inset-0 bg-[#060606]/65 flex items-center justify-center">
+										<span class="font-mono-tech text-xs uppercase tracking-[0.14em] text-[#F4F3EE] border border-[#F4F3EE] px-3 py-1.5 bg-[#060606]">
+											Indisponível
+										</span>
+									</div>
+								{/if}
+
+								<div class="absolute bottom-3 right-3 flex items-center gap-2">
+									{#if available}
+										<button
+											type="button"
+											onclick={(e) => toggleGarimpo(e, item)}
+											class="px-3 py-1.5 text-[11px] font-mono-tech border transition-colors cursor-pointer {inList
+												? 'bg-[#1E5645] text-[#F4F3EE] border-[#1E5645]'
+												: 'bg-[#060606]/90 text-[#F4F3EE] border-[#363632] hover:border-[#F4F3EE]'}"
+										>
+											{inList ? 'Na lista' : '+ Lista'}
+										</button>
+									{/if}
+									<span
+										class="px-3 py-1.5 text-[11px] font-mono-tech bg-[#060606]/90 text-[#F4F3EE] border border-[#363632] group-hover:bg-[#F4F3EE] group-hover:text-[#060606] transition-colors"
+									>
+										Ver peça ↗
+									</span>
+								</div>
+							</div>
+						</a>
+					</article>
+				{/each}
+
+				<!-- 02. & 03. Secondary Hero Slots (3 cols each) -->
+				{#each [second, third] as item, subIdx (item.id)}
+					{@const num = subIdx + 2}
+					{@const available = isProductAvailable(item)}
+					{@const inList = isInGarimpoList(item.id, listItems)}
+					<article class="lg:col-span-3 group flex flex-col">
+						<a href={`/peca/${item.id}`} class="flex flex-col flex-1">
+							<div class="flex items-center justify-between gap-2 mb-2">
+								<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(num)}</span>
+								{#if !available}
+									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
+										Indisponível
+									</span>
+								{/if}
+							</div>
+
+							<h2
+								class="text-lg sm:text-xl font-semibold tracking-[-0.02em] leading-[1.2] text-[#F4F3EE] group-hover:text-white transition-colors mb-2 line-clamp-2 min-h-[2.4em]"
+							>
+								{item.title}
+							</h2>
+
+							<p class="font-mono-tech text-xs text-[#8A8A84] mb-4">
+								{getDisplayCategory(item.category)}{item.size ? ` · ${item.size}` : ''} ·
+								<span class="text-[#F4F3EE] font-medium">{formatPrice(item.price)}</span>
+							</p>
+
+							<div class="relative aspect-[4/5] bg-[#0F0F0E] overflow-hidden border border-[#222220] mt-auto">
+								{#if item.image_1 && !brokenImages[item.image_1]}
+									<img
+										src={item.image_1}
+										alt={item.title}
+										loading="eager"
+										decoding="async"
+										onerror={() => markImageBroken(item.image_1)}
+										class="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
+									/>
+									{#if item.image_2 && !brokenImages[item.image_2]}
+										<img
+											src={item.image_2}
+											alt={`${item.title} — vista alternativa`}
+											loading="lazy"
+											decoding="async"
+											onerror={() => markImageBroken(item.image_2)}
+											class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+										/>
+									{/if}
+								{:else}
+									<div class="doodle-texture absolute inset-0 opacity-[0.05]"></div>
+									<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[#5A5A55]">
+										Sem foto
+									</div>
+								{/if}
+
+								{#if !available}
+									<div class="absolute inset-0 bg-[#060606]/65 flex items-center justify-center">
+										<span class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#F4F3EE] border border-[#F4F3EE] px-2.5 py-1 bg-[#060606]">
+											Indisponível
+										</span>
+									</div>
+								{/if}
+
+								<div
+									class="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
+								>
+									{#if available}
+										<button
+											type="button"
+											onclick={(e) => toggleGarimpo(e, item)}
+											class="px-2.5 py-1 text-[11px] font-mono-tech border transition-colors cursor-pointer {inList
+												? 'bg-[#1E5645] text-[#F4F3EE] border-[#1E5645]'
+												: 'bg-[#060606]/90 text-[#F4F3EE] border-[#363632] hover:border-[#F4F3EE]'}"
+										>
+											{inList ? 'Na lista' : '+ Lista'}
+										</button>
+									{/if}
+								</div>
+							</div>
+						</a>
+					</article>
+				{/each}
+			</div>
+
+			<!-- 04. Onward Editorial Grid -->
+			{#if rest.length > 0}
+				<div class="pt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-12">
+					{#each rest as item, idx (item.id)}
+						{@const num = idx + 4}
+						{@const available = isProductAvailable(item)}
+						{@const inList = isInGarimpoList(item.id, listItems)}
+						<article class="group flex flex-col">
+							<a href={`/peca/${item.id}`} class="flex flex-col flex-1">
+								<div class="flex items-center justify-between gap-2 mb-1.5">
+									<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(num)}</span>
+									{#if !available}
+										<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
+											Indisponível
+										</span>
+									{/if}
+								</div>
+
+								<h3
+									class="text-base font-semibold tracking-[-0.015em] leading-[1.25] text-[#F4F3EE] group-hover:text-white transition-colors mb-1.5 line-clamp-2 min-h-[2.5em]"
+								>
+									{item.title}
+								</h3>
+
+								<p class="font-mono-tech text-xs text-[#8A8A84] mb-3.5">
+									{getDisplayCategory(item.category)}{item.size ? ` · ${item.size}` : ''} ·
+									<span class="text-[#F4F3EE] font-medium">{formatPrice(item.price)}</span>
+								</p>
+
+								<div class="relative aspect-[4/5] bg-[#0F0F0E] overflow-hidden border border-[#222220] mt-auto">
+									{#if item.image_1 && !brokenImages[item.image_1]}
+										<img
+											src={item.image_1}
+											alt={item.title}
+											loading="lazy"
+											decoding="async"
+											onerror={() => markImageBroken(item.image_1)}
+											class="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
+										/>
+										{#if item.image_2 && !brokenImages[item.image_2]}
+											<img
+												src={item.image_2}
+												alt={`${item.title} — vista alternativa`}
+												loading="lazy"
+												decoding="async"
+												onerror={() => markImageBroken(item.image_2)}
+												class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+											/>
+										{/if}
+									{:else}
+										<div class="doodle-texture absolute inset-0 opacity-[0.05]"></div>
+										<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[#5A5A55]">
+											Sem foto
+										</div>
+									{/if}
+
+									{#if !available}
+										<div class="absolute inset-0 bg-[#060606]/65 flex items-center justify-center">
+											<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#F4F3EE] border border-[#F4F3EE] px-2.5 py-1 bg-[#060606]">
+												Indisponível
+											</span>
+										</div>
+									{/if}
+
+									<div
+										class="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
+									>
+										{#if available}
+											<button
+												type="button"
+												onclick={(e) => toggleGarimpo(e, item)}
+												class="px-2.5 py-1 text-[11px] font-mono-tech border transition-colors cursor-pointer {inList
+													? 'bg-[#1E5645] text-[#F4F3EE] border-[#1E5645]'
+													: 'bg-[#060606]/90 text-[#F4F3EE] border-[#363632] hover:border-[#F4F3EE]'}"
+											>
+												{inList ? 'Na lista' : '+ Lista'}
+											</button>
+										{/if}
+									</div>
+								</div>
+							</a>
+						</article>
+					{/each}
+				</div>
+			{/if}
+		{:else}
+			<!-- Filtered Uniform Editorial Grid -->
+			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-12">
+				{#each sortedProducts as item, idx (item.id)}
+					{@const available = isProductAvailable(item)}
+					{@const inList = isInGarimpoList(item.id, listItems)}
+					<article class="group flex flex-col">
+						<a href={`/peca/${item.id}`} class="flex flex-col flex-1">
+							<div class="flex items-center justify-between gap-2 mb-1.5">
+								<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(idx + 1)}</span>
+								{#if !available}
+									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
+										Indisponível
+									</span>
+								{/if}
+							</div>
+
+							<h2
+								class="text-base font-semibold tracking-[-0.015em] leading-[1.25] text-[#F4F3EE] group-hover:text-white transition-colors mb-1.5 line-clamp-2 min-h-[2.5em]"
+							>
+								{item.title}
+							</h2>
+
+							<p class="font-mono-tech text-xs text-[#8A8A84] mb-3.5">
+								{getDisplayCategory(item.category)}{item.size ? ` · ${item.size}` : ''} ·
+								<span class="text-[#F4F3EE] font-medium">{formatPrice(item.price)}</span>
+							</p>
+
+							<div class="relative aspect-[4/5] bg-[#0F0F0E] overflow-hidden border border-[#222220] mt-auto">
+								{#if item.image_1 && !brokenImages[item.image_1]}
+									<img
+										src={item.image_1}
+										alt={item.title}
+										loading={idx < 4 ? 'eager' : 'lazy'}
+										decoding="async"
+										onerror={() => markImageBroken(item.image_1)}
+										class="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
+									/>
+									{#if item.image_2 && !brokenImages[item.image_2]}
+										<img
+											src={item.image_2}
+											alt={`${item.title} — vista alternativa`}
+											loading="lazy"
+											decoding="async"
+											onerror={() => markImageBroken(item.image_2)}
+											class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+										/>
+									{/if}
+								{:else}
+									<div class="doodle-texture absolute inset-0 opacity-[0.05]"></div>
+									<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[#5A5A55]">
+										Sem foto
+									</div>
+								{/if}
+
+								{#if !available}
+									<div class="absolute inset-0 bg-[#060606]/65 flex items-center justify-center">
+										<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#F4F3EE] border border-[#F4F3EE] px-2.5 py-1 bg-[#060606]">
+											Indisponível
+										</span>
+									</div>
+								{/if}
+
+								<div
+									class="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
+								>
+									{#if available}
+										<button
+											type="button"
+											onclick={(e) => toggleGarimpo(e, item)}
+											class="px-2.5 py-1 text-[11px] font-mono-tech border transition-colors cursor-pointer {inList
+												? 'bg-[#1E5645] text-[#F4F3EE] border-[#1E5645]'
+												: 'bg-[#060606]/90 text-[#F4F3EE] border-[#363632] hover:border-[#F4F3EE]'}"
+										>
+											{inList ? 'Na lista' : '+ Lista'}
+										</button>
+									{/if}
+								</div>
+							</div>
+						</a>
+					</article>
+				{/each}
+			</div>
+		{/if}
+	{:else}
+		<!-- ÍNDICE TÉCNICO MODE -->
+		<div class="border-t border-[#222220] overflow-x-auto">
+			<table class="w-full text-left border-collapse">
+				<thead>
+					<tr class="border-b border-[#222220] font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#5A5A55]">
+						<th class="py-3 pr-4 font-normal w-14">Nº</th>
+						<th class="py-3 pr-4 font-normal">Peça</th>
+						<th class="py-3 pr-4 font-normal hidden sm:table-cell">Categoria</th>
+						<th class="py-3 pr-4 font-normal hidden md:table-cell">Detalhes</th>
+						<th class="py-3 pr-4 font-normal text-right">Valor</th>
+						<th class="py-3 pl-4 font-normal text-right w-36">Ação</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-[#222220]">
+					{#each sortedProducts as item, idx (item.id)}
+						{@const available = isProductAvailable(item)}
+						{@const inList = isInGarimpoList(item.id, listItems)}
+						<tr
+							class="group hover:bg-[#0F0F0E] transition-colors"
+							onmousemove={(e) => handleRowMouseMove(e, item)}
+							onmouseleave={() => (hoveredProduct = null)}
+						>
+							<td class="py-3.5 pr-4 font-mono-tech text-xs text-[#5A5A55] align-middle">
+								{formatIndex(idx + 1)}
+							</td>
+							<td class="py-3.5 pr-4 align-middle">
+								<a
+									href={`/peca/${item.id}`}
+									class="text-sm font-medium text-[#F4F3EE] group-hover:underline underline-offset-4 block"
+								>
+									{item.title}
+								</a>
+								<span class="sm:hidden font-mono-tech text-[11px] text-[#8A8A84]">
+									{getDisplayCategory(item.category)}{item.size ? ` · ${item.size}` : ''}
+								</span>
+							</td>
+							<td class="py-3.5 pr-4 font-mono-tech text-xs text-[#8A8A84] hidden sm:table-cell align-middle">
+								{getDisplayCategory(item.category)}
+							</td>
+							<td class="py-3.5 pr-4 font-mono-tech text-xs text-[#8A8A84] hidden md:table-cell align-middle">
+								{[item.size ? `Tam. ${item.size}` : null, item.color || null].filter(Boolean).join(' · ') || '—'}
+							</td>
+							<td class="py-3.5 pr-4 font-mono-tech text-sm text-[#F4F3EE] text-right align-middle whitespace-nowrap">
+								{formatPrice(item.price)}
+							</td>
+							<td class="py-3.5 pl-4 text-right align-middle whitespace-nowrap">
+								<div class="inline-flex items-center gap-2">
+									{#if available}
+										<button
+											type="button"
+											onclick={(e) => toggleGarimpo(e, item)}
+											class="px-2 py-1 text-[11px] font-mono-tech border transition-colors cursor-pointer {inList
+												? 'bg-[#1E5645] text-[#F4F3EE] border-[#1E5645]'
+												: 'border-[#222220] text-[#8A8A84] hover:border-[#F4F3EE] hover:text-[#F4F3EE]'}"
+										>
+											{inList ? 'Na lista' : '+ Lista'}
+										</button>
+									{:else}
+										<span class="font-mono-tech text-[10px] uppercase text-[#E03E2D]">Esgotado</span>
+									{/if}
+									<a
+										href={`/peca/${item.id}`}
+										class="font-mono-tech text-xs text-[#F4F3EE] hover:underline underline-offset-4 px-1"
+										aria-label={`Ver ${item.title}`}
+									>
+										↗
+									</a>
+								</div>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+
+		{#if hoveredProduct && hoveredProduct.image_1}
+			<div
+				class="hidden lg:block fixed z-[60] pointer-events-none w-[220px] h-[275px] bg-[#0F0F0E] border border-[#363632] overflow-hidden"
+				style={`left: ${previewX}px; top: ${previewY}px;`}
+			>
+				<img
+					src={hoveredProduct.image_1}
+					alt={hoveredProduct.title}
+					class="w-full h-full object-cover"
+				/>
+				<div class="absolute inset-x-0 bottom-0 bg-[#060606]/90 border-t border-[#222220] px-2.5 py-1.5 flex items-center justify-between gap-2">
+					<span class="font-mono-tech text-[10px] text-[#8A8A84] truncate">
+						{getDisplayCategory(hoveredProduct.category)}
+					</span>
+					<span class="font-mono-tech text-[11px] text-[#F4F3EE] shrink-0">
+						{formatPrice(hoveredProduct.price)}
+					</span>
+				</div>
+			</div>
+		{/if}
+	{/if}
+</div>

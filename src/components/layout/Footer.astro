@@ -1,0 +1,91 @@
+---
+import { DEFAULT_WHATSAPP_NUMBER } from '../../lib/catalog';
+---
+
+<footer class="mt-24 border-t border-[#222220] bg-[#060606]">
+	<div class="relative h-7 border-b border-[#222220] overflow-hidden" aria-hidden="true">
+		<div class="doodle-texture absolute inset-0 opacity-[0.06]"></div>
+	</div>
+
+	<div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-12 sm:py-16">
+		<div class="grid grid-cols-1 md:grid-cols-12 gap-10">
+			<div class="md:col-span-5 space-y-4">
+				<a href="/" class="inline-block" aria-label="A Garagem">
+					<img
+						src="/brand/logo-agaragem.png"
+						alt="a garagem loja e bazar"
+						class="h-9 w-auto block"
+						width="160"
+						height="42"
+						loading="lazy"
+					/>
+				</a>
+				<p class="text-sm text-[#8A8A84] max-w-sm leading-relaxed">
+					Loja e bazar de peças únicas garimpadas em Manaus, Amazonas. Moda circular, curadoria
+					independente e atendimento direto.
+				</p>
+			</div>
+
+			<div class="md:col-span-3 space-y-3">
+				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
+					Índice
+				</p>
+				<ul class="space-y-2 text-sm">
+					<li>
+						<a href="/" class="text-[#F4F3EE] hover:text-[#8A8A84] transition-colors">
+							Acervo Atual
+						</a>
+					</li>
+					<li>
+						<a href="/#categorias" class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors">
+							Categorias
+						</a>
+					</li>
+					<li>
+						<a href="/sobre" class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors">
+							Sobre a Garagem
+						</a>
+					</li>
+				</ul>
+			</div>
+
+			<div class="md:col-span-4 space-y-3">
+				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
+					Atendimento
+				</p>
+				<ul class="space-y-2 text-sm">
+					<li>
+						<a
+							href={`https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="text-[#F4F3EE] hover:underline underline-offset-4 inline-flex items-center gap-1"
+						>
+							WhatsApp ↗
+						</a>
+					</li>
+					<li>
+						<a
+							href="https://www.instagram.com/agaragem_online/"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors inline-flex items-center gap-1"
+						>
+							Instagram @agaragem_online ↗
+						</a>
+					</li>
+				</ul>
+				<p class="font-mono-tech text-xs text-[#5A5A55] pt-2">
+					Manaus · Amazonas · Brasil
+				</p>
+			</div>
+		</div>
+
+		<div
+			class="mt-12 pt-6 border-t border-[#222220] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#5A5A55] font-mono-tech"
+		>
+			<span>&copy; 2026 A Garagem — Loja &amp; Bazar</span>
+			<span>Venda de garagem · Peças únicas</span>
+		</div>
+	</div>
+</footer>

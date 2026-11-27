@@ -1,0 +1,72 @@
+---
+import '../styles/global.css';
+import Header from '../components/layout/Header.astro';
+import Footer from '../components/layout/Footer.astro';
+import GarimpoDrawer from '../components/catalog/GarimpoDrawer.svelte';
+import SearchOverlay from '../components/catalog/SearchOverlay.svelte';
+import type { Product } from '../lib/catalog';
+
+interface Props {
+	title?: string;
+	description?: string;
+	ogImage?: string;
+	ogType?: 'website' | 'product';
+	ogUrl?: string;
+	hideChrome?: boolean;
+	searchProducts?: Product[];
+}
+
+const {
+	title = 'A Garagem — Loja & Bazar | Acervo em Manaus',
+	description = 'Acervo independente de peças únicas garimpadas em Manaus, AM. Curadoria A Garagem.',
+	ogImage = '/og-image.png',
+	ogType = 'website',
+	ogUrl = Astro.url.href,
+	hideChrome = false,
+	searchProducts = []
+} = Astro.props;
+
+const absoluteOgImage = ogImage.startsWith('http')
+	? ogImage
+	: new URL(ogImage, Astro.url.origin).href;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="icon" type="image/png" href="/favicon.png" />
+		<link rel="canonical" href={ogUrl} />
+
+		<meta property="og:site_name" content="A Garagem" />
+		<meta property="og:type" content={ogType} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={absoluteOgImage} />
+		<meta property="og:url" content={ogUrl} />
+
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={absoluteOgImage} />
+	</head>
+	<body class="bg-[#060606] text-[#F4F3EE] min-h-screen flex flex-col">
+		{!hideChrome && <Header currentPath={Astro.url.pathname} />}
+
+		<main class="flex-1 flex flex-col">
+			<slot />
+		</main>
+
+		{!hideChrome && <Footer />}
+
+		{!hideChrome && (
+			<>
+				<GarimpoDrawer client:load />
+				<SearchOverlay products={searchProducts} client:load />
+			</>
+		)}
+	</body>
+</html>

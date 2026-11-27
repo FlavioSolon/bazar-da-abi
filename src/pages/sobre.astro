@@ -1,0 +1,163 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DEFAULT_WHATSAPP_NUMBER } from '../lib/catalog';
+import { getPublicProducts } from '../lib/server/products';
+
+const { products } = await getPublicProducts();
+---
+
+<BaseLayout
+	title="Sobre — A Garagem | Loja & Bazar em Manaus"
+	description="Conheça a história da A Garagem em Manaus, Amazonas: venda de garagem real, moda circular e garimpos com propósito missionário."
+	searchProducts={products}
+>
+	<div class="max-w-[1440px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 w-full">
+		<div class="border-b border-[#222220] pb-6 mb-10 sm:mb-14 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+			<div>
+				<p class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#8A8A84] mb-2">
+					Manaus · Amazonas
+				</p>
+				<h1 class="text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.05] text-[#F4F3EE]">
+					A Garagem Física &amp; Online
+				</h1>
+			</div>
+			<span class="font-mono-tech text-xs text-[#5A5A55]">
+				Curadoria independente · Desde 2025
+			</span>
+		</div>
+
+		<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+			<!-- Left Column: Editorial Story -->
+			<div class="lg:col-span-6 space-y-10">
+				<div class="space-y-5 text-[15px] sm:text-base text-[#C8C7C0] leading-relaxed max-w-prose">
+					<p class="text-[#F4F3EE] text-lg sm:text-xl font-medium leading-snug tracking-[-0.015em]">
+						Garage sale é venda de garagem em português: portas abertas, peças únicas e garimpo direto,
+						sem intermediários.
+					</p>
+					<p>
+						A Garagem nasceu em Manaus como um espaço real de circulação de roupas, calçados,
+						objetos de casa e achados selecionados com cuidado. Além de incentivar a moda circular
+						e preços acessíveis, o bazar existe para gerar renda em apoio a vidas e projetos
+						missionários no Amazonas.
+					</p>
+					<p>
+						Cada item fotografado no catálogo é peça única — ou tem estoque limitadíssimo — e sai
+						diretamente do nosso acervo físico para você.
+					</p>
+				</div>
+
+				<!-- Numbered How It Works -->
+				<div class="border-t border-[#222220] pt-8 space-y-6">
+					<h2 class="font-mono-tech text-xs uppercase tracking-[0.12em] text-[#8A8A84]">
+						Como funciona o garimpo
+					</h2>
+
+					<ol class="divide-y divide-[#222220] border-y border-[#222220]">
+						<li class="py-4 grid grid-cols-12 gap-4 items-baseline">
+							<span class="col-span-2 font-mono-tech text-xs text-[#8A8A84]">01.</span>
+							<div class="col-span-10 space-y-1">
+								<p class="text-sm font-semibold text-[#F4F3EE]">Explore o acervo</p>
+								<p class="text-sm text-[#8A8A84]">
+									Navegue pela grade ou pelo índice técnico, filtre por categoria ou tamanho e
+									abra a ficha completa da peça.
+								</p>
+							</div>
+						</li>
+						<li class="py-4 grid grid-cols-12 gap-4 items-baseline">
+							<span class="col-span-2 font-mono-tech text-xs text-[#8A8A84]">02.</span>
+							<div class="col-span-10 space-y-1">
+								<p class="text-sm font-semibold text-[#F4F3EE]">Reserve pelo WhatsApp</p>
+								<p class="text-sm text-[#8A8A84]">
+									Envie uma peça diretamente ou monte uma Lista de Garimpo com várias peças em uma
+									única mensagem estruturada.
+								</p>
+							</div>
+						</li>
+						<li class="py-4 grid grid-cols-12 gap-4 items-baseline">
+							<span class="col-span-2 font-mono-tech text-xs text-[#8A8A84]">03.</span>
+							<div class="col-span-10 space-y-1">
+								<p class="text-sm font-semibold text-[#F4F3EE]">Retirada ou entrega</p>
+								<p class="text-sm text-[#8A8A84]">
+									Confirmamos a disponibilidade na hora e combinamos retirada em Manaus ou envio
+									para sua região.
+								</p>
+							</div>
+						</li>
+					</ol>
+				</div>
+
+				<!-- Direct Channels -->
+				<div class="flex flex-wrap gap-3 pt-2">
+					<a
+						href="/"
+						class="px-5 py-3 bg-[#F4F3EE] text-[#060606] text-xs font-semibold hover:bg-white transition-colors"
+					>
+						Explorar Acervo →
+					</a>
+					<a
+						href={`https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="px-5 py-3 border border-[#363632] text-[#F4F3EE] text-xs font-medium hover:border-[#F4F3EE] transition-colors"
+					>
+						Falar no WhatsApp ↗
+					</a>
+					<a
+						href="https://www.instagram.com/agaragem_online/"
+						target="_blank"
+						rel="noopener noreferrer"
+						class="px-5 py-3 border border-[#222220] text-[#8A8A84] text-xs font-medium hover:text-[#F4F3EE] hover:border-[#363632] transition-colors"
+					>
+						Instagram @agaragem_online ↗
+					</a>
+				</div>
+			</div>
+
+			<!-- Right Column: Analog Polaroid & Store Illustration -->
+			<div class="lg:col-span-6 space-y-8">
+				<figure class="border border-[#222220] bg-[#0F0F0E] p-4 sm:p-5">
+					<div class="overflow-hidden border border-[#222220] bg-[#060606]">
+						<img
+							src="/brand/garagem-polaroid.webp"
+							alt="Polaroid da loja física A Garagem sobre base de corte verde"
+							class="w-full h-auto block object-cover"
+							loading="eager"
+						/>
+					</div>
+					<figcaption class="pt-4 flex items-center justify-between font-mono-tech text-xs text-[#8A8A84]">
+						<span>Arquivo físico · A Garagem</span>
+						<span>Manaus, AM</span>
+					</figcaption>
+				</figure>
+
+				<div class="bg-[#F4F1EA] text-[#060606] p-5 sm:p-6 border border-[#222220]">
+					<div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+						<div class="sm:col-span-5 overflow-hidden border border-[#060606]/15">
+							<img
+								src="/brand/garagem-loja.webp"
+								alt="Ilustração do espaço físico da loja A Garagem"
+								class="w-full h-auto block object-cover"
+								loading="lazy"
+							/>
+						</div>
+						<div class="sm:col-span-7 space-y-3">
+							<img
+								src="/brand/logo-agaragem-dark.png"
+								alt="a garagem"
+								class="h-8 w-auto block"
+								loading="lazy"
+							/>
+							<p class="text-xs sm:text-sm text-[#2A2A27] leading-relaxed">
+								Espaço físico com araras, garimpos semanais e atendimento próximo. Acompanhe as
+								novidades e horários de abertura pelo Instagram.
+							</p>
+							<p class="font-mono-tech text-[11px] uppercase tracking-[0.08em] text-[#1E5645]">
+								@agaragem_online · Manaus / AM
+							</p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</BaseLayout>

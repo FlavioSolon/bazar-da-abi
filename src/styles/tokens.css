@@ -1,0 +1,42 @@
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/plus-jakarta-sans/800.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+
+:root {
+	/* Surfaces & Canvas */
+	--bg-canvas: #060606;
+	--bg-surface: #0F0F0E;
+	--bg-surface-hover: #171715;
+	--bg-paper: #F4F1EA;
+
+	/* Ink */
+	--ink-primary: #F4F3EE;
+	--ink-secondary: #8A8A84;
+	--ink-muted: #5A5A55;
+
+	/* Borders */
+	--border-hairline: #222220;
+	--border-strong: #363632;
+
+	/* Functional Brand Accents */
+	--accent-tag: #E03E2D;
+	--accent-mat: #1E5645;
+	--accent-bulb: #E3B341;
+
+	/* Typography */
+	--font-sans: 'Plus Jakarta Sans', 'Helvetica Neue', Arial, sans-serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+	/* Z-Index Scale */
+	--z-sticky: 30;
+	--z-header: 40;
+	--z-overlay: 70;
+	--z-drawer: 80;
+	--z-modal: 90;
+	--z-toast: 100;
+}
