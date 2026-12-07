@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FaqSection from '../components/editorial/FaqSection.astro';
-import { DEFAULT_WHATSAPP_NUMBER } from '../lib/catalog';
+import { BRAND_CHANNELS } from '../lib/catalog';
 import { getPublicProducts } from '../lib/server/products';
 import { buildSobreJsonLd, getSiteUrl } from '../lib/seo';
 
@@ -102,15 +102,39 @@ const siteUrl = getSiteUrl(Astro.site);
 						Explorar Acervo →
 					</a>
 					<a
-						href={`https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`}
+						href={BRAND_CHANNELS.whatsappSupport}
 						target="_blank"
 						rel="noopener noreferrer"
 						class="px-5 py-3 border border-[#363632] text-[#F4F3EE] text-xs font-medium hover:border-[#F4F3EE] transition-colors"
 					>
-						Falar no WhatsApp ↗
+						Atendimento WhatsApp ↗
 					</a>
 					<a
-						href="https://www.instagram.com/agaragem_online/"
+						href={BRAND_CHANNELS.whatsappGroup}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="px-5 py-3 border border-[#222220] text-[#8A8A84] text-xs font-medium hover:text-[#F4F3EE] hover:border-[#363632] transition-colors"
+					>
+						Grupo Valores Especiais ↗
+					</a>
+					<a
+						href={BRAND_CHANNELS.whatsappChannel}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="px-5 py-3 border border-[#222220] text-[#8A8A84] text-xs font-medium hover:text-[#F4F3EE] hover:border-[#363632] transition-colors"
+					>
+						Canal de Novidades WhatsApp ↗
+					</a>
+					<a
+						href={BRAND_CHANNELS.mapsLocation}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="px-5 py-3 border border-[#222220] text-[#8A8A84] text-xs font-medium hover:text-[#F4F3EE] hover:border-[#363632] transition-colors"
+					>
+						Localização no Google Maps ↗
+					</a>
+					<a
+						href={BRAND_CHANNELS.instagram}
 						target="_blank"
 						rel="noopener noreferrer"
 						class="px-5 py-3 border border-[#222220] text-[#8A8A84] text-xs font-medium hover:text-[#F4F3EE] hover:border-[#363632] transition-colors"

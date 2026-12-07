@@ -2,24 +2,41 @@
 	import { untrack } from 'svelte';
 	import type { Product } from '../../lib/catalog';
 	import {
-		CANONICAL_CATEGORIES,
 		formatPrice,
 		getDisplayCategory,
 		isProductAvailable,
 		matchesCategory
 	} from '../../lib/catalog';
+	import {
+		buildDefaultCategories,
+		DEFAULT_HOME_BANNER,
+		type CategoryItem,
+		type HomeBannerConfig
+	} from '../../lib/siteConfig';
+	import BannerEditor from './BannerEditor.svelte';
+	import CategoryManager from './CategoryManager.svelte';
 	import ProductForm from './ProductForm.svelte';
 	import ReorderGrid from './ReorderGrid.svelte';
 
 	interface Props {
 		initialAuthenticated?: boolean;
 		initialProducts?: Product[];
+		initialCategories?: CategoryItem[];
+		initialBanner?: HomeBannerConfig;
 	}
 
-	let { initialAuthenticated = false, initialProducts = [] }: Props = $props();
+	let {
+		initialAuthenticated = false,
+		initialProducts = [],
+		initialCategories = buildDefaultCategories(),
+		initialBanner = DEFAULT_HOME_BANNER
+	}: Props = $props();
 
 	let authenticated = $state(untrack(() => initialAuthenticated));
 	let products = $state<Product[]>(untrack(() => initialProducts));
+	let categories = $state<CategoryItem[]>(untrack(() => initialCategories));
+	let banner = $state<HomeBannerConfig>(untrack(() => initialBanner));
+	let activeTab = $state<'inventory' | 'categories' | 'banner'>('inventory');
 
 	// Auth Gate State
 	let passwordInput = $state('');
@@ -57,7 +74,7 @@
 
 	let filterCategories = $derived.by(() => {
 		const q = catSearch.trim().toLowerCase();
-		const list = [...CANONICAL_CATEGORIES] as string[];
+		const list = categories.map((c) => c.name);
 		for (const p of products) {
 			const clean = getDisplayCategory(p.category);
 			if (clean && !list.includes(clean)) list.push(clean);
@@ -126,6 +143,22 @@
 		}
 	}
 
+	async function fetchAdminCategories() {
+		const res = await fetch('/api/admin/categories');
+		const json = await safeJson<{ categories?: CategoryItem[] }>(res);
+		if (res.ok && json?.categories) {
+			categories = json.categories;
+		}
+	}
+
+	async function fetchAdminBanner() {
+		const res = await fetch('/api/admin/banner');
+		const json = await safeJson<{ banner?: HomeBannerConfig }>(res);
+		if (res.ok && json?.banner) {
+			banner = json.banner;
+		}
+	}
+
 	async function handleLogin(e: SubmitEvent) {
 		e.preventDefault();
 		if (loginLoading) return;
@@ -145,7 +178,7 @@
 			}
 			authenticated = true;
 			passwordInput = '';
-			await fetchAdminProducts();
+			await Promise.all([fetchAdminProducts(), fetchAdminCategories(), fetchAdminBanner()]);
 		} catch {
 			authError = 'Erro de conexão ao autenticar.';
 		} finally {
@@ -354,6 +387,7 @@
 					<button
 						type="button"
 						onclick={() => {
+							activeTab = 'inventory';
 							showForm = false;
 							isReordering = !isReordering;
 						}}
@@ -366,7 +400,10 @@
 
 					<button
 						type="button"
-						onclick={openCreateForm}
+						onclick={() => {
+							activeTab = 'inventory';
+							openCreateForm();
+						}}
 						class="px-4 py-2 bg-[#F4F3EE] text-[#060606] hover:bg-white text-xs font-semibold tracking-tight cursor-pointer"
 					>
 						+ Nova Peça
@@ -391,9 +428,74 @@
 		</header>
 
 		<div class="max-w-[1440px] mx-auto px-4 sm:px-8 pt-6">
+			<!-- Admin Section Tabs -->
+			<nav
+				aria-label="Seções do painel administrativo"
+				class="flex flex-wrap items-center gap-2 border-b border-[#242424] pb-4 mb-6"
+			>
+				<button
+					type="button"
+					onclick={() => (activeTab = 'inventory')}
+					class="px-3.5 py-2 border font-mono-tech text-xs transition-colors cursor-pointer {activeTab ===
+					'inventory'
+						? 'border-[#F4F3EE] bg-[#F4F3EE] text-[#060606] font-semibold'
+						: 'border-[#242424] bg-[#121212] text-[#8A8A84] hover:text-[#F4F3EE] hover:border-[#363632]'}"
+				>
+					01. Inventário ({products.length})
+				</button>
+				<button
+					type="button"
+					onclick={() => {
+						activeTab = 'categories';
+						showForm = false;
+						isReordering = false;
+					}}
+					class="px-3.5 py-2 border font-mono-tech text-xs transition-colors cursor-pointer {activeTab ===
+					'categories'
+						? 'border-[#F4F3EE] bg-[#F4F3EE] text-[#060606] font-semibold'
+						: 'border-[#242424] bg-[#121212] text-[#8A8A84] hover:text-[#F4F3EE] hover:border-[#363632]'}"
+				>
+					02. Categorias ({categories.length})
+				</button>
+				<button
+					type="button"
+					onclick={() => {
+						activeTab = 'banner';
+						showForm = false;
+						isReordering = false;
+					}}
+					class="px-3.5 py-2 border font-mono-tech text-xs transition-colors cursor-pointer {activeTab ===
+					'banner'
+						? 'border-[#F4F3EE] bg-[#F4F3EE] text-[#060606] font-semibold'
+						: 'border-[#242424] bg-[#121212] text-[#8A8A84] hover:text-[#F4F3EE] hover:border-[#363632]'}"
+				>
+					03. Banner Home ({banner.enabled ? 'Ativo' : 'Oculto'})
+				</button>
+			</nav>
+
+			{#if activeTab === 'categories'}
+				<CategoryManager
+					{categories}
+					{products}
+					onUpdated={async (nextCategories, refreshProducts) => {
+						categories = nextCategories;
+						if (refreshProducts) {
+							await fetchAdminProducts();
+						}
+					}}
+					onNotify={(msg, type = 'success') => showToast(msg, type)}
+				/>
+			{:else if activeTab === 'banner'}
+				<BannerEditor
+					{banner}
+					onSaved={(nextBanner) => (banner = nextBanner)}
+					onNotify={(msg, type = 'success') => showToast(msg, type)}
+				/>
+			{:else}
 			{#if showForm}
 				<ProductForm
 					{editingProduct}
+					categories={categories.map((c) => c.name)}
 					onCancel={() => {
 						showForm = false;
 						editingProduct = null;
@@ -658,6 +760,7 @@
 						{/if}
 					{/if}
 				</div>
+			{/if}
 			{/if}
 		</div>
 	</div>

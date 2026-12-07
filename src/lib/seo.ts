@@ -1,5 +1,6 @@
 import type { Product } from './catalog';
 import {
+	BRAND_CHANNELS,
 	getDisplayCategory,
 	getOriginLabel,
 	getProductImages,
@@ -29,12 +30,12 @@ export const FAQ_ITEMS: FaqItem[] = [
 	{
 		question: 'Onde fica A Garagem e como funciona a entrega ou retirada em Manaus?',
 		answer:
-			'A Garagem atua em Manaus, no Amazonas, unindo loja física de garagem e acervo online. Após confirmar a disponibilidade pelo WhatsApp, combinamos diretamente a retirada presencial em Manaus ou o envio para o seu endereço.'
+			'A Garagem atua em Manaus, no Amazonas, unindo loja física de garagem (com localização disponível no Google Maps) e acervo online. Após confirmar a disponibilidade pelo WhatsApp, combinamos diretamente a retirada presencial em Manaus ou o envio para o seu endereço.'
 	},
 	{
-		question: 'Como acompanhar novidades e feiras da A Garagem?',
+		question: 'Como acompanhar novidades e valores especiais da A Garagem?',
 		answer:
-			'O catálogo online é atualizado conforme novas peças entram no acervo físico, com ordem curatorial visível na página inicial. Você também pode acompanhar avisos de reposição, garimpos semanais e horários pelo perfil @agaragem_online no Instagram.'
+			'O catálogo online é atualizado conforme novas peças entram no acervo físico, com ordem curatorial visível na página inicial. Você também pode entrar no nosso Grupo de Valores Especiais e seguir o Canal de Novidades no WhatsApp, além de acompanhar o perfil @agaragem_online no Instagram.'
 	}
 ];
 
@@ -102,8 +103,9 @@ export function buildOrganizationNode(siteUrl: string) {
 			addressCountry: 'BR'
 		},
 		areaServed: 'Manaus, Amazonas',
+		hasMap: BRAND_CHANNELS.mapsLocation,
 		priceRange: '$',
-		sameAs: ['https://www.instagram.com/agaragem_online/']
+		sameAs: [BRAND_CHANNELS.instagram, BRAND_CHANNELS.whatsappChannel]
 	};
 }
 

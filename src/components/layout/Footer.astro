@@ -1,5 +1,5 @@
 ---
-import { DEFAULT_WHATSAPP_NUMBER } from '../../lib/catalog';
+import { BRAND_CHANNELS } from '../../lib/catalog';
 
 const currentYear = new Date().getFullYear();
 ---
@@ -53,22 +53,52 @@ const currentYear = new Date().getFullYear();
 
 			<div class="md:col-span-4 space-y-3">
 				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
-					Atendimento
+					Canais &amp; Loja
 				</p>
 				<ul class="space-y-2 text-sm">
 					<li>
 						<a
-							href={`https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`}
+							href={BRAND_CHANNELS.whatsappSupport}
 							target="_blank"
 							rel="noopener noreferrer"
 							class="text-[#F4F3EE] hover:underline underline-offset-4 inline-flex items-center gap-1"
 						>
-							WhatsApp ↗
+							Atendimento WhatsApp ↗
 						</a>
 					</li>
 					<li>
 						<a
-							href="https://www.instagram.com/agaragem_online/"
+							href={BRAND_CHANNELS.whatsappGroup}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors inline-flex items-center gap-1"
+						>
+							Grupo Valores Especiais ↗
+						</a>
+					</li>
+					<li>
+						<a
+							href={BRAND_CHANNELS.whatsappChannel}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors inline-flex items-center gap-1"
+						>
+							Canal de Novidades WhatsApp ↗
+						</a>
+					</li>
+					<li>
+						<a
+							href={BRAND_CHANNELS.mapsLocation}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors inline-flex items-center gap-1"
+						>
+							Localização no Google Maps ↗
+						</a>
+					</li>
+					<li>
+						<a
+							href={BRAND_CHANNELS.instagram}
 							target="_blank"
 							rel="noopener noreferrer"
 							class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors inline-flex items-center gap-1"

@@ -2,9 +2,13 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AdminDashboard from '../../components/admin/AdminDashboard.svelte';
 import { getAllAdminProducts } from '../../lib/server/products';
+import { getCategories, getHomeBanner } from '../../lib/server/siteConfig';
+import { buildDefaultCategories, DEFAULT_HOME_BANNER } from '../../lib/siteConfig';
 
 const isAuthenticated = Astro.locals.isAdmin;
-const { products } = isAuthenticated ? await getAllAdminProducts() : { products: [] };
+const [{ products }, categories, banner] = isAuthenticated
+	? await Promise.all([getAllAdminProducts(), getCategories(), getHomeBanner()])
+	: [{ products: [] }, buildDefaultCategories(), DEFAULT_HOME_BANNER];
 ---
 
 <BaseLayout
@@ -16,6 +20,8 @@ const { products } = isAuthenticated ? await getAllAdminProducts() : { products:
 	<AdminDashboard
 		initialAuthenticated={isAuthenticated}
 		initialProducts={products}
+		initialCategories={categories}
+		initialBanner={banner}
 		client:only="svelte"
 	/>
 </BaseLayout>

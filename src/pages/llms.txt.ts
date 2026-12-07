@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getPublicProducts } from '../lib/server/products';
+import { getCategories } from '../lib/server/siteConfig';
 import {
+	BRAND_CHANNELS,
 	DEFAULT_WHATSAPP_NUMBER,
 	getAvailableCategories,
 	getDisplayCategory,
@@ -11,8 +13,11 @@ import { getSiteUrl } from '../lib/seo';
 
 export const GET: APIRoute = async ({ site }) => {
 	const siteUrl = getSiteUrl(site);
-	const { products } = await getPublicProducts();
-	const categories = getAvailableCategories(products).filter((c) => c !== 'Todos');
+	const [{ products }, managed] = await Promise.all([getPublicProducts(), getCategories()]);
+	const categories = getAvailableCategories(
+		products,
+		managed.map((c) => c.name)
+	).filter((c) => c !== 'Todos');
 	const activeCount = products.filter((p) => isProductAvailable(p)).length;
 
 	const categoryLines = categories.map((cat) => {
@@ -30,9 +35,12 @@ export const GET: APIRoute = async ({ site }) => {
 		'## Dados da Loja',
 		`- Site oficial: ${siteUrl}/`,
 		'- Cidade / Estado: Manaus, AM — Brasil',
+		`- Localização física (Google Maps): ${BRAND_CHANNELS.mapsLocation}`,
 		`- Peças disponíveis no acervo atual: ${activeCount}`,
-		`- Atendimento e reservas (WhatsApp): https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`,
-		'- Instagram oficial: https://www.instagram.com/agaragem_online/',
+		`- Atendimento direto (WhatsApp): ${BRAND_CHANNELS.whatsappSupport} (ou https://wa.me/${DEFAULT_WHATSAPP_NUMBER})`,
+		`- Grupo Valores Especiais (WhatsApp): ${BRAND_CHANNELS.whatsappGroup}`,
+		`- Canal de Novidades (WhatsApp): ${BRAND_CHANNELS.whatsappChannel}`,
+		`- Instagram oficial: ${BRAND_CHANNELS.instagram}`,
 		'- Fluxo de compra: Seleção direta de 1 peça ou montagem da Lista de Garimpo no site e envio para o WhatsApp oficial, sem intermediários.',
 		'',
 		'## Páginas Principais',

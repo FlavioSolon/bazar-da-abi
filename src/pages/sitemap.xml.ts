@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getPublicProducts } from '../lib/server/products';
+import { getCategories } from '../lib/server/siteConfig';
 import { getAvailableCategories } from '../lib/catalog';
 import { getSiteUrl } from '../lib/seo';
 
@@ -14,10 +15,13 @@ function escapeXml(value: string): string {
 
 export const GET: APIRoute = async ({ site }) => {
 	const siteUrl = getSiteUrl(site);
-	const { products } = await getPublicProducts();
+	const [{ products }, managed] = await Promise.all([getPublicProducts(), getCategories()]);
 	const nowIso = new Date().toISOString();
 
-	const categories = getAvailableCategories(products).filter((c) => c !== 'Todos');
+	const categories = getAvailableCategories(
+		products,
+		managed.map((c) => c.name)
+	).filter((c) => c !== 'Todos');
 
 	const entries: Array<{ loc: string; lastmod: string; changefreq: string; priority: string }> = [
 		{ loc: `${siteUrl}/`, lastmod: nowIso, changefreq: 'daily', priority: '1.0' },

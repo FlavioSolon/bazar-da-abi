@@ -1,0 +1,86 @@
+---
+import { BRAND_CHANNELS } from '../../lib/catalog';
+
+const channels = [
+	{
+		index: '01.',
+		tag: 'WhatsApp Grupo',
+		title: 'Grupo Valores Especiais',
+		description: 'Peças selecionadas com valores promocionais e avisos antecipados antes de irem para a grade.',
+		cta: 'Entrar no grupo ↗',
+		href: BRAND_CHANNELS.whatsappGroup
+	},
+	{
+		index: '02.',
+		tag: 'WhatsApp Canal',
+		title: 'Canal de Novidades',
+		description: 'Receba alertas de reposição, lançamentos de acervo e datas de eventos da A Garagem.',
+		cta: 'Seguir canal ↗',
+		href: BRAND_CHANNELS.whatsappChannel
+	},
+	{
+		index: '03.',
+		tag: 'Atendimento Direto',
+		title: 'Falar com a Curadoria',
+		description: 'Consulte medidas reais, disponibilidade imediata, retirada em Manaus ou opções de envio.',
+		cta: 'Abrir WhatsApp ↗',
+		href: BRAND_CHANNELS.whatsappSupport
+	},
+	{
+		index: '04.',
+		tag: 'Loja Física',
+		title: 'Localização em Manaus',
+		description: 'Veja a localização exata da loja física no Google Maps para retiradas e visitas.',
+		cta: 'Ver no Google Maps ↗',
+		href: BRAND_CHANNELS.mapsLocation
+	}
+];
+---
+
+<section
+	id="comunidade"
+	aria-labelledby="comunidade-heading"
+	class="max-w-[1440px] mx-auto px-4 sm:px-8 pt-16 sm:pt-20 scroll-mt-16"
+>
+	<div class="border-b border-[#222220] pb-4 mb-6 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+		<div>
+			<p class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#5A5A55] mb-1">
+				Canais Oficiais · Manaus
+			</p>
+			<h2 id="comunidade-heading" class="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#F4F3EE]">
+				Comunidade, Avisos &amp; Loja Física
+			</h2>
+		</div>
+		<span class="font-mono-tech text-xs text-[#5A5A55]">
+			Acesso direto sem intermediários
+		</span>
+	</div>
+
+	<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-[#222220]">
+		{channels.map((ch) => (
+			<a
+				href={ch.href}
+				target="_blank"
+				rel="noopener noreferrer"
+				class="group border-r border-b border-[#222220] bg-[#060606] hover:bg-[#0F0F0E] p-5 sm:p-6 flex flex-col justify-between gap-6 transition-colors"
+			>
+				<div class="space-y-3">
+					<div class="flex items-center justify-between gap-2 font-mono-tech text-[11px]">
+						<span class="text-[#5A5A55]">{ch.index}</span>
+						<span class="uppercase tracking-[0.1em] text-[#8A8A84]">{ch.tag}</span>
+					</div>
+					<h3 class="text-base font-semibold tracking-[-0.01em] text-[#F4F3EE] group-hover:underline underline-offset-4">
+						{ch.title}
+					</h3>
+					<p class="text-xs sm:text-sm text-[#8A8A84] leading-relaxed">
+						{ch.description}
+					</p>
+				</div>
+
+				<span class="font-mono-tech text-xs text-[#F4F3EE] pt-2 border-t border-[#222220] inline-flex items-center justify-between">
+					<span>{ch.cta}</span>
+				</span>
+			</a>
+		))}
+	</div>
+</section>

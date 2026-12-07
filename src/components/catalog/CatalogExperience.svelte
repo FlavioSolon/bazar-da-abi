@@ -13,6 +13,8 @@
 	import { buildProductAlt } from '../../lib/seo';
 	import { addToGarimpo, garimpoItems, isInGarimpoList, removeFromGarimpo } from '../../stores/garimpo';
 	import { onMount, untrack } from 'svelte';
+	import type { HomeBannerConfig } from '../../lib/siteConfig';
+	import HomeBanner from '../editorial/HomeBanner.svelte';
 	import CategoryRail from './CategoryRail.svelte';
 	import ProductBottomSheet from './ProductBottomSheet.svelte';
 
@@ -27,11 +29,19 @@
 
 	interface Props {
 		products?: Product[];
+		managedCategories?: string[];
+		homeBanner?: HomeBannerConfig | null;
 		initialParams?: InitialParams;
 		dbError?: string | null;
 	}
 
-	let { products = [], initialParams = {}, dbError = null }: Props = $props();
+	let {
+		products = [],
+		managedCategories = [],
+		homeBanner = null,
+		initialParams = {},
+		dbError = null
+	}: Props = $props();
 
 	let activeCategory = $state(untrack(() => initialParams.categoria || 'Todos'));
 	let searchQuery = $state(untrack(() => initialParams.q || ''));
@@ -106,14 +116,39 @@
 			}
 		};
 
+		const onLogoClick = (e: MouseEvent) => {
+			if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+			const anchor = (e.target as HTMLElement | null)?.closest('a[data-home-logo]');
+			if (!anchor || window.location.pathname !== '/') return;
+			e.preventDefault();
+			if (sheetProduct) {
+				sheetProduct = null;
+				if (catalogTitleBeforeSheet) document.title = catalogTitleBeforeSheet;
+			}
+			clearAllFilters();
+			filtersOpen = false;
+			window.history.replaceState({}, '', '/');
+			window.scrollTo({ top: 0, behavior: 'smooth' });
+		};
+
+		document.addEventListener('click', onLogoClick);
 		window.addEventListener('popstate', onPopState);
 		return () => {
 			unsub();
+			document.removeEventListener('click', onLogoClick);
 			window.removeEventListener('popstate', onPopState);
 		};
 	});
 
-	let categories = $derived(getAvailableCategories(products));
+	let categories = $derived(getAvailableCategories(products, managedCategories));
+	let isCleanHome = $derived(
+		activeCategory === 'Todos' &&
+			!searchQuery.trim() &&
+			!sizeFilter &&
+			maxPrice === 0 &&
+			sortBy === 'newest'
+	);
+	let showHomeBanner = $derived(Boolean(homeBanner?.enabled && isCleanHome));
 	let visibleFilterCategories = $derived.by(() => {
 		const q = catSearch.trim().toLowerCase();
 		if (!q) return categories;
@@ -312,15 +347,25 @@
 	}
 </script>
 
+{#if showHomeBanner && homeBanner}
+	<HomeBanner banner={homeBanner} />
+{/if}
+
 <!-- Editorial Masthead Strip -->
-<section class="border-b border-[#222220]">
+<section id="acervo" class="scroll-mt-16 border-b border-[#222220]">
 	<div
 		class="max-w-[1440px] mx-auto px-4 sm:px-8 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2"
 	>
 		<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-			<h1 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-[#F4F3EE]">
-				{activeCategory === 'Todos' ? 'Acervo Atual' : activeCategory}
-			</h1>
+			{#if showHomeBanner}
+				<h2 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-[#F4F3EE]">
+					{activeCategory === 'Todos' ? 'Acervo Atual' : activeCategory}
+				</h2>
+			{:else}
+				<h1 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-[#F4F3EE]">
+					{activeCategory === 'Todos' ? 'Acervo Atual' : activeCategory}
+				</h1>
+			{/if}
 			<span class="text-xs sm:text-sm text-[#8A8A84]">
 				Peças únicas garimpadas em Manaus
 			</span>

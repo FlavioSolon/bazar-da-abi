@@ -10,12 +10,19 @@
 
 	interface Props {
 		editingProduct?: Product | null;
+		categories?: string[];
 		onCancel: () => void;
 		onSaved: (product: Product, isEdit: boolean) => void;
 		onError: (msg: string) => void;
 	}
 
-	let { editingProduct = null, onCancel, onSaved, onError }: Props = $props();
+	let {
+		editingProduct = null,
+		categories = [...CANONICAL_CATEGORIES],
+		onCancel,
+		onSaved,
+		onError
+	}: Props = $props();
 
 	let title = $state('');
 	let price = $state('');
@@ -74,7 +81,8 @@
 	});
 
 	let formCategories = $derived.by(() => {
-		const list = [...CANONICAL_CATEGORIES] as string[];
+		const base = categories.length > 0 ? categories : ([...CANONICAL_CATEGORIES] as string[]);
+		const list = [...base];
 		if (category && !list.includes(category)) {
 			list.unshift(category);
 		}

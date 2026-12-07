@@ -95,15 +95,18 @@ export function matchesCategory(productCategory: string, activeCategory: string)
 	return normalizeCategoryKey(productCategory) === normalizeCategoryKey(activeCategory);
 }
 
-export function getAvailableCategories(products: Product[]): string[] {
+export function getAvailableCategories(products: Product[], managedCategories?: readonly string[]): string[] {
+	const baseList =
+		managedCategories && managedCategories.length > 0 ? managedCategories : CANONICAL_CATEGORIES;
 	const seen = new Set<string>();
 	const result: string[] = ['Todos'];
 
-	for (const cat of CANONICAL_CATEGORIES) {
-		const key = normalizeCategoryKey(cat);
-		if (!seen.has(key)) {
+	for (const cat of baseList) {
+		const clean = getDisplayCategory(cat);
+		const key = normalizeCategoryKey(clean);
+		if (clean && !seen.has(key)) {
 			seen.add(key);
-			result.push(cat);
+			result.push(clean);
 		}
 	}
 
@@ -168,6 +171,14 @@ export function getOriginLabel(zip?: string | null): string {
 
 export const DEFAULT_WHATSAPP_NUMBER =
 	(typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_WHATSAPP_NUMBER) || '5592981496477';
+
+export const BRAND_CHANNELS = {
+	whatsappGroup: 'https://chat.whatsapp.com/GP31jGALSs31967zT0zDhN?mode=gi_t',
+	whatsappChannel: 'https://whatsapp.com/channel/0029Vb7L9po4SpkP27x5W30V',
+	whatsappSupport: 'https://wa.me/message/GOXILMMCQWXCN1',
+	mapsLocation: 'https://maps.app.goo.gl/zBCuiBER2Yt8dAJUA?g_st=ic',
+	instagram: 'https://www.instagram.com/agaragem_online/'
+} as const;
 
 export function extractWhatsAppNumber(buyLink?: string | null): string {
 	if (!buyLink) return DEFAULT_WHATSAPP_NUMBER;
