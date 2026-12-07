@@ -1,7 +1,22 @@
 import { defineMiddleware } from 'astro:middleware';
 import { ADMIN_COOKIE_NAME, verifySessionToken } from './lib/server/auth';
+import { setRuntimeEnv } from './lib/server/env';
 
 export const onRequest = defineMiddleware(async (context, next) => {
+	const runtime = (context.locals as { runtime?: { env?: Record<string, unknown> } }).runtime;
+	setRuntimeEnv(runtime?.env);
+
+	const hostname = context.url.hostname.toLowerCase();
+	if (hostname === 'www.agaragem.online') {
+		return new Response(null, {
+			status: 301,
+			headers: {
+				Location: `https://agaragem.online${context.url.pathname}${context.url.search}`,
+				'Cache-Control': 'public, max-age=3600'
+			}
+		});
+	}
+
 	const token = context.cookies.get(ADMIN_COOKIE_NAME)?.value;
 	context.locals.isAdmin = verifySessionToken(token);
 

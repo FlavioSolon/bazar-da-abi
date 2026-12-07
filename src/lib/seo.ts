@@ -9,7 +9,7 @@ import {
 	parsePrice
 } from './catalog';
 
-export const DEFAULT_SITE_URL = 'https://agaragem.netlify.app';
+export const DEFAULT_SITE_URL = 'https://agaragem.online';
 
 export interface FaqItem {
 	question: string;

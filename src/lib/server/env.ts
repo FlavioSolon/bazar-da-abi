@@ -1,4 +1,13 @@
+let runtimeEnv: Record<string, unknown> | null = null;
+
+export function setRuntimeEnv(env?: Record<string, unknown> | null): void {
+	runtimeEnv = env ?? null;
+}
+
 export function getEnv(key: string, fallback = ''): string {
+	const cfVal = runtimeEnv?.[key];
+	if (typeof cfVal === 'string' && cfVal !== '') return cfVal;
+
 	const procVal = typeof process !== 'undefined' ? process.env?.[key] : undefined;
 	if (procVal !== undefined && procVal !== '') return procVal;
 
@@ -9,10 +18,6 @@ export function getEnv(key: string, fallback = ''): string {
 		SUPABASE_ANON_KEY: import.meta.env.SUPABASE_ANON_KEY,
 		SUPABASE_SERVICE_ROLE_KEY: import.meta.env.SUPABASE_SERVICE_ROLE_KEY,
 		SUPABASE_JWT_SECRET: import.meta.env.SUPABASE_JWT_SECRET,
-		S3_ENDPOINT: import.meta.env.S3_ENDPOINT,
-		S3_REGION: import.meta.env.S3_REGION,
-		S3_ACCESS_KEY_ID: import.meta.env.S3_ACCESS_KEY_ID,
-		S3_SECRET_ACCESS_KEY: import.meta.env.S3_SECRET_ACCESS_KEY,
 		ADMIN_PASSWORD_HASH: import.meta.env.ADMIN_PASSWORD_HASH,
 		ADMIN_SESSION_SECRET: import.meta.env.ADMIN_SESSION_SECRET,
 		PUBLIC_WHATSAPP_NUMBER: import.meta.env.PUBLIC_WHATSAPP_NUMBER

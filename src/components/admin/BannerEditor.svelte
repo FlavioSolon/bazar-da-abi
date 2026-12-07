@@ -109,6 +109,83 @@
 		secondaryCtaHref = href;
 	}
 
+	async function optimizeBannerImage(file: File): Promise<File> {
+		if (file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name)) {
+			return file;
+		}
+		try {
+			const maxW = 1600;
+			const maxH = 1600;
+			let sourceWidth = 0;
+			let sourceHeight = 0;
+			let drawSource: CanvasImageSource;
+			let cleanup: (() => void) | null = null;
+
+			if (typeof createImageBitmap === 'function') {
+				let bitmap: ImageBitmap;
+				try {
+					bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+				} catch {
+					bitmap = await createImageBitmap(file);
+				}
+				sourceWidth = bitmap.width;
+				sourceHeight = bitmap.height;
+				drawSource = bitmap;
+				cleanup = () => bitmap.close();
+			} else {
+				const objUrl = URL.createObjectURL(file);
+				const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+					const el = new Image();
+					el.onload = () => resolve(el);
+					el.onerror = reject;
+					el.src = objUrl;
+				});
+				sourceWidth = img.naturalWidth;
+				sourceHeight = img.naturalHeight;
+				drawSource = img;
+				cleanup = () => URL.revokeObjectURL(objUrl);
+			}
+
+			const scale = Math.min(1, maxW / sourceWidth, maxH / sourceHeight);
+			const targetW = Math.max(1, Math.round(sourceWidth * scale));
+			const targetH = Math.max(1, Math.round(sourceHeight * scale));
+
+			const canvas = document.createElement('canvas');
+			canvas.width = targetW;
+			canvas.height = targetH;
+			const ctx = canvas.getContext('2d');
+			if (!ctx) {
+				cleanup?.();
+				return file;
+			}
+			ctx.drawImage(drawSource, 0, 0, targetW, targetH);
+			cleanup?.();
+
+			const encode = (mime: string, quality: number) =>
+				new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, quality));
+
+			let blob = await encode('image/webp', 0.84);
+			let outExt = 'webp';
+			let outMime = 'image/webp';
+			if (!blob || blob.size === 0 || blob.type !== 'image/webp') {
+				blob = await encode('image/jpeg', 0.85);
+				outExt = 'jpg';
+				outMime = 'image/jpeg';
+			}
+
+			canvas.width = 0;
+			canvas.height = 0;
+
+			if (!blob || blob.size === 0) return file;
+			if (blob.size >= file.size && scale === 1) return file;
+
+			const baseName = file.name.replace(/\.[^.]+$/, '') || 'banner';
+			return new File([blob], `${baseName}.${outExt}`, { type: outMime });
+		} catch {
+			return file;
+		}
+	}
+
 	async function safeJson<T>(res: Response): Promise<T | null> {
 		const raw = await res.text();
 		if (!raw) return null;
@@ -136,9 +213,11 @@
 			fd.set('accentTone', accentTone);
 			if (removeSecondaryImage) fd.set('removeSecondaryImage', 'true');
 			if (useDefaultMedia) fd.set('useDefaultMedia', 'true');
-			if (mediaFile) fd.set('mediaFile', mediaFile);
-			if (posterFile) fd.set('posterFile', posterFile);
-			if (secondaryImageFile) fd.set('secondaryImageFile', secondaryImageFile);
+			if (mediaFile) fd.set('mediaFile', await optimizeBannerImage(mediaFile));
+			if (posterFile) fd.set('posterFile', await optimizeBannerImage(posterFile));
+			if (secondaryImageFile) {
+				fd.set('secondaryImageFile', await optimizeBannerImage(secondaryImageFile));
+			}
 
 			const res = await fetch('/api/admin/banner', {
 				method: 'POST',

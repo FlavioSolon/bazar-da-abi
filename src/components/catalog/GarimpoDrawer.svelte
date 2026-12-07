@@ -22,7 +22,7 @@
 	let items = $state<readonly GarimpoItem[]>([]);
 	let count = $state(0);
 	let total = $state(0);
-	let origin = $state('https://agaragem.netlify.app');
+	let origin = $state('https://agaragem.online');
 	let hasScrollLock = false;
 
 	function syncScrollLock(isOpen: boolean) {

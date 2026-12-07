@@ -385,7 +385,7 @@
 		product && typeof window !== 'undefined'
 			? `${window.location.origin}/peca/${product.id}`
 			: product
-				? `https://agaragem.netlify.app/peca/${product.id}`
+				? `https://agaragem.online/peca/${product.id}`
 				: ''
 	);
 	let whatsappUrl = $derived(
