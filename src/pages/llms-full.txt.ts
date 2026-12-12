@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getPublicProducts } from '../lib/server/products';
 import {
+	BRAND_CHANNELS,
 	DEFAULT_WHATSAPP_NUMBER,
 	formatPrice,
 	getDisplayCategory,
@@ -42,8 +43,12 @@ export const GET: APIRoute = async ({ site }) => {
 		'# A Garagem — Inventário Completo & Contexto (Manaus, AM)',
 		'',
 		`Atualizado em: ${new Date().toISOString()}`,
-		`Canal de reserva direta: https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`,
-		`Instagram: https://www.instagram.com/agaragem_online/`,
+		`Site oficial: ${siteUrl}/`,
+		`Atendimento direto (WhatsApp): ${BRAND_CHANNELS.whatsappSupport} (ou https://wa.me/${DEFAULT_WHATSAPP_NUMBER})`,
+		`Grupo Valores Especiais (WhatsApp): ${BRAND_CHANNELS.whatsappGroup}`,
+		`Canal de Novidades (WhatsApp): ${BRAND_CHANNELS.whatsappChannel}`,
+		`Localização física (Google Maps): ${BRAND_CHANNELS.mapsLocation}`,
+		`Instagram: ${BRAND_CHANNELS.instagram}`,
 		'',
 		`## Peças no Acervo (${products.length})`,
 		'',

@@ -6,10 +6,13 @@
 		background-color: var(--bg-canvas);
 		color: var(--ink-primary);
 		font-family: var(--font-sans);
-		color-scheme: dark;
-		scroll-behavior: smooth;
+		color-scheme: light;
 		-webkit-tap-highlight-color: transparent;
 		-webkit-text-size-adjust: 100%;
+	}
+
+	:root[data-theme="dark"] {
+		color-scheme: dark;
 	}
 
 	body {
@@ -20,7 +23,7 @@
 		-moz-osx-font-smoothing: grayscale;
 		min-height: 100vh;
 		min-height: 100dvh;
-		overflow-x: hidden;
+		overflow-x: clip;
 		-webkit-tap-highlight-color: transparent;
 	}
 
@@ -73,10 +76,35 @@
 	padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
 }
 
+.logo-for-light {
+	display: block;
+}
+
+.logo-for-dark {
+	display: none;
+}
+
+:root[data-theme="dark"] .logo-for-light {
+	display: none;
+}
+
+:root[data-theme="dark"] .logo-for-dark {
+	display: block;
+}
+
 .doodle-texture {
 	background-image: url('/brand/doodle-pattern.svg');
 	background-repeat: repeat;
 	background-size: 260px 260px;
+}
+
+:root:not([data-theme="dark"]) .doodle-texture {
+	filter: invert(1);
+}
+
+.catalog-card {
+	content-visibility: auto;
+	contain-intrinsic-size: 360px 480px;
 }
 
 .faq-item summary::-webkit-details-marker {
@@ -84,10 +112,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	html {
-		scroll-behavior: auto;
-	}
-
 	*,
 	*::before,
 	*::after {

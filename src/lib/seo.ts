@@ -35,7 +35,7 @@ export const FAQ_ITEMS: FaqItem[] = [
 	{
 		question: 'Como acompanhar novidades e valores especiais da A Garagem?',
 		answer:
-			'O catálogo online é atualizado conforme novas peças entram no acervo físico, com ordem curatorial visível na página inicial. Você também pode entrar no nosso Grupo de Valores Especiais e seguir o Canal de Novidades no WhatsApp, além de acompanhar o perfil @agaragem_online no Instagram.'
+			'O catálogo online é atualizado conforme novas peças entram no acervo físico, com ordem curatorial visível na página inicial. Você pode escolher entre o Grupo de Valores Especiais (com interação no WhatsApp) ou o Canal de Novidades no WhatsApp (para quem prefere receber apenas os avisos diretos), além do Instagram @agaragem_online.'
 	}
 ];
 
@@ -105,7 +105,15 @@ export function buildOrganizationNode(siteUrl: string) {
 		areaServed: 'Manaus, Amazonas',
 		hasMap: BRAND_CHANNELS.mapsLocation,
 		priceRange: '$',
-		sameAs: [BRAND_CHANNELS.instagram, BRAND_CHANNELS.whatsappChannel]
+		knowsAbout: ['Moda circular', 'Bazar em Manaus', 'Peças únicas', 'Brechó curado', 'Roupas e calçados'],
+		contactPoint: {
+			'@type': 'ContactPoint',
+			contactType: 'customer service',
+			availableLanguage: 'Portuguese',
+			areaServed: 'BR',
+			url: BRAND_CHANNELS.whatsappSupport
+		},
+		sameAs: [BRAND_CHANNELS.instagram, BRAND_CHANNELS.whatsappChannel, BRAND_CHANNELS.whatsappGroup]
 	};
 }
 
@@ -213,6 +221,17 @@ export function buildProductJsonLd(siteUrl: string, product: Product, productUrl
 						? 'https://schema.org/InStock'
 						: 'https://schema.org/OutOfStock',
 					itemCondition: inferItemConditionSchema(product),
+					areaServed: {
+						'@type': 'City',
+						name: 'Manaus'
+					},
+					hasMerchantReturnPolicy: {
+						'@type': 'MerchantReturnPolicy',
+						applicableCountry: 'BR',
+						returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+						merchantReturnDays: 7,
+						returnMethod: 'https://schema.org/ReturnInStore'
+					},
 					seller: { '@id': `${siteUrl}/#organization` }
 				}
 			},

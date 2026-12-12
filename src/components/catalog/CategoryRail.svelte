@@ -195,12 +195,12 @@
 	});
 </script>
 
-<div class="relative flex-1 min-w-0 border-b lg:border-b-0 border-[#222220] flex items-center">
+<div class="relative flex-1 min-w-0 border-b lg:border-b-0 border-[var(--border-hairline)] flex items-center">
 	<!-- Left Fade -->
 	{#if canScrollLeft}
 		<div
 			class="pointer-events-none absolute left-0 lg:left-8 top-0 bottom-0 w-10 z-10"
-			style="background: linear-gradient(90deg, #060606 15%, rgba(6, 6, 6, 0) 100%);"
+			style="background: linear-gradient(90deg, var(--bg-canvas) 15%, transparent 100%);"
 			aria-hidden="true"
 		></div>
 	{/if}
@@ -211,7 +211,7 @@
 			type="button"
 			onclick={() => scrollByStep(-1)}
 			aria-label="Rolar categorias para a esquerda"
-			class="hidden lg:flex items-center justify-center w-8 h-9 shrink-0 bg-[#060606] border border-[#222220] hover:border-[#F4F3EE] text-[#8A8A84] hover:text-[#F4F3EE] transition-colors z-20 cursor-pointer mr-1"
+			class="hidden lg:flex items-center justify-center w-8 h-9 shrink-0 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors z-20 cursor-pointer mr-1"
 		>
 			<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25">
 				<path d="M10 3.5L5.5 8L10 12.5" stroke-linecap="square" />
@@ -240,8 +240,8 @@
 				onclick={() => handleSelect(cat)}
 				class="shrink-0 text-xs sm:text-[13px] whitespace-nowrap pb-1 border-b transition-colors cursor-pointer {activeCategory ===
 				cat
-					? 'text-[#F4F3EE] font-semibold border-[#F4F3EE]'
-					: 'text-[#8A8A84] hover:text-[#F4F3EE] border-transparent'}"
+					? 'text-[var(--ink-primary)] font-semibold border-[var(--ink-primary)]'
+					: 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border-transparent'}"
 			>
 				{cat}
 			</button>
@@ -252,7 +252,7 @@
 	{#if canScrollRight}
 		<div
 			class="pointer-events-none absolute right-0 lg:right-8 top-0 bottom-0 w-10 z-10"
-			style="background: linear-gradient(270deg, #060606 15%, rgba(6, 6, 6, 0) 100%);"
+			style="background: linear-gradient(270deg, var(--bg-canvas) 15%, transparent 100%);"
 			aria-hidden="true"
 		></div>
 	{/if}
@@ -263,7 +263,7 @@
 			type="button"
 			onclick={() => scrollByStep(1)}
 			aria-label="Rolar categorias para a direita"
-			class="hidden lg:flex items-center justify-center w-8 h-9 shrink-0 bg-[#060606] border border-[#222220] hover:border-[#F4F3EE] text-[#8A8A84] hover:text-[#F4F3EE] transition-colors z-20 cursor-pointer ml-1"
+			class="hidden lg:flex items-center justify-center w-8 h-9 shrink-0 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors z-20 cursor-pointer ml-1"
 		>
 			<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25">
 				<path d="M6 3.5L10.5 8L6 12.5" stroke-linecap="square" />

@@ -8,20 +8,35 @@
 @import "@fontsource/jetbrains-mono/600.css";
 
 :root {
-	/* Surfaces & Canvas */
-	--bg-canvas: #060606;
-	--bg-surface: #0F0F0E;
-	--bg-surface-hover: #171715;
-	--bg-paper: #F4F1EA;
+	/* Light Editorial Theme (Default) */
+	--bg-canvas: #FAF9F6;
+	--bg-canvas-alpha: rgba(250, 249, 246, 0.96);
+	--bg-surface: #F2F1EC;
+	--bg-surface-hover: #EAE8E1;
+	--bg-sheet: #FFFFFF;
+	--bg-paper: #121210;
 
 	/* Ink */
-	--ink-primary: #F4F3EE;
-	--ink-secondary: #8A8A84;
-	--ink-muted: #5A5A55;
+	--ink-primary: #0A0A09;
+	--ink-body: #2E2E2B;
+	--ink-secondary: #5C5C57;
+	--ink-muted: #787872;
 
 	/* Borders */
-	--border-hairline: #222220;
-	--border-strong: #363632;
+	--border-hairline: #E0DFD8;
+	--border-strong: #B8B7AF;
+
+	/* Interactive Primitives */
+	--btn-primary-bg: #0A0A09;
+	--btn-primary-text: #FAF9F6;
+	--btn-primary-hover: #222220;
+	--backdrop-bg: #0A0A09;
+	--badge-overlay-bg: rgba(250, 249, 246, 0.92);
+
+	/* Campaign Atmospheric Glows */
+	--glow-burgundy: rgba(128, 28, 44, 0.08);
+	--glow-olive: rgba(30, 86, 69, 0.08);
+	--glow-obsidian: rgba(10, 10, 9, 0.04);
 
 	/* Functional Brand Accents */
 	--accent-tag: #E03E2D;
@@ -39,4 +54,36 @@
 	--z-drawer: 80;
 	--z-modal: 90;
 	--z-toast: 100;
+}
+
+:root[data-theme="dark"] {
+	/* Dark Editorial Theme */
+	--bg-canvas: #060606;
+	--bg-canvas-alpha: rgba(6, 6, 6, 0.95);
+	--bg-surface: #0F0F0E;
+	--bg-surface-hover: #171715;
+	--bg-sheet: #0A0A0A;
+	--bg-paper: #F4F1EA;
+
+	/* Ink */
+	--ink-primary: #F4F3EE;
+	--ink-body: #C8C7C0;
+	--ink-secondary: #8A8A84;
+	--ink-muted: #5A5A55;
+
+	/* Borders */
+	--border-hairline: #222220;
+	--border-strong: #363632;
+
+	/* Interactive Primitives */
+	--btn-primary-bg: #F4F3EE;
+	--btn-primary-text: #060606;
+	--btn-primary-hover: #FFFFFF;
+	--backdrop-bg: #060606;
+	--badge-overlay-bg: rgba(6, 6, 6, 0.90);
+
+	/* Campaign Atmospheric Glows */
+	--glow-burgundy: rgba(110, 24, 38, 0.28);
+	--glow-olive: rgba(38, 68, 46, 0.28);
+	--glow-obsidian: rgba(244, 243, 238, 0.06);
 }

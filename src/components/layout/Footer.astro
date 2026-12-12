@@ -4,8 +4,8 @@ import { BRAND_CHANNELS } from '../../lib/catalog';
 const currentYear = new Date().getFullYear();
 ---
 
-<footer class="mt-20 sm:mt-24 border-t border-[#222220] bg-[#060606]">
-	<div class="relative h-7 border-b border-[#222220] overflow-hidden" aria-hidden="true">
+<footer class="mt-20 sm:mt-24 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+	<div class="relative h-7 border-b border-[var(--border-hairline)] overflow-hidden" aria-hidden="true">
 		<div class="doodle-texture absolute inset-0 opacity-[0.06]"></div>
 	</div>
 
@@ -14,37 +14,45 @@ const currentYear = new Date().getFullYear();
 			<div class="md:col-span-5 space-y-4">
 				<a href="/" class="inline-block" aria-label="A Garagem">
 					<img
+						src="/brand/logo-agaragem-dark.png"
+						alt="a garagem loja e bazar"
+						class="logo-for-light h-9 w-auto"
+						width="160"
+						height="42"
+						loading="lazy"
+					/>
+					<img
 						src="/brand/logo-agaragem.png"
 						alt="a garagem loja e bazar"
-						class="h-9 w-auto block"
+						class="logo-for-dark h-9 w-auto"
 						width="160"
 						height="42"
 						loading="lazy"
 					/>
 				</a>
-				<p class="text-sm text-[#8A8A84] max-w-sm leading-relaxed">
+				<p class="text-sm text-[var(--ink-secondary)] max-w-sm leading-relaxed">
 					Loja e bazar de peças únicas garimpadas em Manaus, Amazonas. Moda circular, curadoria
 					independente e atendimento direto.
 				</p>
 			</div>
 
 			<div class="md:col-span-3 space-y-3">
-				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
+				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
 					Índice
 				</p>
 				<ul class="space-y-2 text-sm">
 					<li>
-						<a href="/" class="text-[#F4F3EE] hover:text-[#8A8A84] transition-colors">
+						<a href="/" class="text-[var(--ink-primary)] hover:text-[var(--ink-secondary)] transition-colors">
 							Acervo Atual
 						</a>
 					</li>
 					<li>
-						<a href="/#categorias" class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors">
+						<a href="/#categorias" class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors">
 							Categorias
 						</a>
 					</li>
 					<li>
-						<a href="/sobre" class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors">
+						<a href="/sobre" class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors">
 							Sobre a Garagem
 						</a>
 					</li>
@@ -52,7 +60,7 @@ const currentYear = new Date().getFullYear();
 			</div>
 
 			<div class="md:col-span-4 space-y-3">
-				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
+				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
 					Canais &amp; Loja
 				</p>
 				<ul class="space-y-2 text-sm">
@@ -61,7 +69,7 @@ const currentYear = new Date().getFullYear();
 							href={BRAND_CHANNELS.whatsappSupport}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="text-[#F4F3EE] hover:underline underline-offset-4 inline-flex items-center gap-1"
+							class="text-[var(--ink-primary)] hover:underline underline-offset-4 inline-flex items-center gap-1"
 						>
 							Atendimento WhatsApp ↗
 						</a>
@@ -71,7 +79,7 @@ const currentYear = new Date().getFullYear();
 							href={BRAND_CHANNELS.whatsappGroup}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors inline-flex items-center gap-1"
+							class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors inline-flex items-center gap-1"
 						>
 							Grupo Valores Especiais ↗
 						</a>
@@ -81,7 +89,7 @@ const currentYear = new Date().getFullYear();
 							href={BRAND_CHANNELS.whatsappChannel}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors inline-flex items-center gap-1"
+							class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors inline-flex items-center gap-1"
 						>
 							Canal de Novidades WhatsApp ↗
 						</a>
@@ -91,7 +99,7 @@ const currentYear = new Date().getFullYear();
 							href={BRAND_CHANNELS.mapsLocation}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors inline-flex items-center gap-1"
+							class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors inline-flex items-center gap-1"
 						>
 							Localização no Google Maps ↗
 						</a>
@@ -101,49 +109,49 @@ const currentYear = new Date().getFullYear();
 							href={BRAND_CHANNELS.instagram}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="text-[#8A8A84] hover:text-[#F4F3EE] transition-colors inline-flex items-center gap-1"
+							class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors inline-flex items-center gap-1"
 						>
 							Instagram @agaragem_online ↗
 						</a>
 					</li>
 				</ul>
-				<p class="font-mono-tech text-xs text-[#5A5A55] pt-2">
+				<p class="font-mono-tech text-xs text-[var(--ink-muted)] pt-2">
 					Manaus · Amazonas · Brasil
 				</p>
 			</div>
 		</div>
 
 		<div
-			class="mt-12 pt-6 border-t border-[#222220] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-[#8A8A84] font-mono-tech"
+			class="mt-12 pt-6 border-t border-[var(--border-hairline)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-[var(--ink-secondary)] font-mono-tech"
 		>
 			<span>&copy; {currentYear} A Garagem — Manaus, AM</span>
 
-			<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[#8A8A84]">
+			<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[var(--ink-secondary)]">
 				<span>Desenvolvido com amor</span>
-				<span class="text-[#5A5A55]" aria-hidden="true">·</span>
+				<span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
 				<a
 					href="https://flaviosolon.com"
 					target="_blank"
 					rel="noopener noreferrer"
-					class="hover:text-[#F4F3EE] transition-colors"
+					class="hover:text-[var(--ink-primary)] transition-colors"
 				>
 					flaviosolon.com ↗
 				</a>
-				<span class="text-[#5A5A55]" aria-hidden="true">·</span>
+				<span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
 				<a
 					href="https://github.com/flaviosolon"
 					target="_blank"
 					rel="noopener noreferrer"
-					class="hover:text-[#F4F3EE] transition-colors"
+					class="hover:text-[var(--ink-primary)] transition-colors"
 				>
 					GitHub ↗
 				</a>
-				<span class="text-[#5A5A55]" aria-hidden="true">·</span>
+				<span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
 				<a
 					href="https://instagram.com/flaviosolon_"
 					target="_blank"
 					rel="noopener noreferrer"
-					class="hover:text-[#F4F3EE] transition-colors"
+					class="hover:text-[var(--ink-primary)] transition-colors"
 				>
 					Instagram ↗
 				</a>

@@ -6,7 +6,7 @@ const channels = [
 		index: '01.',
 		tag: 'WhatsApp Grupo',
 		title: 'Grupo Valores Especiais',
-		description: 'Peças selecionadas com valores promocionais e avisos antecipados antes de irem para a grade.',
+		description: 'Para quem gosta de participar do grupo: garimpos com valores promocionais e avisos antecipados antes de irem para a grade.',
 		cta: 'Entrar no grupo ↗',
 		href: BRAND_CHANNELS.whatsappGroup
 	},
@@ -14,7 +14,7 @@ const channels = [
 		index: '02.',
 		tag: 'WhatsApp Canal',
 		title: 'Canal de Novidades',
-		description: 'Receba alertas de reposição, lançamentos de acervo e datas de eventos da A Garagem.',
+		description: 'Prefere receber só os avisos sem conversar em grupo? Siga o canal oficial para alertas diretos de reposição e drops.',
 		cta: 'Seguir canal ↗',
 		href: BRAND_CHANNELS.whatsappChannel
 	},
@@ -42,42 +42,42 @@ const channels = [
 	aria-labelledby="comunidade-heading"
 	class="max-w-[1440px] mx-auto px-4 sm:px-8 pt-16 sm:pt-20 scroll-mt-16"
 >
-	<div class="border-b border-[#222220] pb-4 mb-6 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+	<div class="border-b border-[var(--border-hairline)] pb-4 mb-6 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
 		<div>
-			<p class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#5A5A55] mb-1">
+			<p class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)] mb-1">
 				Canais Oficiais · Manaus
 			</p>
-			<h2 id="comunidade-heading" class="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[#F4F3EE]">
+			<h2 id="comunidade-heading" class="text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
 				Comunidade, Avisos &amp; Loja Física
 			</h2>
 		</div>
-		<span class="font-mono-tech text-xs text-[#5A5A55]">
-			Acesso direto sem intermediários
+		<span class="font-mono-tech text-xs text-[var(--ink-muted)]">
+			Escolha entre Grupo ou Canal · Acesso direto
 		</span>
 	</div>
 
-	<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-[#222220]">
+	<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-[var(--border-hairline)]">
 		{channels.map((ch) => (
 			<a
 				href={ch.href}
 				target="_blank"
 				rel="noopener noreferrer"
-				class="group border-r border-b border-[#222220] bg-[#060606] hover:bg-[#0F0F0E] p-5 sm:p-6 flex flex-col justify-between gap-6 transition-colors"
+				class="group border-r border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between gap-6 transition-colors"
 			>
 				<div class="space-y-3">
 					<div class="flex items-center justify-between gap-2 font-mono-tech text-[11px]">
-						<span class="text-[#5A5A55]">{ch.index}</span>
-						<span class="uppercase tracking-[0.1em] text-[#8A8A84]">{ch.tag}</span>
+						<span class="text-[var(--ink-muted)]">{ch.index}</span>
+						<span class="uppercase tracking-[0.1em] text-[var(--ink-secondary)]">{ch.tag}</span>
 					</div>
-					<h3 class="text-base font-semibold tracking-[-0.01em] text-[#F4F3EE] group-hover:underline underline-offset-4">
+					<h3 class="text-base font-semibold tracking-[-0.01em] text-[var(--ink-primary)] group-hover:underline underline-offset-4">
 						{ch.title}
 					</h3>
-					<p class="text-xs sm:text-sm text-[#8A8A84] leading-relaxed">
+					<p class="text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed">
 						{ch.description}
 					</p>
 				</div>
 
-				<span class="font-mono-tech text-xs text-[#F4F3EE] pt-2 border-t border-[#222220] inline-flex items-center justify-between">
+				<span class="font-mono-tech text-xs text-[var(--ink-primary)] pt-2 border-t border-[var(--border-hairline)] inline-flex items-center justify-between">
 					<span>{ch.cta}</span>
 				</span>
 			</a>

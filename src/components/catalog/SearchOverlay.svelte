@@ -95,7 +95,7 @@
 
 {#if open}
 	<div
-		class="fixed inset-0 z-[90] bg-[#060606]/85 backdrop-blur-xs flex items-start justify-center pt-16 sm:pt-24 px-4"
+		class="fixed inset-0 z-[90] bg-black/75 lg:backdrop-blur-xs flex items-start justify-center pt-16 sm:pt-24 px-4"
 		role="dialog"
 		aria-modal="true"
 		aria-label="Buscar no acervo"
@@ -109,37 +109,37 @@
 		></button>
 
 		<div
-			class="relative z-10 w-full max-w-2xl bg-[#0F0F0E] border border-[#363632] flex flex-col max-h-[75vh] max-h-[75dvh]"
+			class="relative z-10 w-full max-w-2xl bg-[var(--bg-sheet)] border border-[var(--border-strong)] flex flex-col max-h-[75vh] max-h-[75dvh]"
 		>
-			<div class="flex items-center border-b border-[#222220] px-4">
-				<span class="font-mono-tech text-xs text-[#5A5A55] mr-3 select-none">/</span>
+			<div class="flex items-center border-b border-[var(--border-hairline)] px-4">
+				<span class="font-mono-tech text-xs text-[var(--ink-muted)] mr-3 select-none">/</span>
 				<input
 					bind:this={inputEl}
 					bind:value={query}
 					type="text"
 					placeholder="Buscar peça, categoria, cor ou tamanho..."
-					class="w-full py-4 bg-transparent text-[#F4F3EE] placeholder-[#5A5A55] text-sm sm:text-base focus:outline-none"
+					class="w-full py-4 bg-transparent text-[var(--ink-primary)] placeholder-[var(--ink-muted)] text-sm sm:text-base focus:outline-none"
 				/>
 				<button
 					type="button"
 					onclick={closeSearch}
-					class="font-mono-tech text-[11px] uppercase tracking-wider text-[#8A8A84] hover:text-[#F4F3EE] border border-[#222220] px-2 py-1 ml-2 shrink-0 cursor-pointer"
+					class="font-mono-tech text-[11px] uppercase tracking-wider text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-[var(--border-hairline)] px-2 py-1 ml-2 shrink-0 cursor-pointer"
 				>
 					ESC
 				</button>
 			</div>
 
-			<div class="overflow-y-auto overscroll-contain ios-scroll divide-y divide-[#222220]">
+			<div class="overflow-y-auto overscroll-contain ios-scroll divide-y divide-[var(--border-hairline)]">
 				{#if results.length === 0}
 					<div class="py-12 px-6 text-center">
-						<p class="text-sm text-[#8A8A84]">Nenhuma peça encontrada para "{query}".</p>
+						<p class="text-sm text-[var(--ink-secondary)]">Nenhuma peça encontrada para "{query}".</p>
 					</div>
 				{:else}
-					<div class="px-4 py-2 bg-[#060606] border-b border-[#222220] flex justify-between">
-						<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#5A5A55]">
+					<div class="px-4 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex justify-between">
+						<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
 							{query.trim() ? 'Resultados' : 'Destaques do acervo'}
 						</span>
-						<span class="font-mono-tech text-[10px] text-[#5A5A55]">
+						<span class="font-mono-tech text-[10px] text-[var(--ink-muted)]">
 							{results.length} {results.length === 1 ? 'peça' : 'peças'}
 						</span>
 					</div>
@@ -150,23 +150,19 @@
 							onclick={closeSearch}
 							onmouseenter={() => (activeIndex = i)}
 							class="flex items-center gap-4 px-4 py-3 transition-colors {i === activeIndex
-								? 'bg-[#171715]'
-								: 'hover:bg-[#171715]'}"
+								? 'bg-[var(--bg-surface-hover)]'
+								: 'hover:bg-[var(--bg-surface-hover)]'}"
 						>
-							<span class="font-mono-tech text-xs text-[#5A5A55] w-7 shrink-0">
-								{formatIndex(i + 1)}
-							</span>
-
 							{#if item.image_1}
 								<img
 									src={item.image_1}
 									alt={item.title}
-									class="w-11 h-14 object-cover bg-[#060606] shrink-0"
+									class="w-11 h-14 object-cover bg-[var(--bg-surface)] border border-[var(--border-hairline)] shrink-0"
 									loading="lazy"
 								/>
 							{:else}
 								<div
-									class="w-11 h-14 bg-[#060606] border border-[#222220] shrink-0 flex items-center justify-center font-mono-tech text-[9px] text-[#5A5A55]"
+									class="w-11 h-14 bg-[var(--bg-surface)] border border-[var(--border-hairline)] shrink-0 flex items-center justify-center font-mono-tech text-[9px] text-[var(--ink-muted)]"
 								>
 									S/F
 								</div>
@@ -174,7 +170,7 @@
 
 							<div class="flex-1 min-w-0">
 								<div class="flex items-center gap-2">
-									<p class="text-sm font-medium text-[#F4F3EE] truncate">{item.title}</p>
+									<p class="text-sm font-medium text-[var(--ink-primary)] truncate">{item.title}</p>
 									{#if !isProductAvailable(item)}
 										<span
 											class="font-mono-tech text-[9px] uppercase tracking-wider px-1.5 py-0.5 bg-[#E03E2D]/15 text-[#E03E2D] border border-[#E03E2D]/40 shrink-0"
@@ -183,12 +179,12 @@
 										</span>
 									{/if}
 								</div>
-								<p class="font-mono-tech text-[11px] text-[#8A8A84] truncate mt-0.5">
+								<p class="font-mono-tech text-[11px] text-[var(--ink-secondary)] truncate mt-0.5">
 									{getDisplayCategory(item.category)}{item.size ? ` · Tam. ${item.size}` : ''}
 								</p>
 							</div>
 
-							<span class="font-mono-tech text-sm text-[#F4F3EE] shrink-0">
+							<span class="font-mono-tech text-sm text-[var(--ink-primary)] shrink-0">
 								{formatPrice(item.price)}
 							</span>
 						</a>

@@ -16,13 +16,20 @@
 
 	let glowStyle = $derived.by(() => {
 		if (banner.accentTone === 'burgundy') {
-			return 'radial-gradient(ellipse 68% 58% at 72% 28%, rgba(110, 24, 38, 0.30) 0%, rgba(110, 24, 38, 0.08) 45%, rgba(6, 6, 6, 0) 75%)';
+			return 'radial-gradient(ellipse 68% 58% at 72% 28%, var(--glow-burgundy) 0%, transparent 75%)';
 		}
 		if (banner.accentTone === 'olive') {
-			return 'radial-gradient(ellipse 68% 58% at 72% 28%, rgba(38, 68, 46, 0.30) 0%, rgba(38, 68, 46, 0.08) 45%, rgba(6, 6, 6, 0) 75%)';
+			return 'radial-gradient(ellipse 68% 58% at 72% 28%, var(--glow-olive) 0%, transparent 75%)';
 		}
-		return 'radial-gradient(ellipse 68% 58% at 72% 28%, rgba(244, 243, 238, 0.06) 0%, rgba(6, 6, 6, 0) 72%)';
+		return 'radial-gradient(ellipse 68% 58% at 72% 28%, var(--glow-obsidian) 0%, transparent 72%)';
 	});
+
+	let showChannelChipCta = $derived(
+		Boolean(
+			banner.secondaryCtaHref &&
+				!banner.secondaryCtaHref.includes('whatsapp.com/channel/')
+		)
+	);
 
 	$effect(() => {
 		banner.secondaryImageUrl;
@@ -79,7 +86,7 @@
 
 <section
 	aria-label="Destaque da Garagem"
-	class="relative border-b border-[#222220] bg-[#060606] overflow-hidden"
+	class="relative border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] overflow-hidden"
 >
 	<div
 		class="pointer-events-none absolute inset-0"
@@ -87,46 +94,46 @@
 		aria-hidden="true"
 	></div>
 	<div
-		class="doodle-texture pointer-events-none absolute inset-0 opacity-[0.03]"
+		class="hidden md:block doodle-texture pointer-events-none absolute inset-0 opacity-[0.03]"
 		aria-hidden="true"
 	></div>
 
-	<div class="relative max-w-[1440px] mx-auto px-4 sm:px-8 py-8 sm:py-12">
-		<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+	<div class="relative max-w-[1440px] mx-auto px-4 sm:px-8 py-6 sm:py-11">
+		<div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-center">
 			<!-- Editorial Copy Column -->
-			<div class="lg:col-span-7 flex flex-col justify-between gap-6">
-				<div class="space-y-4 sm:space-y-5">
+			<div class="lg:col-span-7 flex flex-col justify-between gap-5 sm:gap-6">
+				<div class="space-y-3.5 sm:space-y-4">
 					{#if banner.eyebrow}
 						<div class="flex flex-wrap items-center gap-3">
 							<span
-								class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F4F3EE] border border-[#363632] bg-[#0F0F0E] px-2.5 py-1 inline-block"
+								class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-primary)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 inline-block"
 							>
 								{banner.eyebrow}
 							</span>
-							<span class="font-mono-tech text-[11px] text-[#8A8A84]">
+							<span class="font-mono-tech text-[11px] text-[var(--ink-secondary)]">
 								Manaus · Amazonas
 							</span>
 						</div>
 					{/if}
 
 					{#if preview}
-						<h2 class="text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.06] text-[#F4F3EE] max-w-2xl">
+						<h2 class="text-2xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.06] text-[var(--ink-primary)] max-w-2xl">
 							{banner.title}
 						</h2>
 					{:else}
-						<h1 class="text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.06] text-[#F4F3EE] max-w-2xl">
+						<h1 class="text-2xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.06] text-[var(--ink-primary)] max-w-2xl">
 							{banner.title}
 						</h1>
 					{/if}
 
 					{#if banner.subtitle}
-						<p class="text-sm sm:text-base text-[#B8B7B0] max-w-xl leading-relaxed">
+						<p class="text-sm sm:text-base text-[var(--ink-body)] max-w-xl leading-relaxed">
 							{banner.subtitle}
 						</p>
 					{/if}
 				</div>
 
-				<div class="flex flex-wrap items-center gap-3">
+				<div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
 					{#if banner.ctaLabel && banner.ctaHref}
 						{@const isInternalHash = banner.ctaHref.startsWith('#')}
 						{@const isExternal = /^https?:\/\//i.test(banner.ctaHref)}
@@ -135,7 +142,7 @@
 							target={isExternal ? '_blank' : undefined}
 							rel={isExternal ? 'noopener noreferrer' : undefined}
 							onclick={isInternalHash ? (e) => handleAnchorClick(e, banner.ctaHref) : undefined}
-							class="px-5 py-3 bg-[#F4F3EE] text-[#060606] hover:bg-white text-xs sm:text-sm font-semibold tracking-tight transition-colors inline-flex items-center gap-2"
+							class="px-5 py-3 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] text-xs sm:text-sm font-semibold tracking-tight transition-colors inline-flex items-center gap-2"
 						>
 							<span>{banner.ctaLabel}</span>
 							<span aria-hidden="true">{isExternal ? '↗' : '↓'}</span>
@@ -152,40 +159,52 @@
 							onclick={isSecondaryHash
 								? (e) => handleAnchorClick(e, banner.secondaryCtaHref)
 								: undefined}
-							class="px-5 py-3 border border-[#363632] bg-[#0A0A0A]/80 hover:border-[#F4F3EE] text-[#F4F3EE] text-xs sm:text-sm font-medium tracking-tight transition-colors inline-flex items-center gap-2"
+							class="px-4 sm:px-5 py-3 border border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--ink-primary)] text-[var(--ink-primary)] text-xs sm:text-sm font-medium tracking-tight transition-colors inline-flex items-center gap-2"
 						>
 							<span>{banner.secondaryCtaLabel}</span>
 							<span aria-hidden="true">{isSecondaryExternal ? '↗' : '→'}</span>
 						</a>
 					{/if}
+
+					{#if showChannelChipCta}
+						<a
+							href={BRAND_CHANNELS.whatsappChannel}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="px-4 sm:px-5 py-3 border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--ink-primary)] text-[var(--ink-primary)] text-xs sm:text-sm font-medium tracking-tight transition-colors inline-flex items-center gap-2"
+						>
+							<span>Canal de Novidades</span>
+							<span aria-hidden="true">↗</span>
+						</a>
+					{/if}
 				</div>
 
-				<div class="pt-3 border-t border-[#222220] flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-tech text-[11px] text-[#8A8A84]">
-					<a
-						href={BRAND_CHANNELS.whatsappChannel}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="hover:text-[#F4F3EE] transition-colors"
-					>
-						Canal de Novidades ↗
-					</a>
-					<span class="text-[#363632]" aria-hidden="true">·</span>
+				<div class="pt-3 border-t border-[var(--border-hairline)] flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-tech text-[11px] text-[var(--ink-secondary)]">
 					<a
 						href={BRAND_CHANNELS.mapsLocation}
 						target="_blank"
 						rel="noopener noreferrer"
-						class="hover:text-[#F4F3EE] transition-colors"
+						class="hover:text-[var(--ink-primary)] transition-colors"
 					>
 						Localização em Manaus ↗
 					</a>
-					<span class="text-[#363632]" aria-hidden="true">·</span>
+					<span class="text-[var(--border-strong)]" aria-hidden="true">·</span>
 					<a
 						href={BRAND_CHANNELS.whatsappSupport}
 						target="_blank"
 						rel="noopener noreferrer"
-						class="hover:text-[#F4F3EE] transition-colors"
+						class="hover:text-[var(--ink-primary)] transition-colors"
 					>
 						Atendimento Direto ↗
+					</a>
+					<span class="text-[var(--border-strong)]" aria-hidden="true">·</span>
+					<a
+						href={BRAND_CHANNELS.instagram}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="hover:text-[var(--ink-primary)] transition-colors"
+					>
+						@agaragem_online ↗
 					</a>
 				</div>
 			</div>
@@ -194,8 +213,8 @@
 			<div class="lg:col-span-5">
 				{#if banner.secondaryImageUrl && !secondaryBroken}
 					<div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
-						<figure class="sm:col-span-7 border border-[#222220] bg-[#0F0F0E] p-2 flex flex-col">
-							<div class="relative aspect-[9/14] max-h-[380px] sm:max-h-[420px] bg-[#060606] overflow-hidden border border-[#222220]">
+						<figure class="sm:col-span-7 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2 flex flex-col">
+							<div class="relative aspect-[4/5] sm:aspect-[9/14] max-h-[320px] sm:max-h-[400px] bg-[var(--bg-canvas)] overflow-hidden border border-[var(--border-hairline)]">
 								{#if banner.mediaType === 'video'}
 									<video
 										bind:this={videoEl}
@@ -215,16 +234,17 @@
 										class="w-full h-full object-cover block"
 										loading="eager"
 										fetchpriority="high"
+										decoding="async"
 									/>
 								{/if}
 							</div>
-							<figcaption class="pt-2 flex items-center justify-between gap-2 font-mono-tech text-[10px] text-[#8A8A84]">
+							<figcaption class="pt-2 flex items-center justify-between gap-2 font-mono-tech text-[10px] text-[var(--ink-secondary)]">
 								<span class="truncate uppercase tracking-wider">Acervo Editorial</span>
 								{#if banner.mediaType === 'video'}
 									<button
 										type="button"
 										onclick={togglePlayback}
-										class="border border-[#222220] hover:border-[#F4F3EE] px-2 py-0.5 text-[#F4F3EE] transition-colors cursor-pointer shrink-0"
+										class="border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] px-2 py-0.5 text-[var(--ink-primary)] transition-colors cursor-pointer shrink-0"
 									>
 										{isPaused ? 'Reproduzir' : 'Pausar'}
 									</button>
@@ -232,24 +252,25 @@
 							</figcaption>
 						</figure>
 
-						<figure class="hidden sm:flex sm:col-span-5 border border-[#222220] bg-[#0F0F0E] p-2 flex-col">
-							<div class="relative aspect-[9/14] max-h-[420px] bg-[#060606] overflow-hidden border border-[#222220]">
+						<figure class="hidden sm:flex sm:col-span-5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2 flex-col">
+							<div class="relative aspect-[9/14] max-h-[400px] bg-[var(--bg-canvas)] overflow-hidden border border-[var(--border-hairline)]">
 								<img
 									src={banner.secondaryImageUrl}
 									alt="A Garagem — Campanha comemorativa"
 									onerror={() => (secondaryBroken = true)}
 									class="w-full h-full object-cover block"
 									loading="eager"
+									decoding="async"
 								/>
 							</div>
-							<figcaption class="pt-2 font-mono-tech text-[10px] text-[#5A5A55] uppercase tracking-wider truncate">
+							<figcaption class="pt-2 font-mono-tech text-[10px] text-[var(--ink-muted)] uppercase tracking-wider truncate">
 								Edição 01 · Manaus
 							</figcaption>
 						</figure>
 					</div>
 				{:else}
-					<figure class="border border-[#222220] bg-[#0F0F0E] p-2.5 flex flex-col">
-						<div class="relative max-h-[420px] aspect-[4/5] bg-[#060606] overflow-hidden border border-[#222220]">
+					<figure class="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 flex flex-col">
+						<div class="relative max-h-[340px] sm:max-h-[400px] aspect-[4/5] bg-[var(--bg-canvas)] overflow-hidden border border-[var(--border-hairline)]">
 							{#if banner.mediaType === 'video'}
 								<video
 									bind:this={videoEl}
@@ -269,16 +290,17 @@
 									class="w-full h-full object-cover block"
 									loading="eager"
 									fetchpriority="high"
+									decoding="async"
 								/>
 							{/if}
 						</div>
-						<figcaption class="pt-2.5 flex items-center justify-between gap-2 font-mono-tech text-[10px] text-[#8A8A84]">
+						<figcaption class="pt-2.5 flex items-center justify-between gap-2 font-mono-tech text-[10px] text-[var(--ink-secondary)]">
 							<span class="truncate uppercase tracking-wider">Destaque A Garagem</span>
 							{#if banner.mediaType === 'video'}
 								<button
 									type="button"
 									onclick={togglePlayback}
-									class="border border-[#222220] hover:border-[#F4F3EE] px-2 py-0.5 text-[#F4F3EE] transition-colors cursor-pointer shrink-0"
+									class="border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] px-2 py-0.5 text-[var(--ink-primary)] transition-colors cursor-pointer shrink-0"
 								>
 									{isPaused ? 'Reproduzir' : 'Pausar'}
 								</button>

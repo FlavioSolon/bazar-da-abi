@@ -89,7 +89,8 @@
 		if (!shell) return;
 		const clamped = Math.max(0, Math.min(1, progress));
 		const scale = 0.985 + clamped * 0.015;
-		shell.style.transition = dragging ? 'none' : '';
+		shell.style.transformOrigin = 'top center';
+		shell.style.transition = dragging ? 'none' : 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1)';
 		shell.style.transform = clamped >= 0.999 ? '' : `scale(${scale.toFixed(4)})`;
 	}
 
@@ -97,6 +98,7 @@
 		if (typeof document === 'undefined') return;
 		const shell = document.getElementById('page-shell');
 		if (!shell) return;
+		shell.style.transformOrigin = '';
 		shell.style.transition = '';
 		shell.style.transform = '';
 	}
@@ -481,7 +483,7 @@
 			onclick={triggerClose}
 			aria-label="Fechar visualização da peça"
 			tabindex="-1"
-			class="fixed inset-0 bg-[#060606] cursor-default {isDragging
+			class="fixed inset-0 bg-[var(--backdrop-bg)] cursor-default {isDragging
 				? ''
 				: 'transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'}"
 			style={`opacity: ${backdropOpacity};`}
@@ -490,13 +492,13 @@
 		<!-- Bottom Sheet Panel -->
 		<section
 			bind:this={sheetEl}
-			class="relative z-10 w-full max-w-[1120px] h-[90vh] h-[90dvh] lg:h-[88vh] lg:h-[88dvh] max-h-[92vh] max-h-[92dvh] bg-[#0A0A0A] border-t border-x border-[#363632] flex flex-col will-change-transform {isDragging
+			class="relative z-10 w-full max-w-[1120px] h-[90vh] h-[90dvh] lg:h-[88vh] lg:h-[88dvh] max-h-[92vh] max-h-[92dvh] bg-[var(--bg-sheet)] border-t border-x border-[var(--border-strong)] flex flex-col will-change-transform {isDragging
 				? ''
 				: 'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'}"
 			style={`transform: ${sheetTransform};`}
 		>
 			<!-- Drag Handle & Fixed Header -->
-			<header class="shrink-0 border-b border-[#222220] bg-[#0A0A0A]">
+			<header class="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-sheet)]">
 				<!-- Dedicated 44px Drag Zone -->
 				<div
 					role="presentation"
@@ -509,17 +511,17 @@
 				>
 					<span
 						class="w-[40px] h-[3px] transition-colors {handleActive || isDragging
-							? 'bg-[#F4F3EE]'
-							: 'bg-[#4A4A46]'}"
+							? 'bg-[var(--ink-primary)]'
+							: 'bg-[var(--border-strong)]'}"
 					></span>
 				</div>
 
 				<!-- Sheet Controls Row -->
 				<div class="px-4 sm:px-6 pb-3 flex items-center justify-between gap-3">
 					<div class="flex items-center gap-2 min-w-0 font-mono-tech text-xs">
-						<span class="text-[#8A8A84] shrink-0">{formatIndex(indexNumber)}</span>
-						<span class="text-[#5A5A55] shrink-0">·</span>
-						<span class="text-[#F4F3EE] truncate">{displayCategory}</span>
+						<span class="text-[var(--ink-secondary)] shrink-0">{formatIndex(indexNumber)}</span>
+						<span class="text-[var(--ink-muted)] shrink-0">·</span>
+						<span class="text-[var(--ink-primary)] truncate">{displayCategory}</span>
 					</div>
 
 					<div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -527,7 +529,7 @@
 							type="button"
 							disabled={!hasPrev}
 							onclick={() => onNavigate(-1)}
-							class="px-2.5 py-1.5 border border-[#222220] hover:border-[#F4F3EE] disabled:opacity-30 disabled:pointer-events-none font-mono-tech text-[11px] text-[#F4F3EE] transition-colors cursor-pointer"
+							class="px-2.5 py-1.5 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none font-mono-tech text-[11px] text-[var(--ink-primary)] transition-colors cursor-pointer"
 							aria-label="Peça anterior"
 						>
 							<span class="hidden sm:inline">Anterior </span>←
@@ -536,7 +538,7 @@
 							type="button"
 							disabled={!hasNext}
 							onclick={() => onNavigate(1)}
-							class="px-2.5 py-1.5 border border-[#222220] hover:border-[#F4F3EE] disabled:opacity-30 disabled:pointer-events-none font-mono-tech text-[11px] text-[#F4F3EE] transition-colors cursor-pointer"
+							class="px-2.5 py-1.5 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none font-mono-tech text-[11px] text-[var(--ink-primary)] transition-colors cursor-pointer"
 							aria-label="Próxima peça"
 						>
 							<span class="hidden sm:inline">Próxima </span>→
@@ -545,7 +547,7 @@
 						<button
 							type="button"
 							onclick={handleShare}
-							class="px-2.5 py-1.5 border border-[#222220] hover:border-[#F4F3EE] font-mono-tech text-[11px] text-[#8A8A84] hover:text-[#F4F3EE] transition-colors cursor-pointer"
+							class="px-2.5 py-1.5 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] font-mono-tech text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors cursor-pointer"
 						>
 							{copied ? 'Link copiado' : 'Compartilhar'}
 						</button>
@@ -553,7 +555,7 @@
 						<button
 							type="button"
 							onclick={triggerClose}
-							class="w-8 h-8 border border-[#222220] hover:border-[#F4F3EE] font-mono-tech text-sm text-[#F4F3EE] flex items-center justify-center transition-colors cursor-pointer"
+							class="w-8 h-8 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] font-mono-tech text-sm text-[var(--ink-primary)] flex items-center justify-center transition-colors cursor-pointer"
 							aria-label="Fechar ficha da peça"
 						>
 							×
@@ -587,7 +589,7 @@
 								></span>
 								<span
 									class="font-mono-tech text-[11px] uppercase tracking-[0.14em] {available
-										? 'text-[#8A8A84]'
+										? 'text-[var(--ink-secondary)]'
 										: 'text-[#E03E2D]'}"
 								>
 									{available ? 'Disponível' : 'Indisponível'}
@@ -596,81 +598,81 @@
 
 							<a
 								href={`/peca/${product.id}`}
-								class="font-mono-tech text-[11px] text-[#8A8A84] hover:text-[#F4F3EE] transition-colors"
+								class="font-mono-tech text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
 							>
 								Página da peça ↗
 							</a>
 						</div>
 
 						<div class="space-y-2.5">
-							<h2 class="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] leading-[1.1] text-[#F4F3EE]">
+							<h2 class="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] leading-[1.1] text-[var(--ink-primary)]">
 								{product.title}
 							</h2>
-							<p class="font-mono-tech text-2xl font-medium text-[#F4F3EE]">
+							<p class="font-mono-tech text-2xl font-medium text-[var(--ink-primary)]">
 								{formatPrice(product.price)}
 							</p>
 						</div>
 
-						<dl class="border-y border-[#222220] divide-y divide-[#222220] text-sm">
+						<dl class="border-y border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)] text-sm">
 							<div class="py-2.5 flex justify-between gap-4">
-								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
 									Categoria
 								</dt>
-								<dd class="text-[#F4F3EE] text-right">{displayCategory}</dd>
+								<dd class="text-[var(--ink-primary)] text-right">{displayCategory}</dd>
 							</div>
 							<div class="py-2.5 flex justify-between gap-4">
-								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
 									Condição
 								</dt>
-								<dd class="text-[#F4F3EE] text-right">{inferItemConditionLabel(product)}</dd>
+								<dd class="text-[var(--ink-primary)] text-right">{inferItemConditionLabel(product)}</dd>
 							</div>
 							{#if product.size}
 								<div class="py-2.5 flex justify-between gap-4">
-									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
 										Tamanho
 									</dt>
-									<dd class="font-mono-tech text-[#F4F3EE] text-right">{product.size}</dd>
+									<dd class="font-mono-tech text-[var(--ink-primary)] text-right">{product.size}</dd>
 								</div>
 							{/if}
 							{#if product.color}
 								<div class="py-2.5 flex justify-between gap-4">
-									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
 										Cor
 									</dt>
-									<dd class="text-[#F4F3EE] text-right">{product.color}</dd>
+									<dd class="text-[var(--ink-primary)] text-right">{product.color}</dd>
 								</div>
 							{/if}
 							{#if product.width}
 								<div class="py-2.5 flex justify-between gap-4">
-									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
 										Largura
 									</dt>
-									<dd class="font-mono-tech text-[#F4F3EE] text-right">{product.width}</dd>
+									<dd class="font-mono-tech text-[var(--ink-primary)] text-right">{product.width}</dd>
 								</div>
 							{/if}
 							{#if product.length_cm}
 								<div class="py-2.5 flex justify-between gap-4">
-									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+									<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
 										Comprimento
 									</dt>
-									<dd class="font-mono-tech text-[#F4F3EE] text-right">{product.length_cm}</dd>
+									<dd class="font-mono-tech text-[var(--ink-primary)] text-right">{product.length_cm}</dd>
 								</div>
 							{/if}
 							<div class="py-2.5 flex justify-between gap-4">
-								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
 									Estoque
 								</dt>
-								<dd class="font-mono-tech text-[#F4F3EE] text-right">
+								<dd class="font-mono-tech text-[var(--ink-primary)] text-right">
 									{!product.quantity || product.quantity === 1
 										? 'Peça única'
 										: `${product.quantity} unidades`}
 								</dd>
 							</div>
 							<div class="py-2.5 flex justify-between gap-4">
-								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[#8A8A84]">
+								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
 									Origem
 								</dt>
-								<dd class="font-mono-tech text-[#F4F3EE] text-right">
+								<dd class="font-mono-tech text-[var(--ink-primary)] text-right">
 									{getOriginLabel(product.origin_zip)}
 								</dd>
 							</div>
@@ -678,10 +680,10 @@
 
 						{#if product.description}
 							<div class="space-y-1.5">
-								<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
+								<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
 									Notas da curadoria
 								</p>
-								<p class="text-sm text-[#C8C7C0] leading-relaxed max-w-prose whitespace-pre-line">
+								<p class="text-sm text-[var(--ink-body)] leading-relaxed max-w-prose whitespace-pre-line">
 									{product.description}
 								</p>
 							</div>
@@ -694,7 +696,7 @@
 									href={whatsappUrl}
 									target="_blank"
 									rel="noopener noreferrer"
-									class="w-full py-3.5 px-5 bg-[#F4F3EE] text-[#060606] hover:bg-white text-sm font-semibold tracking-tight flex items-center justify-center gap-2 transition-colors"
+									class="w-full py-3.5 px-5 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] text-sm font-semibold tracking-tight flex items-center justify-center gap-2 transition-colors"
 								>
 									Reservar no WhatsApp ↗
 								</a>
@@ -702,13 +704,13 @@
 									type="button"
 									onclick={handleListAction}
 									class="w-full py-3 px-5 border transition-colors text-sm font-medium cursor-pointer {inList
-										? 'border-[#1E5645] bg-[#1E5645]/15 text-[#F4F3EE]'
-										: 'border-[#363632] bg-transparent text-[#F4F3EE] hover:border-[#F4F3EE]'}"
+										? 'border-[#1E5645] bg-[#1E5645]/15 text-[var(--ink-primary)]'
+										: 'border-[var(--border-strong)] bg-transparent text-[var(--ink-primary)] hover:border-[var(--ink-primary)]'}"
 								>
 									{inList ? 'Na Lista de Garimpo — Abrir Lista' : '+ Lista de Garimpo'}
 								</button>
 							{:else}
-								<div class="w-full py-3.5 px-5 bg-[#0F0F0E] border border-[#222220] text-[#8A8A84] text-xs font-mono-tech text-center uppercase tracking-wider">
+								<div class="w-full py-3.5 px-5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] text-xs font-mono-tech text-center uppercase tracking-wider">
 									Peça Indisponível no Momento
 								</div>
 							{/if}
@@ -718,14 +720,14 @@
 			</div>
 
 			<!-- Sticky Mobile Action Bar (thumb-friendly) -->
-			<footer class="lg:hidden shrink-0 border-t border-[#222220] bg-[#060606] px-4 pt-3 pb-safe">
+			<footer class="lg:hidden shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 pt-3 pb-safe">
 				{#if available}
 					<div class="grid grid-cols-12 gap-2">
 						<a
 							href={whatsappUrl}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="col-span-7 py-3 px-3 bg-[#F4F3EE] text-[#060606] text-xs font-semibold tracking-tight flex items-center justify-center"
+							class="col-span-7 py-3 px-3 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] text-xs font-semibold tracking-tight flex items-center justify-center"
 						>
 							Reservar no WhatsApp ↗
 						</a>
@@ -733,8 +735,8 @@
 							type="button"
 							onclick={handleListAction}
 							class="col-span-5 py-3 px-2 border text-xs font-mono-tech cursor-pointer {inList
-								? 'border-[#1E5645] bg-[#1E5645]/20 text-[#F4F3EE]'
-								: 'border-[#363632] text-[#F4F3EE]'}"
+								? 'border-[#1E5645] bg-[#1E5645]/20 text-[var(--ink-primary)]'
+								: 'border-[var(--border-strong)] text-[var(--ink-primary)]'}"
 						>
 							{inList ? 'Na Lista' : '+ Lista'}
 						</button>

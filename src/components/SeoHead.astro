@@ -41,16 +41,44 @@ const robotsContent = noIndex
 ---
 
 <meta charset="utf-8" />
+<script is:inline>
+	(() => {
+		try {
+			const t = localStorage.getItem('agaragem_theme');
+			if (t === 'dark') {
+				document.documentElement.dataset.theme = 'dark';
+			} else {
+				delete document.documentElement.dataset.theme;
+			}
+		} catch {
+			// Ignore storage errors
+		}
+	})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="format-detection" content="telephone=no" />
 <title>{title}</title>
 <meta name="description" content={description} />
 <meta name="robots" content={robotsContent} />
-<meta name="theme-color" content="#060606" />
-<meta name="color-scheme" content="dark" />
+<meta id="theme-color-meta" name="theme-color" content="#FAF9F6" />
+<script is:inline>
+	(() => {
+		const meta = document.getElementById('theme-color-meta');
+		if (meta && document.documentElement.dataset.theme === 'dark') {
+			meta.setAttribute('content', '#060606');
+		}
+	})();
+</script>
+<meta name="color-scheme" content="light dark" />
 <link rel="canonical" href={canonicalUrl} />
+{!noIndex && (
+	<>
+		<link rel="alternate" hreflang="pt-BR" href={canonicalUrl} />
+		<link rel="alternate" hreflang="x-default" href={canonicalUrl} />
+	</>
+)}
 
 <!-- Favicons & App Icons -->
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

@@ -339,6 +339,7 @@
 	}
 
 	function handleRowMouseMove(e: MouseEvent, product: Product) {
+		if (typeof window !== 'undefined' && window.innerWidth < 1024) return;
 		hoveredProduct = product;
 		const vw = window.innerWidth;
 		const vh = window.innerHeight;
@@ -352,27 +353,27 @@
 {/if}
 
 <!-- Editorial Masthead Strip -->
-<section id="acervo" class="scroll-mt-16 border-b border-[#222220]">
+<section id="acervo" class="scroll-mt-16 border-b border-[var(--border-hairline)]">
 	<div
 		class="max-w-[1440px] mx-auto px-4 sm:px-8 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2"
 	>
 		<div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
 			{#if showHomeBanner}
-				<h2 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-[#F4F3EE]">
+				<h2 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
 					{activeCategory === 'Todos' ? 'Acervo Atual' : activeCategory}
 				</h2>
 			{:else}
-				<h1 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-[#F4F3EE]">
+				<h1 class="text-lg sm:text-xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
 					{activeCategory === 'Todos' ? 'Acervo Atual' : activeCategory}
 				</h1>
 			{/if}
-			<span class="text-xs sm:text-sm text-[#8A8A84]">
+			<span class="text-xs sm:text-sm text-[var(--ink-secondary)]">
 				Peças únicas garimpadas em Manaus
 			</span>
 		</div>
 
-		<div class="flex items-center gap-4 font-mono-tech text-xs text-[#8A8A84]">
-			<span class="text-[#F4F3EE]">
+		<div class="flex items-center gap-4 font-mono-tech text-xs text-[var(--ink-secondary)]">
+			<span class="text-[var(--ink-primary)]">
 				{sortedProducts.length} {sortedProducts.length === 1 ? 'peça' : 'peças'}
 			</span>
 		</div>
@@ -382,7 +383,7 @@
 <!-- Hairline Category & Controls Bar -->
 <section
 	id="categorias"
-	class="sticky top-16 z-[30] bg-[#060606]/95 backdrop-blur-sm border-b border-[#222220]"
+	class="sticky top-16 z-[30] bg-[var(--bg-canvas)] lg:bg-[var(--bg-canvas-alpha)] lg:backdrop-blur-xs border-b border-[var(--border-hairline)]"
 >
 	<div
 		class="max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-0 lg:gap-4"
@@ -400,31 +401,31 @@
 				onclick={() => (filtersOpen = !filtersOpen)}
 				class="text-xs font-mono-tech px-3 py-1.5 border transition-colors cursor-pointer {filtersOpen ||
 				activeFiltersCount > 0
-					? 'border-[#F4F3EE] text-[#F4F3EE] bg-[#0F0F0E]'
-					: 'border-[#222220] text-[#8A8A84] hover:text-[#F4F3EE] hover:border-[#363632]'}"
+					? 'border-[var(--ink-primary)] text-[var(--ink-primary)] bg-[var(--bg-surface)]'
+					: 'border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'}"
 				aria-expanded={filtersOpen}
 			>
 				Filtros{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''} {filtersOpen ? '−' : '+'}
 			</button>
 
-			<div class="inline-flex border border-[#222220]" role="group" aria-label="Modo de visualização">
+			<div class="inline-flex border border-[var(--border-hairline)]" role="group" aria-label="Modo de visualização">
 				<button
 					type="button"
 					onclick={() => (viewMode = 'grade')}
 					class="px-3 py-1.5 text-xs font-mono-tech transition-colors cursor-pointer {viewMode ===
 					'grade'
-						? 'bg-[#F4F3EE] text-[#060606] font-medium'
-						: 'bg-transparent text-[#8A8A84] hover:text-[#F4F3EE]'}"
+						? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-medium'
+						: 'bg-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'}"
 				>
 					Grade
 				</button>
 				<button
 					type="button"
 					onclick={() => (viewMode = 'indice')}
-					class="px-3 py-1.5 text-xs font-mono-tech border-l border-[#222220] transition-colors cursor-pointer {viewMode ===
+					class="px-3 py-1.5 text-xs font-mono-tech border-l border-[var(--border-hairline)] transition-colors cursor-pointer {viewMode ===
 					'indice'
-						? 'bg-[#F4F3EE] text-[#060606] font-medium'
-						: 'bg-transparent text-[#8A8A84] hover:text-[#F4F3EE]'}"
+						? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-medium'
+						: 'bg-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'}"
 				>
 					Índice
 				</button>
@@ -434,26 +435,26 @@
 
 	<!-- Active Filter Chips Strip (SXO 1-click removal) -->
 	{#if activeChips.length > 0}
-		<div class="border-t border-[#222220] bg-[#060606]">
+		<div class="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
 			<div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-2 flex flex-wrap items-center gap-2">
-				<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#5A5A55] mr-1">
+				<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--ink-muted)] mr-1">
 					Filtros ativos:
 				</span>
 				{#each activeChips as chip (chip.id)}
 					<button
 						type="button"
 						onclick={chip.clear}
-						class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#0F0F0E] border border-[#363632] hover:border-[#F4F3EE] font-mono-tech text-[11px] text-[#F4F3EE] transition-colors cursor-pointer"
+						class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--ink-primary)] font-mono-tech text-[11px] text-[var(--ink-primary)] transition-colors cursor-pointer"
 						aria-label={`Remover filtro ${chip.label}`}
 					>
 						<span>{chip.label}</span>
-						<span class="text-[#8A8A84]">×</span>
+						<span class="text-[var(--ink-secondary)]">×</span>
 					</button>
 				{/each}
 				<button
 					type="button"
 					onclick={clearAllFilters}
-					class="ml-auto font-mono-tech text-[11px] text-[#8A8A84] hover:text-[#E03E2D] underline underline-offset-4 cursor-pointer"
+					class="ml-auto font-mono-tech text-[11px] text-[var(--ink-secondary)] hover:text-[#E03E2D] underline underline-offset-4 cursor-pointer"
 				>
 					Limpar tudo
 				</button>
@@ -463,12 +464,12 @@
 
 	<!-- Expandable Filter Panel -->
 	{#if filtersOpen}
-		<div class="border-t border-[#222220] bg-[#0F0F0E]">
+		<div class="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
 			<div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-6 grid grid-cols-1 md:grid-cols-12 gap-6">
 				<div class="md:col-span-4 space-y-2">
 					<label
 						for="catalog-search"
-						class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]"
 					>
 						Buscar peça
 					</label>
@@ -477,21 +478,21 @@
 						type="text"
 						bind:value={searchQuery}
 						placeholder="Nome, cor, descrição..."
-						class="w-full bg-[#060606] border border-[#222220] focus:border-[#F4F3EE] px-3 py-2 text-sm text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+						class="w-full bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 					/>
 				</div>
 
 				<div class="md:col-span-2 space-y-2">
 					<label
 						for="catalog-sort"
-						class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]"
 					>
 						Ordenar por
 					</label>
 					<select
 						id="catalog-sort"
 						bind:value={sortBy}
-						class="w-full bg-[#060606] border border-[#222220] focus:border-[#F4F3EE] px-3 py-2 text-sm text-[#F4F3EE] focus:outline-none"
+						class="w-full bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:outline-none"
 					>
 						<option value="newest">Destaques</option>
 						<option value="price-asc">Menor preço</option>
@@ -502,7 +503,7 @@
 				<div class="md:col-span-2 space-y-2">
 					<label
 						for="catalog-max-price"
-						class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]"
 					>
 						Preço máximo (R$)
 					</label>
@@ -514,12 +515,12 @@
 						step="5"
 						bind:value={maxPrice}
 						placeholder={`Até ${globalMaxPrice}`}
-						class="w-full bg-[#060606] border border-[#222220] focus:border-[#F4F3EE] px-3 py-2 text-sm font-mono-tech text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+						class="w-full bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm font-mono-tech text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 					/>
 				</div>
 
 				<div class="md:col-span-4 space-y-2">
-					<span class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]">
+					<span class="block font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
 						Tamanho
 					</span>
 					<div class="flex flex-wrap gap-1.5">
@@ -529,8 +530,8 @@
 								onclick={() => (sizeFilter = sizeFilter === sz ? '' : sz)}
 								class="px-2.5 py-1.5 text-xs font-mono-tech border transition-colors cursor-pointer {sizeFilter ===
 								sz
-									? 'bg-[#F4F3EE] text-[#060606] border-[#F4F3EE]'
-									: 'bg-[#060606] text-[#8A8A84] border-[#222220] hover:border-[#F4F3EE] hover:text-[#F4F3EE]'}"
+									? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-bg)]'
+									: 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]'}"
 							>
 								{sz}
 							</button>
@@ -538,16 +539,16 @@
 					</div>
 				</div>
 
-				<div class="md:col-span-12 pt-4 border-t border-[#222220] space-y-3">
+				<div class="md:col-span-12 pt-4 border-t border-[var(--border-hairline)] space-y-3">
 					<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-						<span class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]">
+						<span class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
 							Todas as categorias
 						</span>
 						<input
 							type="text"
 							bind:value={catSearch}
 							placeholder="Filtrar categoria..."
-							class="w-full sm:w-56 bg-[#060606] border border-[#222220] focus:border-[#F4F3EE] px-3 py-1.5 text-xs text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+							class="w-full sm:w-56 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-1.5 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 						/>
 					</div>
 					<div class="flex flex-wrap gap-1.5">
@@ -557,8 +558,8 @@
 								onclick={() => selectCategory(cat)}
 								class="px-2.5 py-1 text-xs border transition-colors cursor-pointer {activeCategory ===
 								cat
-									? 'bg-[#F4F3EE] text-[#060606] border-[#F4F3EE] font-medium'
-									: 'bg-[#060606] text-[#8A8A84] border-[#222220] hover:text-[#F4F3EE]'}"
+									? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-bg)] font-medium'
+									: 'bg-[var(--bg-canvas)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:text-[var(--ink-primary)]'}"
 							>
 								{cat}
 							</button>
@@ -573,32 +574,32 @@
 <!-- Main Catalog Stage -->
 <div class="max-w-[1440px] mx-auto w-full px-4 sm:px-8 pt-8 sm:pt-12 flex-1">
 	{#if dbError && products.length === 0}
-		<div class="border border-[#222220] bg-[#0F0F0E] p-10 sm:p-14 text-center max-w-2xl mx-auto my-8">
+		<div class="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-10 sm:p-14 text-center max-w-2xl mx-auto my-8">
 			<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#E03E2D] mb-3">
 				Conexão indisponível
 			</p>
-			<h2 class="text-xl font-semibold text-[#F4F3EE] mb-2">
+			<h2 class="text-xl font-semibold text-[var(--ink-primary)] mb-2">
 				Não foi possível carregar o acervo no momento
 			</h2>
-			<p class="text-sm text-[#8A8A84]">
+			<p class="text-sm text-[var(--ink-secondary)]">
 				Tente recarregar a página em instantes ou fale direto pelo WhatsApp.
 			</p>
 		</div>
 	{:else if sortedProducts.length === 0}
-		<div class="relative border border-[#222220] bg-[#0F0F0E] py-20 px-6 text-center overflow-hidden">
+		<div class="relative border border-[var(--border-hairline)] bg-[var(--bg-surface)] py-20 px-6 text-center overflow-hidden">
 			<div class="doodle-texture absolute inset-0 opacity-[0.04] pointer-events-none"></div>
 			<div class="relative z-10 max-w-md mx-auto space-y-4">
-				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#5A5A55]">
+				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
 					00. Acervo
 				</p>
-				<h2 class="text-xl font-semibold text-[#F4F3EE]">Nenhuma peça encontrada com estes filtros</h2>
-				<p class="text-sm text-[#8A8A84]">
+				<h2 class="text-xl font-semibold text-[var(--ink-primary)]">Nenhuma peça encontrada com estes filtros</h2>
+				<p class="text-sm text-[var(--ink-secondary)]">
 					Tente ajustar a categoria, o tamanho ou o termo buscado.
 				</p>
 				<button
 					type="button"
 					onclick={clearAllFilters}
-					class="mt-2 px-5 py-2.5 bg-[#F4F3EE] text-[#060606] text-xs font-semibold tracking-tight hover:bg-white transition-colors cursor-pointer"
+					class="mt-2 px-5 py-2.5 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] text-xs font-semibold tracking-tight hover:bg-[var(--btn-primary-hover)] transition-colors cursor-pointer"
 				>
 					Ver todo o acervo
 				</button>
@@ -612,7 +613,7 @@
 			{@const third = sortedProducts[2]}
 			{@const rest = sortedProducts.slice(3)}
 
-			<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 sm:pb-16 border-b border-[#222220]">
+			<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 sm:pb-16 border-b border-[var(--border-hairline)]">
 				{#each [hero] as item (item.id)}
 					{@const available = isProductAvailable(item)}
 					{@const inList = isInGarimpoList(item.id, listItems)}
@@ -623,36 +624,37 @@
 							class="flex flex-col flex-1"
 						>
 							<div class="flex items-center justify-between gap-2 mb-2">
-								<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(1)}</span>
+								<span class="font-mono-tech text-xs text-[var(--ink-secondary)]">{formatIndex(1)}</span>
 								{#if !available}
 									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
 										Indisponível
 									</span>
 								{:else}
-									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#8A8A84]">
+									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 										Destaque
 									</span>
 								{/if}
 							</div>
 
 							<h2
-								class="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] leading-[1.1] text-[#F4F3EE] group-hover:text-white transition-colors mb-2.5"
+								class="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] leading-[1.1] text-[var(--ink-primary)] transition-colors mb-2.5"
 							>
 								{item.title}
 							</h2>
 
-							<p class="font-mono-tech text-xs text-[#8A8A84] mb-5">
+							<p class="font-mono-tech text-xs text-[var(--ink-secondary)] mb-5">
 								{getDisplayCategory(item.category)}{item.size ? ` · Tam. ${item.size}` : ''} ·
-								<span class="text-[#F4F3EE] font-medium">{formatPrice(item.price)}</span>
+								<span class="text-[var(--ink-primary)] font-medium">{formatPrice(item.price)}</span>
 							</p>
 
-							<div class="relative aspect-[4/5] bg-[#0F0F0E] overflow-hidden border border-[#222220]">
+							<div class="relative aspect-[4/5] bg-[var(--bg-surface)] overflow-hidden border border-[var(--border-hairline)]">
 								{#if item.image_1 && !brokenImages[item.image_1]}
 									<img
 										src={item.image_1}
 										alt={buildProductAlt(item)}
 										loading="eager"
 										fetchpriority="high"
+										decoding="async"
 										onerror={() => markImageBroken(item.image_1)}
 										class="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
 									/>
@@ -668,14 +670,14 @@
 									{/if}
 								{:else}
 									<div class="doodle-texture absolute inset-0 opacity-[0.05]"></div>
-									<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[#5A5A55]">
+									<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[var(--ink-muted)]">
 										Sem foto
 									</div>
 								{/if}
 
 								{#if !available}
-									<div class="absolute inset-0 bg-[#060606]/65 flex items-center justify-center">
-										<span class="font-mono-tech text-xs uppercase tracking-[0.14em] text-[#F4F3EE] border border-[#F4F3EE] px-3 py-1.5 bg-[#060606]">
+									<div class="absolute inset-0 bg-[var(--bg-canvas)]/75 flex items-center justify-center">
+										<span class="font-mono-tech text-xs uppercase tracking-[0.14em] text-[var(--ink-primary)] border border-[var(--ink-primary)] px-3 py-1.5 bg-[var(--bg-canvas)]">
 											Indisponível
 										</span>
 									</div>
@@ -688,13 +690,13 @@
 											onclick={(e) => toggleGarimpo(e, item)}
 											class="px-3 py-1.5 text-[11px] font-mono-tech border transition-colors cursor-pointer {inList
 												? 'bg-[#1E5645] text-[#F4F3EE] border-[#1E5645]'
-												: 'bg-[#060606]/90 text-[#F4F3EE] border-[#363632] hover:border-[#F4F3EE]'}"
+												: 'bg-[var(--badge-overlay-bg)] text-[var(--ink-primary)] border-[var(--border-strong)] hover:border-[var(--ink-primary)]'}"
 										>
 											{inList ? 'Na lista' : '+ Lista'}
 										</button>
 									{/if}
 									<span
-										class="px-3 py-1.5 text-[11px] font-mono-tech bg-[#060606]/90 text-[#F4F3EE] border border-[#363632] group-hover:bg-[#F4F3EE] group-hover:text-[#060606] transition-colors"
+										class="px-3 py-1.5 text-[11px] font-mono-tech bg-[var(--badge-overlay-bg)] text-[var(--ink-primary)] border border-[var(--border-strong)] group-hover:bg-[var(--btn-primary-bg)] group-hover:text-[var(--btn-primary-text)] transition-colors"
 									>
 										Ver peça ↗
 									</span>
@@ -715,7 +717,7 @@
 							class="flex flex-col flex-1"
 						>
 							<div class="flex items-center justify-between gap-2 mb-2">
-								<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(num)}</span>
+								<span class="font-mono-tech text-xs text-[var(--ink-secondary)]">{formatIndex(num)}</span>
 								{#if !available}
 									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
 										Indisponível
@@ -724,17 +726,17 @@
 							</div>
 
 							<h2
-								class="text-lg sm:text-xl font-semibold tracking-[-0.02em] leading-[1.2] text-[#F4F3EE] group-hover:text-white transition-colors mb-2 line-clamp-2 min-h-[2.4em]"
+								class="text-lg sm:text-xl font-semibold tracking-[-0.02em] leading-[1.2] text-[var(--ink-primary)] transition-colors mb-2 line-clamp-2 min-h-[2.4em]"
 							>
 								{item.title}
 							</h2>
 
-							<p class="font-mono-tech text-xs text-[#8A8A84] mb-4">
+							<p class="font-mono-tech text-xs text-[var(--ink-secondary)] mb-4">
 								{getDisplayCategory(item.category)}{item.size ? ` · ${item.size}` : ''} ·
-								<span class="text-[#F4F3EE] font-medium">{formatPrice(item.price)}</span>
+								<span class="text-[var(--ink-primary)] font-medium">{formatPrice(item.price)}</span>
 							</p>
 
-							<div class="relative aspect-[4/5] bg-[#0F0F0E] overflow-hidden border border-[#222220] mt-auto">
+							<div class="relative aspect-[4/5] bg-[var(--bg-surface)] overflow-hidden border border-[var(--border-hairline)] mt-auto">
 								{#if item.image_1 && !brokenImages[item.image_1]}
 									<img
 										src={item.image_1}
@@ -756,14 +758,14 @@
 									{/if}
 								{:else}
 									<div class="doodle-texture absolute inset-0 opacity-[0.05]"></div>
-									<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[#5A5A55]">
+									<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[var(--ink-muted)]">
 										Sem foto
 									</div>
 								{/if}
 
 								{#if !available}
-									<div class="absolute inset-0 bg-[#060606]/65 flex items-center justify-center">
-										<span class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#F4F3EE] border border-[#F4F3EE] px-2.5 py-1 bg-[#060606]">
+									<div class="absolute inset-0 bg-[var(--bg-canvas)]/75 flex items-center justify-center">
+										<span class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-primary)] border border-[var(--ink-primary)] px-2.5 py-1 bg-[var(--bg-canvas)]">
 											Indisponível
 										</span>
 									</div>
@@ -778,7 +780,7 @@
 											onclick={(e) => toggleGarimpo(e, item)}
 											class="px-2.5 py-1 text-[11px] font-mono-tech border transition-colors cursor-pointer {inList
 												? 'bg-[#1E5645] text-[#F4F3EE] border-[#1E5645]'
-												: 'bg-[#060606]/90 text-[#F4F3EE] border-[#363632] hover:border-[#F4F3EE]'}"
+												: 'bg-[var(--badge-overlay-bg)] text-[var(--ink-primary)] border-[var(--border-strong)] hover:border-[var(--ink-primary)]'}"
 										>
 											{inList ? 'Na lista' : '+ Lista'}
 										</button>
@@ -796,14 +798,14 @@
 						{@const num = idx + 4}
 						{@const available = isProductAvailable(item)}
 						{@const inList = isInGarimpoList(item.id, listItems)}
-						<article class="group flex flex-col">
+						<article class="catalog-card group flex flex-col">
 							<a
 								href={`/peca/${item.id}`}
 								onclick={(e) => handleProductLinkClick(e, item)}
 								class="flex flex-col flex-1"
 							>
 								<div class="flex items-center justify-between gap-2 mb-1.5">
-									<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(num)}</span>
+									<span class="font-mono-tech text-xs text-[var(--ink-secondary)]">{formatIndex(num)}</span>
 									{#if !available}
 										<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
 											Indisponível
@@ -812,17 +814,17 @@
 								</div>
 
 								<h3
-									class="text-base font-semibold tracking-[-0.015em] leading-[1.25] text-[#F4F3EE] group-hover:text-white transition-colors mb-1.5 line-clamp-2 min-h-[2.5em]"
+									class="text-base font-semibold tracking-[-0.015em] leading-[1.25] text-[var(--ink-primary)] transition-colors mb-1.5 line-clamp-2 min-h-[2.5em]"
 								>
 									{item.title}
 								</h3>
 
-								<p class="font-mono-tech text-xs text-[#8A8A84] mb-3.5">
+								<p class="font-mono-tech text-xs text-[var(--ink-secondary)] mb-3.5">
 									{getDisplayCategory(item.category)}{item.size ? ` · ${item.size}` : ''} ·
-									<span class="text-[#F4F3EE] font-medium">{formatPrice(item.price)}</span>
+									<span class="text-[var(--ink-primary)] font-medium">{formatPrice(item.price)}</span>
 								</p>
 
-								<div class="relative aspect-[4/5] bg-[#0F0F0E] overflow-hidden border border-[#222220] mt-auto">
+								<div class="relative aspect-[4/5] bg-[var(--bg-surface)] overflow-hidden border border-[var(--border-hairline)] mt-auto">
 									{#if item.image_1 && !brokenImages[item.image_1]}
 										<img
 											src={item.image_1}
@@ -844,14 +846,14 @@
 										{/if}
 									{:else}
 										<div class="doodle-texture absolute inset-0 opacity-[0.05]"></div>
-										<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[#5A5A55]">
+										<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[var(--ink-muted)]">
 											Sem foto
 										</div>
 									{/if}
 
 									{#if !available}
-										<div class="absolute inset-0 bg-[#060606]/65 flex items-center justify-center">
-											<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#F4F3EE] border border-[#F4F3EE] px-2.5 py-1 bg-[#060606]">
+										<div class="absolute inset-0 bg-[var(--bg-canvas)]/75 flex items-center justify-center">
+											<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--ink-primary)] border border-[var(--ink-primary)] px-2.5 py-1 bg-[var(--bg-canvas)]">
 												Indisponível
 											</span>
 										</div>
@@ -866,7 +868,7 @@
 												onclick={(e) => toggleGarimpo(e, item)}
 												class="px-2.5 py-1 text-[11px] font-mono-tech border transition-colors cursor-pointer {inList
 													? 'bg-[#1E5645] text-[#F4F3EE] border-[#1E5645]'
-													: 'bg-[#060606]/90 text-[#F4F3EE] border-[#363632] hover:border-[#F4F3EE]'}"
+													: 'bg-[var(--badge-overlay-bg)] text-[var(--ink-primary)] border-[var(--border-strong)] hover:border-[var(--ink-primary)]'}"
 											>
 												{inList ? 'Na lista' : '+ Lista'}
 											</button>
@@ -883,14 +885,14 @@
 				{#each sortedProducts as item, idx (item.id)}
 					{@const available = isProductAvailable(item)}
 					{@const inList = isInGarimpoList(item.id, listItems)}
-					<article class="group flex flex-col">
+					<article class="catalog-card group flex flex-col">
 						<a
 							href={`/peca/${item.id}`}
 							onclick={(e) => handleProductLinkClick(e, item)}
 							class="flex flex-col flex-1"
 						>
 							<div class="flex items-center justify-between gap-2 mb-1.5">
-								<span class="font-mono-tech text-xs text-[#8A8A84]">{formatIndex(idx + 1)}</span>
+								<span class="font-mono-tech text-xs text-[var(--ink-secondary)]">{formatIndex(idx + 1)}</span>
 								{#if !available}
 									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
 										Indisponível
@@ -899,17 +901,17 @@
 							</div>
 
 							<h2
-								class="text-base font-semibold tracking-[-0.015em] leading-[1.25] text-[#F4F3EE] group-hover:text-white transition-colors mb-1.5 line-clamp-2 min-h-[2.5em]"
+								class="text-base font-semibold tracking-[-0.015em] leading-[1.25] text-[var(--ink-primary)] transition-colors mb-1.5 line-clamp-2 min-h-[2.5em]"
 							>
 								{item.title}
 							</h2>
 
-							<p class="font-mono-tech text-xs text-[#8A8A84] mb-3.5">
+							<p class="font-mono-tech text-xs text-[var(--ink-secondary)] mb-3.5">
 								{getDisplayCategory(item.category)}{item.size ? ` · ${item.size}` : ''} ·
-								<span class="text-[#F4F3EE] font-medium">{formatPrice(item.price)}</span>
+								<span class="text-[var(--ink-primary)] font-medium">{formatPrice(item.price)}</span>
 							</p>
 
-							<div class="relative aspect-[4/5] bg-[#0F0F0E] overflow-hidden border border-[#222220] mt-auto">
+							<div class="relative aspect-[4/5] bg-[var(--bg-surface)] overflow-hidden border border-[var(--border-hairline)] mt-auto">
 								{#if item.image_1 && !brokenImages[item.image_1]}
 									<img
 										src={item.image_1}
@@ -931,14 +933,14 @@
 									{/if}
 								{:else}
 									<div class="doodle-texture absolute inset-0 opacity-[0.05]"></div>
-									<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[#5A5A55]">
+									<div class="absolute inset-0 flex items-center justify-center font-mono-tech text-xs text-[var(--ink-muted)]">
 										Sem foto
 									</div>
 								{/if}
 
 								{#if !available}
-									<div class="absolute inset-0 bg-[#060606]/65 flex items-center justify-center">
-										<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#F4F3EE] border border-[#F4F3EE] px-2.5 py-1 bg-[#060606]">
+									<div class="absolute inset-0 bg-[var(--bg-canvas)]/75 flex items-center justify-center">
+										<span class="font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--ink-primary)] border border-[var(--ink-primary)] px-2.5 py-1 bg-[var(--bg-canvas)]">
 											Indisponível
 										</span>
 									</div>
@@ -953,7 +955,7 @@
 											onclick={(e) => toggleGarimpo(e, item)}
 											class="px-2.5 py-1 text-[11px] font-mono-tech border transition-colors cursor-pointer {inList
 												? 'bg-[#1E5645] text-[#F4F3EE] border-[#1E5645]'
-												: 'bg-[#060606]/90 text-[#F4F3EE] border-[#363632] hover:border-[#F4F3EE]'}"
+												: 'bg-[var(--badge-overlay-bg)] text-[var(--ink-primary)] border-[var(--border-strong)] hover:border-[var(--ink-primary)]'}"
 										>
 											{inList ? 'Na lista' : '+ Lista'}
 										</button>
@@ -967,11 +969,11 @@
 		{/if}
 	{:else}
 		<!-- ÍNDICE TÉCNICO MODE -->
-		<div class="border-t border-[#222220] overflow-x-auto">
+		<div class="border-t border-[var(--border-hairline)] overflow-x-auto">
 			<table class="w-full text-left border-collapse">
 				<thead>
-					<tr class="border-b border-[#222220] font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#5A5A55]">
-						<th class="py-3 pr-4 font-normal w-14">Nº</th>
+					<tr class="border-b border-[var(--border-hairline)] font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)]">
+						<th class="py-3 pr-3 font-normal w-14 sm:w-16">Foto</th>
 						<th class="py-3 pr-4 font-normal">Peça</th>
 						<th class="py-3 pr-4 font-normal hidden sm:table-cell">Categoria</th>
 						<th class="py-3 pr-4 font-normal hidden md:table-cell">Detalhes</th>
@@ -979,37 +981,59 @@
 						<th class="py-3 pl-4 font-normal text-right w-36">Ação</th>
 					</tr>
 				</thead>
-				<tbody class="divide-y divide-[#222220]">
-					{#each sortedProducts as item, idx (item.id)}
+				<tbody class="divide-y divide-[var(--border-hairline)]">
+					{#each sortedProducts as item (item.id)}
 						{@const available = isProductAvailable(item)}
 						{@const inList = isInGarimpoList(item.id, listItems)}
 						<tr
-							class="group hover:bg-[#0F0F0E] transition-colors"
+							class="group hover:bg-[var(--bg-surface)] transition-colors"
 							onmousemove={(e) => handleRowMouseMove(e, item)}
 							onmouseleave={() => (hoveredProduct = null)}
 						>
-							<td class="py-3.5 pr-4 font-mono-tech text-xs text-[#5A5A55] align-middle">
-								{formatIndex(idx + 1)}
+							<td class="py-2.5 pr-3 align-middle">
+								<a
+									href={`/peca/${item.id}`}
+									onclick={(e) => handleProductLinkClick(e, item)}
+									class="w-10 h-12 sm:w-11 sm:h-14 aspect-[4/5] bg-[var(--bg-surface)] border border-[var(--border-hairline)] overflow-hidden block shrink-0"
+									aria-label={`Abrir ${item.title}`}
+								>
+									{#if item.image_1 && !brokenImages[item.image_1]}
+										<img
+											src={item.image_1}
+											alt={buildProductAlt(item)}
+											width="44"
+											height="55"
+											loading="lazy"
+											decoding="async"
+											onerror={() => markImageBroken(item.image_1)}
+											class="w-full h-full object-cover"
+										/>
+									{:else}
+										<span class="w-full h-full flex items-center justify-center font-mono-tech text-[9px] text-[var(--ink-muted)]">
+											S/F
+										</span>
+									{/if}
+								</a>
 							</td>
 							<td class="py-3.5 pr-4 align-middle">
 								<a
 									href={`/peca/${item.id}`}
 									onclick={(e) => handleProductLinkClick(e, item)}
-									class="text-sm font-medium text-[#F4F3EE] group-hover:underline underline-offset-4 block"
+									class="text-sm font-medium text-[var(--ink-primary)] group-hover:underline underline-offset-4 block"
 								>
 									{item.title}
 								</a>
-								<span class="sm:hidden font-mono-tech text-[11px] text-[#8A8A84]">
+								<span class="sm:hidden font-mono-tech text-[11px] text-[var(--ink-secondary)]">
 									{getDisplayCategory(item.category)}{item.size ? ` · ${item.size}` : ''}
 								</span>
 							</td>
-							<td class="py-3.5 pr-4 font-mono-tech text-xs text-[#8A8A84] hidden sm:table-cell align-middle">
+							<td class="py-3.5 pr-4 font-mono-tech text-xs text-[var(--ink-secondary)] hidden sm:table-cell align-middle">
 								{getDisplayCategory(item.category)}
 							</td>
-							<td class="py-3.5 pr-4 font-mono-tech text-xs text-[#8A8A84] hidden md:table-cell align-middle">
+							<td class="py-3.5 pr-4 font-mono-tech text-xs text-[var(--ink-secondary)] hidden md:table-cell align-middle">
 								{[item.size ? `Tam. ${item.size}` : null, item.color || null].filter(Boolean).join(' · ') || '—'}
 							</td>
-							<td class="py-3.5 pr-4 font-mono-tech text-sm text-[#F4F3EE] text-right align-middle whitespace-nowrap">
+							<td class="py-3.5 pr-4 font-mono-tech text-sm text-[var(--ink-primary)] text-right align-middle whitespace-nowrap">
 								{formatPrice(item.price)}
 							</td>
 							<td class="py-3.5 pl-4 text-right align-middle whitespace-nowrap">
@@ -1020,7 +1044,7 @@
 											onclick={(e) => toggleGarimpo(e, item)}
 											class="px-2 py-1 text-[11px] font-mono-tech border transition-colors cursor-pointer {inList
 												? 'bg-[#1E5645] text-[#F4F3EE] border-[#1E5645]'
-												: 'border-[#222220] text-[#8A8A84] hover:border-[#F4F3EE] hover:text-[#F4F3EE]'}"
+												: 'border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]'}"
 										>
 											{inList ? 'Na lista' : '+ Lista'}
 										</button>
@@ -1030,7 +1054,7 @@
 									<a
 										href={`/peca/${item.id}`}
 										onclick={(e) => handleProductLinkClick(e, item)}
-										class="font-mono-tech text-xs text-[#F4F3EE] hover:underline underline-offset-4 px-1"
+										class="font-mono-tech text-xs text-[var(--ink-primary)] hover:underline underline-offset-4 px-1"
 										aria-label={`Ver ${item.title}`}
 									>
 										↗
@@ -1045,7 +1069,7 @@
 
 		{#if hoveredProduct && hoveredProduct.image_1 && !brokenImages[hoveredProduct.image_1]}
 			<div
-				class="hidden lg:block fixed z-[60] pointer-events-none w-[220px] h-[275px] bg-[#0F0F0E] border border-[#363632] overflow-hidden"
+				class="hidden lg:block fixed z-[60] pointer-events-none w-[220px] h-[275px] bg-[var(--bg-surface)] border border-[var(--border-strong)] overflow-hidden"
 				style={`left: ${previewX}px; top: ${previewY}px;`}
 			>
 				<img
@@ -1054,11 +1078,11 @@
 					onerror={() => markImageBroken(hoveredProduct?.image_1)}
 					class="w-full h-full object-cover"
 				/>
-				<div class="absolute inset-x-0 bottom-0 bg-[#060606]/90 border-t border-[#222220] px-2.5 py-1.5 flex items-center justify-between gap-2">
-					<span class="font-mono-tech text-[10px] text-[#8A8A84] truncate">
+				<div class="absolute inset-x-0 bottom-0 bg-[var(--badge-overlay-bg)] border-t border-[var(--border-hairline)] px-2.5 py-1.5 flex items-center justify-between gap-2">
+					<span class="font-mono-tech text-[10px] text-[var(--ink-secondary)] truncate">
 						{getDisplayCategory(hoveredProduct.category)}
 					</span>
-					<span class="font-mono-tech text-[11px] text-[#F4F3EE] shrink-0">
+					<span class="font-mono-tech text-[11px] text-[var(--ink-primary)] shrink-0">
 						{formatPrice(hoveredProduct.price)}
 					</span>
 				</div>

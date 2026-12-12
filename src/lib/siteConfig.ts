@@ -55,9 +55,9 @@ export const DEFAULT_HOME_BANNER: HomeBannerConfig = {
 	ctaHref: '#acervo',
 	secondaryCtaLabel: 'Grupo Valores Especiais',
 	secondaryCtaHref: BRAND_CHANNELS.whatsappGroup,
-	mediaType: 'video',
-	mediaUrl: '/brand/campaigns/aniversario-1-ano.mp4',
-	posterUrl: '/brand/campaigns/aniversario-1-ano-poster.jpg',
-	secondaryImageUrl: '/brand/campaigns/site-fresquinho.jpg',
+	mediaType: 'image',
+	mediaUrl: '/brand/campaigns/sabado-no-ar.webp',
+	posterUrl: '/brand/campaigns/sabado-no-ar.webp',
+	secondaryImageUrl: '/brand/campaigns/site-fresquinho.webp',
 	accentTone: 'burgundy'
 };

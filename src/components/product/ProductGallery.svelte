@@ -100,22 +100,22 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if images.length === 0}
-	<div class="relative aspect-[4/5] bg-[#0F0F0E] border border-[#222220] flex items-center justify-center overflow-hidden">
+	<div class="relative aspect-[4/5] bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex items-center justify-center overflow-hidden">
 		<div class="doodle-texture absolute inset-0 opacity-[0.05]"></div>
-		<span class="relative z-10 font-mono-tech text-xs text-[#5A5A55]">Sem fotografia cadastrada</span>
+		<span class="relative z-10 font-mono-tech text-xs text-[var(--ink-muted)]">Sem fotografia cadastrada</span>
 	</div>
 {:else}
 	<div class="space-y-3">
 		<!-- Main Stage -->
 		<div
-			class="relative aspect-[4/5] bg-[#0F0F0E] border border-[#222220] overflow-hidden group"
+			class="relative aspect-[4/5] bg-[var(--bg-surface)] border border-[var(--border-hairline)] overflow-hidden group"
 			ontouchstart={handleTouchStart}
 			ontouchend={handleTouchEnd}
 		>
 			{#if brokenImages[images[currentIndex]]}
 				<div class="relative w-full h-full flex items-center justify-center">
 					<div class="doodle-texture absolute inset-0 opacity-[0.05]"></div>
-					<span class="relative z-10 font-mono-tech text-xs text-[#5A5A55]">Imagem indisponível</span>
+					<span class="relative z-10 font-mono-tech text-xs text-[var(--ink-muted)]">Imagem indisponível</span>
 				</div>
 			{:else}
 				<button
@@ -137,7 +137,7 @@
 
 			{#if images.length > 1}
 				<div
-					class="absolute top-3 left-3 bg-[#060606]/85 border border-[#222220] px-2.5 py-1 font-mono-tech text-[11px] text-[#F4F3EE]"
+					class="absolute top-3 left-3 bg-[var(--badge-overlay-bg)] border border-[var(--border-hairline)] px-2.5 py-1 font-mono-tech text-[11px] text-[var(--ink-primary)]"
 				>
 					{String(currentIndex + 1).padStart(2, '0')} / {String(images.length).padStart(2, '0')}
 				</div>
@@ -145,7 +145,7 @@
 				<button
 					type="button"
 					onclick={prev}
-					class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-[#060606]/85 border border-[#363632] text-[#F4F3EE] hover:bg-[#F4F3EE] hover:text-[#060606] transition-colors flex items-center justify-center font-mono-tech text-sm cursor-pointer"
+					class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-[var(--badge-overlay-bg)] border border-[var(--border-strong)] text-[var(--ink-primary)] hover:bg-[var(--btn-primary-bg)] hover:text-[var(--btn-primary-text)] transition-colors flex items-center justify-center font-mono-tech text-sm cursor-pointer"
 					aria-label="Foto anterior"
 				>
 					←
@@ -153,7 +153,7 @@
 				<button
 					type="button"
 					onclick={next}
-					class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-[#060606]/85 border border-[#363632] text-[#F4F3EE] hover:bg-[#F4F3EE] hover:text-[#060606] transition-colors flex items-center justify-center font-mono-tech text-sm cursor-pointer"
+					class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-[var(--badge-overlay-bg)] border border-[var(--border-strong)] text-[var(--ink-primary)] hover:bg-[var(--btn-primary-bg)] hover:text-[var(--btn-primary-text)] transition-colors flex items-center justify-center font-mono-tech text-sm cursor-pointer"
 					aria-label="Próxima foto"
 				>
 					→
@@ -161,7 +161,7 @@
 			{/if}
 
 			<span
-				class="absolute bottom-3 right-3 bg-[#060606]/85 border border-[#222220] px-2.5 py-1 font-mono-tech text-[10px] uppercase tracking-wider text-[#8A8A84] pointer-events-none"
+				class="absolute bottom-3 right-3 bg-[var(--badge-overlay-bg)] border border-[var(--border-hairline)] px-2.5 py-1 font-mono-tech text-[10px] uppercase tracking-wider text-[var(--ink-secondary)] pointer-events-none"
 			>
 				Ampliar +
 			</span>
@@ -174,10 +174,10 @@
 					<button
 						type="button"
 						onclick={() => (currentIndex = idx)}
-						class="aspect-[4/5] bg-[#0F0F0E] border overflow-hidden transition-colors cursor-pointer {idx ===
+						class="aspect-[4/5] bg-[var(--bg-surface)] border overflow-hidden transition-colors cursor-pointer {idx ===
 						currentIndex
-							? 'border-[#F4F3EE]'
-							: 'border-[#222220] opacity-60 hover:opacity-100'}"
+							? 'border-[var(--ink-primary)]'
+							: 'border-[var(--border-hairline)] opacity-60 hover:opacity-100'}"
 						aria-label={`Ver imagem ${idx + 1}`}
 					>
 						<img src={img} alt={`${title} — miniatura ${idx + 1}`} class="w-full h-full object-cover" />
