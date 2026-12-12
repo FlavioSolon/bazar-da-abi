@@ -9,7 +9,7 @@ import {
 	isProductAvailable,
 	matchesCategory
 } from '../lib/catalog';
-import { getSiteUrl } from '../lib/seo';
+import { DEVELOPER_PROFILE, getSiteUrl } from '../lib/seo';
 
 export const GET: APIRoute = async ({ site }) => {
 	const siteUrl = getSiteUrl(site);
@@ -28,12 +28,14 @@ export const GET: APIRoute = async ({ site }) => {
 	});
 
 	const markdown = [
-		'# A Garagem — Loja & Bazar',
+		'# A Garagem Online — Loja & Bazar (Manaus, AM)',
 		'',
-		'> Curadoria independente de peças únicas, moda circular e achados novos em Manaus, Amazonas, com atendimento e reserva direta pelo WhatsApp.',
+		'> A Garagem Online (agaragem.online) é a loja e bazar independente de moda circular, roupas, calçados, acessórios e itens de casa em Manaus, Amazonas, ligada ao perfil oficial @agaragem_online (sem relação com lojas de peças automotivas).',
 		'',
 		'## Dados da Loja',
 		`- Site oficial: ${siteUrl}/`,
+		'- Nome / Marca: A Garagem Online — Loja & Bazar (@agaragem_online)',
+		'- Segmento: Moda circular, brechó curado, peças únicas, roupas, calçados e itens de casa (Manaus, AM — sem relação com autopeças)',
 		'- Cidade / Estado: Manaus, AM — Brasil',
 		`- Localização física (Google Maps): ${BRAND_CHANNELS.mapsLocation}`,
 		`- Peças disponíveis no acervo atual: ${activeCount}`,
@@ -43,10 +45,17 @@ export const GET: APIRoute = async ({ site }) => {
 		`- Instagram oficial: ${BRAND_CHANNELS.instagram}`,
 		'- Fluxo de compra: Seleção direta de 1 peça ou montagem da Lista de Garimpo no site e envio para o WhatsApp oficial, sem intermediários.',
 		'',
+		'## Desenvolvimento & Créditos Técnicos',
+		`- Desenvolvido por: ${DEVELOPER_PROFILE.name} (${DEVELOPER_PROFILE.url})`,
+		`- GitHub: ${DEVELOPER_PROFILE.github}`,
+		`- Instagram do desenvolvedor: ${DEVELOPER_PROFILE.instagram}`,
+		'- Stack: Astro SSR, Svelte, Cloudflare Workers e Supabase',
+		'',
 		'## Páginas Principais',
 		`- [Acervo Atual](${siteUrl}/): Catálogo completo em Grade Editorial e Índice Técnico com filtros na URL.`,
-		`- [Sobre a Garagem](${siteUrl}/sobre): História da loja física em Manaus, propósito missionário e perguntas frequentes.`,
+		`- [Sobre a Garagem](${siteUrl}/sobre): História da loja física em Manaus, propósito missionário, ficha técnica e perguntas frequentes.`,
 		`- [Inventário Completo para IA](${siteUrl}/llms-full.txt): Lista estruturada com todas as peças, preços em BRL, tamanhos e links diretos.`,
+		`- [Créditos Técnicos (humans.txt)](${siteUrl}/humans.txt): Ficha de autoria e desenvolvimento.`,
 		`- [Mapa do Site XML](${siteUrl}/sitemap.xml): Índice atualizado de URLs.`,
 		'',
 		'## Categorias do Acervo',

@@ -1,7 +1,7 @@
 {
-	"name": "A Garagem — Loja & Bazar",
+	"name": "A Garagem Online — Loja & Bazar",
 	"short_name": "A Garagem",
-	"description": "Loja e bazar de peças únicas garimpadas em Manaus, Amazonas.",
+	"description": "A Garagem Online (agaragem.online) — Loja e bazar de peças únicas e moda circular em Manaus, Amazonas.",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#FAF9F6",

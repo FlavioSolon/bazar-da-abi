@@ -34,19 +34,32 @@ const initialParams = {
 
 const activeCategoryTitle =
 	initialParams.categoria !== 'Todos'
-		? `${initialParams.categoria} — A Garagem | Peças Únicas em Manaus`
-		: 'A Garagem — Loja & Bazar de Peças Únicas em Manaus';
+		? `${initialParams.categoria} — A Garagem Online | Peças Únicas em Manaus`
+		: 'A Garagem Online — Loja & Bazar de Peças Únicas em Manaus';
 
 const description =
-	'Acervo independente de peças únicas, moda circular e garimpos selecionados em Manaus, AM. Veja fotos reais e reserve direto pelo WhatsApp.';
+	'A Garagem Online (agaragem.online) é a loja e bazar independente em Manaus, AM: peças únicas, moda circular, roupas, calçados e reserva direta pelo WhatsApp.';
+
+const hasExtraHomeFilters = Boolean(
+	initialParams.q ||
+		initialParams.tamanho ||
+		initialParams.precoMax ||
+		initialParams.ordem !== 'newest' ||
+		initialParams.view !== 'grade'
+);
+
+const canonicalUrl =
+	initialParams.categoria !== 'Todos' && !hasExtraHomeFilters
+		? `${siteUrl}/?categoria=${encodeURIComponent(initialParams.categoria)}`
+		: `${siteUrl}/`;
 ---
 
 <BaseLayout
 	title={activeCategoryTitle}
 	description={description}
-	canonicalUrl={`${siteUrl}/`}
+	canonicalUrl={canonicalUrl}
 	ogImage="/brand/og-cover.png"
-	ogImageAlt="A Garagem — Loja & Bazar de Peças Únicas em Manaus"
+	ogImageAlt="A Garagem Online — Loja & Bazar de Peças Únicas em Manaus"
 	jsonLd={buildHomeJsonLd(siteUrl, products)}
 	searchProducts={products}
 >

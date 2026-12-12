@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { BRAND_CHANNELS } from '../../lib/catalog';
+import { DEVELOPER_PROFILE } from '../../lib/seo';
 
 const currentYear = new Date().getFullYear();
 ---
@@ -34,8 +35,8 @@ const currentYear = new Date().getFullYear();
 					/>
 				</a>
 				<p class="text-sm text-[var(--ink-secondary)] max-w-sm leading-relaxed">
-					Loja e bazar de peças únicas garimpadas em Manaus, Amazonas. Moda circular, curadoria
-					independente e atendimento direto.
+					A Garagem Online é a loja e bazar de peças únicas garimpadas em Manaus, Amazonas. Moda circular,
+					curadoria independente e atendimento direto.
 				</p>
 			</div>
 
@@ -130,19 +131,19 @@ const currentYear = new Date().getFullYear();
 			<span>&copy; {currentYear} A Garagem — Manaus, AM</span>
 
 			<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[var(--ink-secondary)]">
-				<span>Desenvolvido com amor</span>
+				<span>Desenvolvido com amor por <strong class="font-medium text-[var(--ink-primary)]">{DEVELOPER_PROFILE.name}</strong></span>
 				<span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
 				<a
-					href="https://flaviosolon.com"
+					href={DEVELOPER_PROFILE.url}
 					target="_blank"
-					rel="noopener noreferrer"
+					rel="noopener author"
 					class="hover:text-[var(--ink-primary)] transition-colors"
 				>
 					flaviosolon.com ↗
 				</a>
 				<span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
 				<a
-					href="https://github.com/flaviosolon"
+					href={DEVELOPER_PROFILE.github}
 					target="_blank"
 					rel="noopener noreferrer"
 					class="hover:text-[var(--ink-primary)] transition-colors"
@@ -151,7 +152,7 @@ const currentYear = new Date().getFullYear();
 				</a>
 				<span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
 				<a
-					href="https://instagram.com/flaviosolon_"
+					href={DEVELOPER_PROFILE.instagram}
 					target="_blank"
 					rel="noopener noreferrer"
 					class="hover:text-[var(--ink-primary)] transition-colors"

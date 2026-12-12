@@ -4,33 +4,29 @@ import { getSiteUrl } from '../lib/seo';
 export const GET: APIRoute = async ({ site }) => {
 	const siteUrl = getSiteUrl(site);
 
-	const body = [
-		'User-agent: *',
+	const agents = [
+		'*',
+		'Googlebot',
+		'Google-Extended',
+		'OAI-SearchBot',
+		'GPTBot',
+		'ChatGPT-User',
+		'PerplexityBot',
+		'ClaudeBot',
+		'Claude-SearchBot',
+		'Applebot'
+	];
+
+	const blocks = agents.flatMap((agent) => [
+		`User-agent: ${agent}`,
 		'Allow: /',
 		'Disallow: /admin',
 		'Disallow: /api/',
 		'Disallow: /login',
-		'',
-		'User-agent: Googlebot',
-		'Allow: /',
-		'',
-		'User-agent: OAI-SearchBot',
-		'Allow: /',
-		'',
-		'User-agent: GPTBot',
-		'Allow: /',
-		'',
-		'User-agent: PerplexityBot',
-		'Allow: /',
-		'',
-		'User-agent: ClaudeBot',
-		'Allow: /',
-		'',
-		'User-agent: Applebot',
-		'Allow: /',
-		'',
-		`Sitemap: ${siteUrl}/sitemap.xml`
-	].join('\n');
+		''
+	]);
+
+	const body = [...blocks, `Sitemap: ${siteUrl}/sitemap.xml`].join('\n');
 
 	return new Response(body, {
 		status: 200,

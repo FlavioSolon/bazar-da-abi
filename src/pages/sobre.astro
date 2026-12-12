@@ -11,11 +11,11 @@ const siteUrl = getSiteUrl(Astro.site);
 ---
 
 <BaseLayout
-	title="Sobre — A Garagem | Loja & Bazar em Manaus"
-	description="Conheça a história da A Garagem em Manaus, Amazonas: venda de garagem real, moda circular, peças únicas e reserva direta pelo WhatsApp."
+	title="Sobre — A Garagem Online | Loja & Bazar em Manaus"
+	description="Conheça A Garagem Online (agaragem.online) em Manaus, Amazonas: venda de garagem real, moda circular, peças únicas e reserva direta pelo WhatsApp."
 	canonicalUrl={`${siteUrl}/sobre`}
 	ogImage="/brand/og-cover.png"
-	ogImageAlt="Sobre A Garagem — Loja & Bazar em Manaus"
+	ogImageAlt="Sobre A Garagem Online — Loja & Bazar em Manaus"
 	jsonLd={buildSobreJsonLd(siteUrl)}
 	searchProducts={products}
 >
@@ -92,6 +92,39 @@ const siteUrl = getSiteUrl(Astro.site);
 							</div>
 						</li>
 					</ol>
+				</div>
+
+				<!-- Ficha Técnica -->
+				<div class="border-t border-[var(--border-hairline)] pt-8 space-y-4">
+					<h2 class="font-mono-tech text-xs uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
+						Ficha Técnica
+					</h2>
+					<dl class="border-y border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)] text-xs sm:text-sm">
+						<div class="py-3 grid grid-cols-12 gap-4 items-baseline">
+							<dt class="col-span-4 font-mono-tech text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+								Marca
+							</dt>
+							<dd class="col-span-8 text-[var(--ink-primary)]">
+								A Garagem Online — Loja &amp; Bazar (@agaragem_online)
+							</dd>
+						</div>
+						<div class="py-3 grid grid-cols-12 gap-4 items-baseline">
+							<dt class="col-span-4 font-mono-tech text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+								Segmento
+							</dt>
+							<dd class="col-span-8 text-[var(--ink-body)]">
+								Moda circular, brechó curado, peças novas e itens de casa (Manaus, AM)
+							</dd>
+						</div>
+						<div class="py-3 grid grid-cols-12 gap-4 items-baseline">
+							<dt class="col-span-4 font-mono-tech text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+								Site oficial
+							</dt>
+							<dd class="col-span-8 font-mono-tech text-[var(--ink-primary)]">
+								agaragem.online
+							</dd>
+						</div>
+					</dl>
 				</div>
 
 				<!-- Direct Channels -->

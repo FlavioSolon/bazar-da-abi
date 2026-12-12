@@ -8,7 +8,7 @@ import {
 	getOriginLabel,
 	isProductAvailable
 } from '../lib/catalog';
-import { FAQ_ITEMS, getSiteUrl, inferItemConditionLabel } from '../lib/seo';
+import { DEVELOPER_PROFILE, FAQ_ITEMS, getSiteUrl, inferItemConditionLabel } from '../lib/seo';
 
 export const GET: APIRoute = async ({ site }) => {
 	const siteUrl = getSiteUrl(site);
@@ -40,7 +40,9 @@ export const GET: APIRoute = async ({ site }) => {
 	const faqBlocks = FAQ_ITEMS.map((item) => `### ${item.question}\n${item.answer}`);
 
 	const markdown = [
-		'# A Garagem — Inventário Completo & Contexto (Manaus, AM)',
+		'# A Garagem Online — Loja & Bazar (Manaus, AM)',
+		'',
+		'> A Garagem Online (agaragem.online) é a loja e bazar independente de moda circular, roupas, calçados, acessórios e itens de casa em Manaus, Amazonas, ligada ao Instagram @agaragem_online (sem relação com lojas de peças automotivas).',
 		'',
 		`Atualizado em: ${new Date().toISOString()}`,
 		`Site oficial: ${siteUrl}/`,
@@ -48,7 +50,13 @@ export const GET: APIRoute = async ({ site }) => {
 		`Grupo Valores Especiais (WhatsApp): ${BRAND_CHANNELS.whatsappGroup}`,
 		`Canal de Novidades (WhatsApp): ${BRAND_CHANNELS.whatsappChannel}`,
 		`Localização física (Google Maps): ${BRAND_CHANNELS.mapsLocation}`,
-		`Instagram: ${BRAND_CHANNELS.instagram}`,
+		`Instagram oficial: ${BRAND_CHANNELS.instagram}`,
+		'',
+		'## Desenvolvimento & Créditos Técnicos',
+		`- Desenvolvido por: ${DEVELOPER_PROFILE.name} (${DEVELOPER_PROFILE.url})`,
+		`- GitHub: ${DEVELOPER_PROFILE.github}`,
+		`- Instagram do desenvolvedor: ${DEVELOPER_PROFILE.instagram}`,
+		'- Stack: Astro SSR, Svelte, Cloudflare Workers e Supabase',
 		'',
 		`## Peças no Acervo (${products.length})`,
 		'',

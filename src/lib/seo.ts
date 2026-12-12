@@ -11,12 +11,25 @@ import {
 
 export const DEFAULT_SITE_URL = 'https://agaragem.online';
 
+export const DEVELOPER_PROFILE = {
+	name: 'Flávio Sólon',
+	url: 'https://flaviosolon.com',
+	github: 'https://github.com/flaviosolon',
+	instagram: 'https://instagram.com/flaviosolon_',
+	jobTitle: 'Desenvolvedor Full-Stack & Design Engineer'
+} as const;
+
 export interface FaqItem {
 	question: string;
 	answer: string;
 }
 
 export const FAQ_ITEMS: FaqItem[] = [
+	{
+		question: 'O que é A Garagem Online (agaragem.online)?',
+		answer:
+			'A Garagem Online (agaragem.online) é o catálogo digital oficial da A Garagem — Loja & Bazar em Manaus, Amazonas, ligada ao Instagram @agaragem_online. Reúne peças únicas de moda circular, roupas, calçados, acessórios e itens de casa com reserva direta pelo WhatsApp, apoiando projetos missionários no Amazonas (sem relação com lojas de peças automotivas).'
+	},
 	{
 		question: 'Como comprar ou reservar uma peça na A Garagem?',
 		answer:
@@ -82,30 +95,74 @@ export function buildProductAlt(product: Product, suffix?: string): string {
 	return parts.join(' — ');
 }
 
+export function buildCreatorPersonNode() {
+	return {
+		'@type': 'Person',
+		'@id': `${DEVELOPER_PROFILE.url}/#person`,
+		name: DEVELOPER_PROFILE.name,
+		alternateName: ['Flavio Solon', 'flaviosolon'],
+		url: DEVELOPER_PROFILE.url,
+		jobTitle: DEVELOPER_PROFILE.jobTitle,
+		sameAs: [
+			DEVELOPER_PROFILE.url,
+			DEVELOPER_PROFILE.github,
+			DEVELOPER_PROFILE.instagram
+		]
+	};
+}
+
 export function buildOrganizationNode(siteUrl: string) {
 	return {
-		'@type': ['Organization', 'ClothingStore', 'LocalBusiness'],
+		'@type': ['Organization', 'ClothingStore', 'LocalBusiness', 'Store'],
 		'@id': `${siteUrl}/#organization`,
-		name: 'A Garagem — Loja & Bazar',
-		alternateName: 'A Garagem',
-		url: siteUrl,
+		name: 'A Garagem Online — Loja & Bazar',
+		legalName: 'A Garagem — Loja & Bazar',
+		alternateName: ['A Garagem', 'A Garagem Online', 'A Garagem Manaus', 'agaragem.online', '@agaragem_online'],
+		url: `${siteUrl}/`,
+		mainEntityOfPage: `${siteUrl}/sobre`,
 		logo: {
 			'@type': 'ImageObject',
-			url: `${siteUrl}/brand/logo-agaragem.png`
+			url: `${siteUrl}/brand/logo-agaragem-dark.png`,
+			width: 560,
+			height: 229
 		},
-		image: `${siteUrl}/brand/og-cover.png`,
+		image: {
+			'@type': 'ImageObject',
+			url: `${siteUrl}/brand/og-cover.png`,
+			width: 1200,
+			height: 630
+		},
 		description:
-			'Loja e bazar independente em Manaus, Amazonas, com curadoria de peças únicas, moda circular e atendimento direto pelo WhatsApp.',
+			'A Garagem Online (agaragem.online) é a loja e bazar independente em Manaus, Amazonas, dedicada a moda circular, roupas, calçados, itens de casa e peças únicas com reserva direta pelo WhatsApp.',
+		disambiguatingDescription:
+			'Loja e bazar independente de moda circular, brechó curado e peças únicas em Manaus, Amazonas (agaragem.online / @agaragem_online). Não relacionada a lojas de peças ou acessórios automotivos.',
+		foundingDate: '2025',
+		foundingLocation: {
+			'@type': 'Place',
+			name: 'Manaus, Amazonas, Brasil'
+		},
 		address: {
 			'@type': 'PostalAddress',
 			addressLocality: 'Manaus',
 			addressRegion: 'AM',
 			addressCountry: 'BR'
 		},
-		areaServed: 'Manaus, Amazonas',
+		areaServed: [
+			{ '@type': 'City', name: 'Manaus' },
+			{ '@type': 'State', name: 'Amazonas' },
+			{ '@type': 'Country', name: 'Brasil' }
+		],
 		hasMap: BRAND_CHANNELS.mapsLocation,
 		priceRange: '$',
-		knowsAbout: ['Moda circular', 'Bazar em Manaus', 'Peças únicas', 'Brechó curado', 'Roupas e calçados'],
+		knowsAbout: [
+			'Moda circular',
+			'Bazar em Manaus',
+			'Brechó online em Manaus',
+			'Venda de garagem em Manaus',
+			'Peças únicas',
+			'Roupas e calçados',
+			'Itens de casa'
+		],
 		contactPoint: {
 			'@type': 'ContactPoint',
 			contactType: 'customer service',
@@ -113,7 +170,12 @@ export function buildOrganizationNode(siteUrl: string) {
 			areaServed: 'BR',
 			url: BRAND_CHANNELS.whatsappSupport
 		},
-		sameAs: [BRAND_CHANNELS.instagram, BRAND_CHANNELS.whatsappChannel, BRAND_CHANNELS.whatsappGroup]
+		sameAs: [
+			BRAND_CHANNELS.instagram,
+			BRAND_CHANNELS.whatsappChannel,
+			BRAND_CHANNELS.whatsappGroup,
+			BRAND_CHANNELS.mapsLocation
+		]
 	};
 }
 
@@ -122,9 +184,14 @@ export function buildWebSiteNode(siteUrl: string) {
 		'@type': 'WebSite',
 		'@id': `${siteUrl}/#website`,
 		url: siteUrl,
-		name: 'A Garagem — Loja & Bazar',
+		name: 'A Garagem Online — Loja & Bazar',
+		alternateName: ['A Garagem', 'A Garagem Online', 'agaragem.online', 'A Garagem Manaus'],
+		description:
+			'Catálogo digital oficial da A Garagem — Loja & Bazar em Manaus, Amazonas. Peças únicas, moda circular e reserva direta pelo WhatsApp.',
 		inLanguage: 'pt-BR',
 		publisher: { '@id': `${siteUrl}/#organization` },
+		creator: { '@id': `${DEVELOPER_PROFILE.url}/#person` },
+		author: { '@id': `${DEVELOPER_PROFILE.url}/#person` },
 		potentialAction: {
 			'@type': 'SearchAction',
 			target: {
@@ -157,16 +224,18 @@ export function buildHomeJsonLd(siteUrl: string, products: Product[]) {
 		'@context': 'https://schema.org',
 		'@graph': [
 			buildOrganizationNode(siteUrl),
+			buildCreatorPersonNode(),
 			buildWebSiteNode(siteUrl),
 			{
 				'@type': 'CollectionPage',
 				'@id': `${siteUrl}/#webpage`,
 				url: `${siteUrl}/`,
-				name: 'A Garagem — Loja & Bazar de Peças Únicas em Manaus',
+				name: 'A Garagem Online — Loja & Bazar de Peças Únicas em Manaus',
 				description:
 					'Acervo curado de peças únicas garimpadas em Manaus, Amazonas. Moda circular, roupas, calçados e achados com reserva direta no WhatsApp.',
 				isPartOf: { '@id': `${siteUrl}/#website` },
 				about: { '@id': `${siteUrl}/#organization` },
+				creator: { '@id': `${DEVELOPER_PROFILE.url}/#person` },
 				inLanguage: 'pt-BR',
 				mainEntity: {
 					'@type': 'ItemList',
@@ -194,6 +263,7 @@ export function buildProductJsonLd(siteUrl: string, product: Product, productUrl
 		'@context': 'https://schema.org',
 		'@graph': [
 			buildOrganizationNode(siteUrl),
+			buildCreatorPersonNode(),
 			buildWebSiteNode(siteUrl),
 			{
 				'@type': 'Product',
@@ -269,16 +339,18 @@ export function buildSobreJsonLd(siteUrl: string) {
 		'@context': 'https://schema.org',
 		'@graph': [
 			buildOrganizationNode(siteUrl),
+			buildCreatorPersonNode(),
 			buildWebSiteNode(siteUrl),
 			{
 				'@type': 'AboutPage',
 				'@id': `${pageUrl}#webpage`,
 				url: pageUrl,
-				name: 'Sobre — A Garagem | Loja & Bazar em Manaus',
+				name: 'Sobre — A Garagem Online | Loja & Bazar em Manaus',
 				description:
-					'História e funcionamento da A Garagem em Manaus, Amazonas: venda de garagem real, moda circular e garimpos com propósito missionário.',
+					'História e funcionamento da A Garagem Online em Manaus, Amazonas: venda de garagem real, moda circular e garimpos com propósito missionário.',
 				isPartOf: { '@id': `${siteUrl}/#website` },
 				about: { '@id': `${siteUrl}/#organization` },
+				creator: { '@id': `${DEVELOPER_PROFILE.url}/#person` },
 				inLanguage: 'pt-BR'
 			},
 			{
