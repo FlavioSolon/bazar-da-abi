@@ -22,6 +22,9 @@ function extractBucketKey(bucket: string, url: string | null | undefined): strin
 
 function resolveImageMeta(file: File): { contentType: string; ext: string } {
 	const nameExt = file.name.split('.').pop()?.toLowerCase() || '';
+	if (file.type === 'image/avif' || nameExt === 'avif') {
+		return { contentType: 'image/avif', ext: 'avif' };
+	}
 	if (file.type === 'image/webp' || nameExt === 'webp') {
 		return { contentType: 'image/webp', ext: 'webp' };
 	}

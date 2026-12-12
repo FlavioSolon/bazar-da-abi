@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import { BRAND_CHANNELS } from '../../lib/catalog';
 
 const currentYear = new Date().getFullYear();
@@ -13,21 +14,23 @@ const currentYear = new Date().getFullYear();
 		<div class="grid grid-cols-1 md:grid-cols-12 gap-10">
 			<div class="md:col-span-5 space-y-4">
 				<a href="/" class="inline-block" aria-label="A Garagem">
-					<img
-						src="/brand/logo-agaragem-dark.png"
+					<Image
+						src="/brand/logo-agaragem-dark.webp"
 						alt="a garagem loja e bazar"
 						class="logo-for-light h-9 w-auto"
-						width="160"
-						height="42"
+						width={88}
+						height={36}
 						loading="lazy"
+						decoding="async"
 					/>
-					<img
-						src="/brand/logo-agaragem.png"
+					<Image
+						src="/brand/logo-agaragem.webp"
 						alt="a garagem loja e bazar"
 						class="logo-for-dark h-9 w-auto"
-						width="160"
-						height="42"
+						width={88}
+						height={36}
 						loading="lazy"
+						decoding="async"
 					/>
 				</a>
 				<p class="text-sm text-[var(--ink-secondary)] max-w-sm leading-relaxed">

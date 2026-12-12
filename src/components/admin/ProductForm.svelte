@@ -124,8 +124,8 @@
 
 	async function optimizeImageForUpload(file: File): Promise<File> {
 		try {
-			const maxW = 1200;
-			const maxH = 1500;
+			const maxW = 1000;
+			const maxH = 1250;
 			let sourceWidth = 0;
 			let sourceHeight = 0;
 			let drawSource: CanvasImageSource;
@@ -174,11 +174,11 @@
 			const encode = (mime: string, quality: number) =>
 				new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, quality));
 
-			let blob = await encode('image/webp', 0.85);
+			let blob = await encode('image/webp', 0.8);
 			let outExt = 'webp';
 			let outMime = 'image/webp';
 			if (!blob || blob.size === 0 || blob.type !== 'image/webp') {
-				blob = await encode('image/jpeg', 0.85);
+				blob = await encode('image/jpeg', 0.82);
 				outExt = 'jpg';
 				outMime = 'image/jpeg';
 			}

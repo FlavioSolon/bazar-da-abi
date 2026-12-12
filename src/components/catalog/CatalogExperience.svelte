@@ -652,8 +652,8 @@
 									<img
 										src={item.image_1}
 										alt={buildProductAlt(item)}
-										loading="eager"
-										fetchpriority="high"
+										loading={showHomeBanner ? 'lazy' : 'eager'}
+										fetchpriority={showHomeBanner ? undefined : 'high'}
 										decoding="async"
 										onerror={() => markImageBroken(item.image_1)}
 										class="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
@@ -741,7 +741,7 @@
 									<img
 										src={item.image_1}
 										alt={buildProductAlt(item)}
-										loading="eager"
+										loading={showHomeBanner ? 'lazy' : 'eager'}
 										decoding="async"
 										onerror={() => markImageBroken(item.image_1)}
 										class="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
@@ -916,7 +916,7 @@
 									<img
 										src={item.image_1}
 										alt={buildProductAlt(item)}
-										loading={idx < 4 ? 'eager' : 'lazy'}
+										loading={!showHomeBanner && idx < 4 ? 'eager' : 'lazy'}
 										decoding="async"
 										onerror={() => markImageBroken(item.image_1)}
 										class="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
@@ -982,7 +982,7 @@
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-[var(--border-hairline)]">
-					{#each sortedProducts as item (item.id)}
+					{#each sortedProducts as item, idx (item.id)}
 						{@const available = isProductAvailable(item)}
 						{@const inList = isInGarimpoList(item.id, listItems)}
 						<tr
@@ -1003,7 +1003,7 @@
 											alt={buildProductAlt(item)}
 											width="44"
 											height="55"
-											loading="lazy"
+											loading={!showHomeBanner && idx < 4 ? 'eager' : 'lazy'}
 											decoding="async"
 											onerror={() => markImageBroken(item.image_1)}
 											class="w-full h-full object-cover"
