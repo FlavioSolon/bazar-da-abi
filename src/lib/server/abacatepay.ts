@@ -156,10 +156,11 @@ export async function createHostedCheckout(params: {
 }): Promise<AbacatePayCheckout> {
 	const cleanSiteUrl = params.siteUrl.replace(/\/$/, '');
 	const abacateCustomer = await upsertAbacateCustomer(params.customer);
+	const uniqueOrderTag = `${params.orderCode}-${params.orderId.replace(/-/g, '').slice(0, 8)}`;
 
 	const productPromises = params.items.map((item) =>
 		createAbacateProduct({
-			externalId: `${params.orderCode}-p${item.productId}`,
+			externalId: `${uniqueOrderTag}-p${item.productId}`,
 			name: item.title,
 			priceCents: item.priceCents,
 			description: `Peca A Garagem (${params.orderCode})`,
@@ -170,7 +171,7 @@ export async function createHostedCheckout(params: {
 	if (params.shippingAmountCents > 0) {
 		productPromises.push(
 			createAbacateProduct({
-				externalId: `${params.orderCode}-frete`,
+				externalId: `${uniqueOrderTag}-frete`,
 				name: params.shippingLabel,
 				priceCents: params.shippingAmountCents,
 				description: `Entrega local em Manaus (${params.orderCode})`
