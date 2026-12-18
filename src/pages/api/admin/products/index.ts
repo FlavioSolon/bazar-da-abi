@@ -1,7 +1,17 @@
 import type { APIRoute } from 'astro';
+import { formatCep, isValidCep, normalizeCep } from '../../../../lib/checkout';
 import { getAllAdminProducts } from '../../../../lib/server/products';
+import { getStoreSettings } from '../../../../lib/server/storeSettings';
 import { getSupabaseAdminClient } from '../../../../lib/server/supabase';
 import { deleteProductImageByUrl, uploadProductImage } from '../../../../lib/server/storage';
+
+function parsePositiveInt(val: FormDataEntryValue | null): number | null {
+	if (val === null || val === undefined) return null;
+	const s = val.toString().trim();
+	if (!s) return null;
+	const n = Number.parseInt(s, 10);
+	return Number.isFinite(n) && n > 0 ? n : null;
+}
 
 export const GET: APIRoute = async () => {
 	const { products, error } = await getAllAdminProducts();
@@ -19,6 +29,7 @@ export const GET: APIRoute = async () => {
 
 export const POST: APIRoute = async ({ request }) => {
 	try {
+		const settings = await getStoreSettings();
 		const formData = await request.formData();
 		const title = formData.get('title')?.toString().trim() || '';
 		const price = formData.get('price')?.toString().trim() || '';
@@ -31,7 +42,24 @@ export const POST: APIRoute = async ({ request }) => {
 		const length_cm = formData.get('length_cm')?.toString().trim() || null;
 		const quantityRaw = parseInt(formData.get('quantity')?.toString() || '1', 10);
 		const quantity = Number.isFinite(quantityRaw) && quantityRaw >= 0 ? quantityRaw : 1;
-		const origin_zip = formData.get('origin_zip')?.toString().trim() || '69000-000';
+
+		const rawOriginCep = normalizeCep(
+			formData.get('origin_cep')?.toString() || formData.get('origin_zip')?.toString()
+		);
+		const origin_cep = isValidCep(rawOriginCep) ? rawOriginCep : settings.defaultOriginCep;
+		const origin_zip = formatCep(origin_cep);
+
+		const allow_local_delivery =
+			formData.has('allow_local_delivery')
+				? formData.get('allow_local_delivery')?.toString() !== 'false'
+				: true;
+		const allow_national_shipping =
+			formData.get('allow_national_shipping')?.toString() === 'true';
+
+		const weight_g = parsePositiveInt(formData.get('weight_g'));
+		const package_width_cm = parsePositiveInt(formData.get('package_width_cm'));
+		const package_height_cm = parsePositiveInt(formData.get('package_height_cm'));
+		const package_length_cm = parsePositiveInt(formData.get('package_length_cm'));
 
 		const image1File = formData.get('image_1') as File | null;
 		const image2File = formData.get('image_2') as File | null;
@@ -66,29 +94,52 @@ export const POST: APIRoute = async ({ request }) => {
 		}
 
 		const supabase = getSupabaseAdminClient();
-		const { data, error } = await supabase
+		const baseRow = {
+			title,
+			price,
+			image_1,
+			image_2,
+			image_3,
+			buy_link,
+			category,
+			description,
+			size,
+			color,
+			width,
+			length_cm,
+			quantity,
+			origin_zip,
+			is_visible: true
+		};
+
+		let { data, error } = await supabase
 			.from('products')
 			.insert([
 				{
-					title,
-					price,
-					image_1,
-					image_2,
-					image_3,
-					buy_link,
-					category,
-					description,
-					size,
-					color,
-					width,
-					length_cm,
-					quantity,
-					origin_zip,
-					is_visible: true
+					...baseRow,
+					owner_type: 'store',
+					origin_cep,
+					allow_local_delivery,
+					allow_national_shipping,
+					weight_g,
+					package_width_cm,
+					package_height_cm,
+					package_length_cm
 				}
 			])
 			.select('*')
 			.single();
+
+		// Graceful fallback if new shipping columns haven't been migrated yet
+		if (error && (error.code === 'PGRST204' || /column .* does not exist/i.test(error.message))) {
+			const fallback = await supabase
+				.from('products')
+				.insert([baseRow])
+				.select('*')
+				.single();
+			data = fallback.data;
+			error = fallback.error;
+		}
 
 		if (error) {
 			console.error('Error creating product:', error);

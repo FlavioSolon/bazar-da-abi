@@ -262,21 +262,21 @@
 </script>
 
 <div class="space-y-8">
-	<form onsubmit={handleSubmit} class="bg-[#121212] border border-[#242424] p-5 sm:p-6 space-y-6">
-		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#242424] pb-4">
+	<form onsubmit={handleSubmit} class="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 sm:p-6 space-y-6">
+		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
 			<div>
-				<p class="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#8A8A84]">
+				<p class="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-secondary)]">
 					Destaque da Home (clique na logo)
 				</p>
-				<h2 class="text-base font-semibold tracking-tight text-[#F4F3EE] mt-0.5">
+				<h2 class="text-base font-semibold tracking-tight text-[var(--ink-primary)] mt-0.5">
 					Editar banner editorial de campanha
 				</h2>
 			</div>
 
 			<div class="flex flex-wrap items-center gap-3">
-				<label class="inline-flex items-center gap-2.5 border border-[#242424] bg-[#0A0A0A] px-3 py-2 cursor-pointer">
-					<input type="checkbox" bind:checked={enabled} class="accent-[#F4F3EE]" />
-					<span class="font-mono-tech text-xs text-[#F4F3EE]">
+				<label class="inline-flex items-center gap-2.5 border border-[var(--border-hairline)] bg-[var(--bg-sheet)] px-3 py-2 cursor-pointer">
+					<input type="checkbox" bind:checked={enabled} class="accent-[var(--ink-primary)]" />
+					<span class="font-mono-tech text-xs text-[var(--ink-primary)]">
 						{enabled ? 'Banner ativo na Home' : 'Banner oculto'}
 					</span>
 				</label>
@@ -285,7 +285,7 @@
 					type="button"
 					disabled={isResetting || isSaving}
 					onclick={handleResetCampaign}
-					class="px-3.5 py-2 border border-[#363632] hover:border-[#F4F3EE] font-mono-tech text-xs text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer disabled:opacity-50"
+					class="px-3.5 py-2 border border-[var(--border-strong)] hover:border-[var(--ink-primary)] font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer disabled:opacity-50"
 				>
 					{isResetting ? 'Restaurando...' : 'Restaurar Campanha 1 Ano'}
 				</button>
@@ -299,7 +299,7 @@
 					<div class="sm:col-span-8">
 						<label
 							for="banner-eyebrow"
-							class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+							class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 						>
 							Etiqueta / Selo Superior
 						</label>
@@ -308,21 +308,21 @@
 							type="text"
 							bind:value={eyebrow}
 							placeholder="Ex.: Destaque · 1 Ano de A Garagem"
-							class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm text-[#F4F3EE] focus:outline-none"
+							class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
 						/>
 					</div>
 
 					<div class="sm:col-span-4">
 						<label
 							for="banner-tone"
-							class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+							class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 						>
 							Tom Atmosférico
 						</label>
 						<select
 							id="banner-tone"
 							bind:value={accentTone}
-							class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm text-[#F4F3EE] focus:outline-none"
+							class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
 						>
 							<option value="burgundy">Bordô (1 Ano)</option>
 							<option value="olive">Verde Oliva</option>
@@ -334,7 +334,7 @@
 				<div>
 					<label
 						for="banner-title"
-						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 					>
 						Título Principal
 					</label>
@@ -344,14 +344,14 @@
 						bind:value={title}
 						required
 						placeholder="Ex.: Um ano de bazar — e o presente é de vocês."
-						class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm text-[#F4F3EE] focus:outline-none"
+						class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
 					/>
 				</div>
 
 				<div>
 					<label
 						for="banner-subtitle"
-						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 					>
 						Texto de Apoio
 					</label>
@@ -360,15 +360,15 @@
 						rows="3"
 						bind:value={subtitle}
 						placeholder="Descrição curta da campanha ou coleção em destaque..."
-						class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm text-[#F4F3EE] focus:outline-none"
+						class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
 					></textarea>
 				</div>
 
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#242424]">
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--border-hairline)]">
 					<div>
 						<label
 							for="banner-cta-label"
-							class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+							class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 						>
 							Botão Principal (Texto)
 						</label>
@@ -377,13 +377,13 @@
 							type="text"
 							bind:value={ctaLabel}
 							required
-							class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2 text-sm text-[#F4F3EE] focus:outline-none"
+							class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:outline-none"
 						/>
 					</div>
 					<div>
 						<label
 							for="banner-cta-href"
-							class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+							class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 						>
 							Botão Principal (Link)
 						</label>
@@ -393,17 +393,17 @@
 							bind:value={ctaHref}
 							required
 							placeholder="#acervo ou URL completa"
-							class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2 text-sm font-mono-tech text-[#F4F3EE] focus:outline-none"
+							class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm font-mono-tech text-[var(--ink-primary)] focus:outline-none"
 						/>
 					</div>
 				</div>
 
-				<div class="space-y-3 pt-2 border-t border-[#242424]">
+				<div class="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 						<div>
 							<label
 								for="banner-sec-label"
-								class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+								class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 							>
 								Botão Secundário (Opcional)
 							</label>
@@ -412,13 +412,13 @@
 								type="text"
 								bind:value={secondaryCtaLabel}
 								placeholder="Ex.: Grupo Valores Especiais"
-								class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2 text-sm text-[#F4F3EE] focus:outline-none"
+								class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:outline-none"
 							/>
 						</div>
 						<div>
 							<label
 								for="banner-sec-href"
-								class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+								class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 							>
 								Botão Secundário (Link)
 							</label>
@@ -427,40 +427,40 @@
 								type="text"
 								bind:value={secondaryCtaHref}
 								placeholder="https://..."
-								class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2 text-sm font-mono-tech text-[#F4F3EE] focus:outline-none"
+								class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm font-mono-tech text-[var(--ink-primary)] focus:outline-none"
 							/>
 						</div>
 					</div>
 
 					<div class="flex flex-wrap items-center gap-1.5">
-						<span class="font-mono-tech text-[10px] uppercase tracking-wider text-[#5A5A55] mr-1">
+						<span class="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--ink-muted)] mr-1">
 							Atalhos oficiais:
 						</span>
 						<button
 							type="button"
 							onclick={() => applyQuickSecondary('Grupo Valores Especiais', BRAND_CHANNELS.whatsappGroup)}
-							class="px-2 py-1 border border-[#242424] hover:border-[#F4F3EE] font-mono-tech text-[10px] text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer"
+							class="px-2 py-1 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] font-mono-tech text-[10px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
 						>
 							Grupo
 						</button>
 						<button
 							type="button"
 							onclick={() => applyQuickSecondary('Canal de Novidades', BRAND_CHANNELS.whatsappChannel)}
-							class="px-2 py-1 border border-[#242424] hover:border-[#F4F3EE] font-mono-tech text-[10px] text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer"
+							class="px-2 py-1 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] font-mono-tech text-[10px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
 						>
 							Canal
 						</button>
 						<button
 							type="button"
 							onclick={() => applyQuickSecondary('Atendimento WhatsApp', BRAND_CHANNELS.whatsappSupport)}
-							class="px-2 py-1 border border-[#242424] hover:border-[#F4F3EE] font-mono-tech text-[10px] text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer"
+							class="px-2 py-1 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] font-mono-tech text-[10px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
 						>
 							Atendimento
 						</button>
 						<button
 							type="button"
 							onclick={() => applyQuickSecondary('Ver Localização', BRAND_CHANNELS.mapsLocation)}
-							class="px-2 py-1 border border-[#242424] hover:border-[#F4F3EE] font-mono-tech text-[10px] text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer"
+							class="px-2 py-1 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] font-mono-tech text-[10px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
 						>
 							Maps
 						</button>
@@ -469,11 +469,11 @@
 			</div>
 
 			<!-- Media Uploads -->
-			<div class="lg:col-span-5 space-y-4 border-t lg:border-t-0 lg:border-l border-[#242424] pt-4 lg:pt-0 lg:pl-6">
+			<div class="lg:col-span-5 space-y-4 border-t lg:border-t-0 lg:border-l border-[var(--border-hairline)] pt-4 lg:pt-0 lg:pl-6">
 				<div>
 					<label
 						for="banner-media-file"
-						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 					>
 						Mídia Principal (Foto ou Vídeo MP4/WebM)
 					</label>
@@ -482,9 +482,9 @@
 						type="file"
 						accept="image/*,video/mp4,video/webm"
 						onchange={handleMediaSelect}
-						class="w-full text-xs font-mono-tech text-[#8A8A84] file:mr-3 file:py-2 file:px-3 file:border file:border-[#363632] file:bg-[#0A0A0A] file:text-[#F4F3EE] file:cursor-pointer"
+						class="w-full text-xs font-mono-tech text-[var(--ink-secondary)] file:mr-3 file:py-2 file:px-3 file:border file:border-[var(--border-strong)] file:bg-[var(--bg-sheet)] file:text-[var(--ink-primary)] file:cursor-pointer"
 					/>
-					<p class="font-mono-tech text-[10px] text-[#5A5A55] mt-1 truncate">
+					<p class="font-mono-tech text-[10px] text-[var(--ink-muted)] mt-1 truncate">
 						Atual: {mediaFile ? mediaFile.name : banner.mediaUrl}
 					</p>
 				</div>
@@ -493,7 +493,7 @@
 					<div>
 						<label
 							for="banner-poster-file"
-							class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+							class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 						>
 							Capa do Vídeo / Poster (Opcional)
 						</label>
@@ -502,15 +502,15 @@
 							type="file"
 							accept="image/*"
 							onchange={handlePosterSelect}
-							class="w-full text-xs font-mono-tech text-[#8A8A84] file:mr-3 file:py-2 file:px-3 file:border file:border-[#363632] file:bg-[#0A0A0A] file:text-[#F4F3EE] file:cursor-pointer"
+							class="w-full text-xs font-mono-tech text-[var(--ink-secondary)] file:mr-3 file:py-2 file:px-3 file:border file:border-[var(--border-strong)] file:bg-[var(--bg-sheet)] file:text-[var(--ink-primary)] file:cursor-pointer"
 						/>
 					</div>
 				{/if}
 
-				<div class="pt-2 border-t border-[#242424]">
+				<div class="pt-2 border-t border-[var(--border-hairline)]">
 					<label
 						for="banner-sec-file"
-						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 					>
 						Foto Editorial de Apoio (Díptico Desktop)
 					</label>
@@ -519,23 +519,23 @@
 						type="file"
 						accept="image/*"
 						onchange={handleSecondarySelect}
-						class="w-full text-xs font-mono-tech text-[#8A8A84] file:mr-3 file:py-2 file:px-3 file:border file:border-[#363632] file:bg-[#0A0A0A] file:text-[#F4F3EE] file:cursor-pointer"
+						class="w-full text-xs font-mono-tech text-[var(--ink-secondary)] file:mr-3 file:py-2 file:px-3 file:border file:border-[var(--border-strong)] file:bg-[var(--bg-sheet)] file:text-[var(--ink-primary)] file:cursor-pointer"
 					/>
 					{#if secondaryPreviewUrl}
 						<label class="inline-flex items-center gap-2 mt-2 cursor-pointer">
 							<input type="checkbox" bind:checked={removeSecondaryImage} class="accent-[#E03E2D]" />
-							<span class="font-mono-tech text-[11px] text-[#8A8A84]">
+							<span class="font-mono-tech text-[11px] text-[var(--ink-secondary)]">
 								Remover imagem secundária (usar quadro único)
 							</span>
 						</label>
 					{/if}
 				</div>
 
-				<div class="pt-4 border-t border-[#242424] flex flex-wrap justify-end gap-3">
+				<div class="pt-4 border-t border-[var(--border-hairline)] flex flex-wrap justify-end gap-3">
 					<button
 						type="submit"
 						disabled={isSaving || isResetting}
-						class="w-full sm:w-auto px-6 py-3 bg-[#F4F3EE] text-[#060606] hover:bg-white text-xs font-semibold tracking-tight disabled:opacity-50 cursor-pointer"
+						class="w-full sm:w-auto px-6 py-3 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] text-xs font-semibold tracking-tight disabled:opacity-50 cursor-pointer"
 					>
 						{isSaving ? 'Salvando Banner...' : 'Salvar Alterações no Banner'}
 					</button>
@@ -545,8 +545,8 @@
 	</form>
 
 	<!-- Live Editorial Preview -->
-	<div class="border border-[#242424] bg-[#060606]">
-		<div class="px-4 py-2.5 border-b border-[#242424] bg-[#121212] flex items-center justify-between font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#8A8A84]">
+	<div class="border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+		<div class="px-4 py-2.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
 			<span>Pré-visualização na Home</span>
 			<span>{enabled ? 'Visível quando o visitante está em Todos / Home' : 'Oculto na vitrine'}</span>
 		</div>

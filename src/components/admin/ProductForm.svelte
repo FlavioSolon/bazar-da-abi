@@ -7,10 +7,16 @@
 		SHOE_SIZES,
 		getDisplayCategory
 	} from '../../lib/catalog';
+	import {
+		DEFAULT_STORE_SETTINGS,
+		formatCep,
+		type PublicStoreSettings
+	} from '../../lib/checkout';
 
 	interface Props {
 		editingProduct?: Product | null;
 		categories?: string[];
+		storeSettings?: PublicStoreSettings;
 		onCancel: () => void;
 		onSaved: (product: Product, isEdit: boolean) => void;
 		onError: (msg: string) => void;
@@ -19,6 +25,7 @@
 	let {
 		editingProduct = null,
 		categories = [...CANONICAL_CATEGORIES],
+		storeSettings = DEFAULT_STORE_SETTINGS,
 		onCancel,
 		onSaved,
 		onError
@@ -34,7 +41,13 @@
 	let width = $state('');
 	let length_cm = $state('');
 	let quantity = $state(1);
-	let origin_zip = $state('69000-000');
+	let origin_zip = $state('69093-415');
+	let allow_local_delivery = $state(true);
+	let allow_national_shipping = $state(false);
+	let weight_g = $state('');
+	let package_width_cm = $state('');
+	let package_height_cm = $state('');
+	let package_length_cm = $state('');
 	let buy_link = $state(`https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`);
 
 	let previewUrls = $state<[string, string, string]>(['', '', '']);
@@ -53,7 +66,13 @@
 			width = editingProduct.width || '';
 			length_cm = editingProduct.length_cm || '';
 			quantity = editingProduct.quantity ?? 1;
-			origin_zip = editingProduct.origin_zip || '69000-000';
+			origin_zip = formatCep(editingProduct.origin_cep || editingProduct.origin_zip || storeSettings.defaultOriginCep);
+			allow_local_delivery = editingProduct.allow_local_delivery !== false;
+			allow_national_shipping = editingProduct.allow_national_shipping === true;
+			weight_g = editingProduct.weight_g ? String(editingProduct.weight_g) : '';
+			package_width_cm = editingProduct.package_width_cm ? String(editingProduct.package_width_cm) : '';
+			package_height_cm = editingProduct.package_height_cm ? String(editingProduct.package_height_cm) : '';
+			package_length_cm = editingProduct.package_length_cm ? String(editingProduct.package_length_cm) : '';
 			buy_link = editingProduct.buy_link || `https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`;
 			previewUrls = [
 				editingProduct.image_1 || '',
@@ -72,7 +91,13 @@
 			width = '';
 			length_cm = '';
 			quantity = 1;
-			origin_zip = '69000-000';
+			origin_zip = formatCep(storeSettings.defaultOriginCep);
+			allow_local_delivery = true;
+			allow_national_shipping = false;
+			weight_g = '';
+			package_width_cm = '';
+			package_height_cm = '';
+			package_length_cm = '';
 			buy_link = `https://wa.me/${DEFAULT_WHATSAPP_NUMBER}`;
 			previewUrls = ['', '', ''];
 			selectedFiles = [null, null, null];
@@ -232,7 +257,14 @@
 			fd.set('width', width.trim());
 			fd.set('length_cm', length_cm.trim());
 			fd.set('quantity', String(quantity));
-			fd.set('origin_zip', origin_zip.trim() || '69000-000');
+			fd.set('origin_zip', origin_zip.trim() || formatCep(storeSettings.defaultOriginCep));
+			fd.set('origin_cep', (origin_zip.trim() || storeSettings.defaultOriginCep).replace(/\D/g, ''));
+			fd.set('allow_local_delivery', String(allow_local_delivery));
+			fd.set('allow_national_shipping', String(allow_national_shipping));
+			if (weight_g.trim()) fd.set('weight_g', weight_g.trim());
+			if (package_width_cm.trim()) fd.set('package_width_cm', package_width_cm.trim());
+			if (package_height_cm.trim()) fd.set('package_height_cm', package_height_cm.trim());
+			if (package_length_cm.trim()) fd.set('package_length_cm', package_length_cm.trim());
 			fd.set('buy_link', buy_link.trim());
 
 			for (const idx of [0, 1, 2] as const) {
@@ -279,14 +311,14 @@
 
 <form
 	onsubmit={handleSubmit}
-	class="bg-[#121212] border border-[#242424] p-5 sm:p-6 space-y-6 mb-6"
+	class="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 sm:p-6 space-y-6 mb-6"
 >
-	<div class="flex items-center justify-between border-b border-[#242424] pb-4">
+	<div class="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
 		<div>
-			<p class="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#8A8A84]">
+			<p class="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-secondary)]">
 				{editingProduct ? `Editando #${editingProduct.id}` : 'Novo registro'}
 			</p>
-			<h2 class="text-lg font-semibold text-[#F4F3EE]">
+			<h2 class="text-lg font-semibold text-[var(--ink-primary)]">
 				{editingProduct ? editingProduct.title : 'Cadastrar Peça no Acervo'}
 			</h2>
 		</div>
@@ -294,7 +326,7 @@
 		<button
 			type="button"
 			onclick={onCancel}
-			class="font-mono-tech text-xs text-[#8A8A84] hover:text-[#F4F3EE] border border-[#242424] px-3 py-1.5 cursor-pointer"
+			class="font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-[var(--border-hairline)] px-3 py-1.5 cursor-pointer"
 		>
 			Cancelar ×
 		</button>
@@ -302,7 +334,7 @@
 
 	<!-- Images -->
 	<div class="space-y-2">
-		<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#8A8A84]">
+		<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
 			Fotografias (convertidas para WEBP 800×1000 no servidor)
 		</p>
 		<div class="grid grid-cols-3 gap-3 max-w-xl">
@@ -311,7 +343,7 @@
 				<div class="relative">
 					<label class="block cursor-pointer group">
 						<div
-							class="aspect-[4/5] bg-[#0A0A0A] border border-dashed border-[#363632] group-hover:border-[#F4F3EE] transition-colors overflow-hidden flex items-center justify-center relative"
+							class="aspect-[4/5] bg-[var(--bg-sheet)] border border-dashed border-[var(--border-strong)] group-hover:border-[var(--ink-primary)] transition-colors overflow-hidden flex items-center justify-center relative"
 						>
 							{#if previewUrls[slotIdx]}
 								<img
@@ -320,14 +352,14 @@
 									class="w-full h-full object-cover"
 								/>
 								<span
-									class="absolute bottom-2 right-2 bg-[#0A0A0A]/90 border border-[#363632] px-2 py-0.5 font-mono-tech text-[10px] text-[#F4F3EE] opacity-0 group-hover:opacity-100 transition-opacity"
+									class="absolute bottom-2 right-2 bg-[var(--badge-overlay-bg)] border border-[var(--border-strong)] px-2 py-0.5 font-mono-tech text-[10px] text-[var(--ink-primary)] opacity-0 group-hover:opacity-100 transition-opacity"
 								>
 									Trocar
 								</span>
 							{:else}
 								<div class="text-center px-2">
-									<span class="block font-mono-tech text-sm text-[#5A5A55] mb-1">+</span>
-									<span class="font-mono-tech text-[10px] uppercase tracking-wider text-[#8A8A84]">
+									<span class="block font-mono-tech text-sm text-[var(--ink-muted)] mb-1">+</span>
+									<span class="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--ink-secondary)]">
 										{slotIdx === 0 ? 'Principal *' : `Foto ${slotIdx + 1}`}
 									</span>
 								</div>
@@ -345,7 +377,7 @@
 						<button
 							type="button"
 							onclick={() => clearOptionalImage(slotIdx as 1 | 2)}
-							class="mt-1 w-full py-1 font-mono-tech text-[10px] text-[#8A8A84] hover:text-[#E03E2D] border border-[#242424] bg-[#0A0A0A] cursor-pointer"
+							class="mt-1 w-full py-1 font-mono-tech text-[10px] text-[var(--ink-secondary)] hover:text-[#E03E2D] border border-[var(--border-hairline)] bg-[var(--bg-sheet)] cursor-pointer"
 						>
 							Remover foto
 						</button>
@@ -358,7 +390,7 @@
 	<!-- Primary Row -->
 	<div class="grid grid-cols-1 md:grid-cols-12 gap-4">
 		<div class="md:col-span-6 space-y-1.5">
-			<label for="adm-title" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
+			<label for="adm-title" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 				Título da peça *
 			</label>
 			<input
@@ -367,12 +399,12 @@
 				bind:value={title}
 				required
 				placeholder="Ex: Camisa Linho Vintage"
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 			/>
 		</div>
 
 		<div class="md:col-span-3 space-y-1.5">
-			<label for="adm-price" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
+			<label for="adm-price" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 				Preço *
 			</label>
 			<input
@@ -381,12 +413,12 @@
 				bind:value={price}
 				required
 				placeholder="45,00"
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm font-mono-tech text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm font-mono-tech text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 			/>
 		</div>
 
 		<div class="md:col-span-3 space-y-1.5">
-			<label for="adm-qty" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
+			<label for="adm-qty" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 				Quantidade *
 			</label>
 			<input
@@ -395,7 +427,7 @@
 				min="0"
 				bind:value={quantity}
 				required
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm font-mono-tech text-[#F4F3EE] focus:outline-none"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm font-mono-tech text-[var(--ink-primary)] focus:outline-none"
 			/>
 		</div>
 	</div>
@@ -403,20 +435,20 @@
 	<!-- Category + Specs -->
 	<div class="grid grid-cols-1 md:grid-cols-12 gap-4">
 		<div class="md:col-span-4 space-y-1.5">
-			<label for="adm-cat" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
+			<label for="adm-cat" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 				Categoria *
 			</label>
 			<input
 				type="text"
 				bind:value={catSearch}
 				placeholder="Filtrar categoria..."
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-1.5 text-xs text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none mb-1.5"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-1.5 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none mb-1.5"
 			/>
 			<select
 				id="adm-cat"
 				bind:value={category}
 				required
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm text-[#F4F3EE] focus:outline-none"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
 			>
 				<option value="" disabled>Selecione...</option>
 				{#each formCategories as cat}
@@ -426,13 +458,13 @@
 		</div>
 
 		<div class="md:col-span-2 space-y-1.5">
-			<label for="adm-size" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
+			<label for="adm-size" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 				Tamanho
 			</label>
 			<select
 				id="adm-size"
 				bind:value={size}
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm text-[#F4F3EE] focus:outline-none"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
 			>
 				<option value="">Nenhum</option>
 				<optgroup label="Roupas">
@@ -450,7 +482,7 @@
 		</div>
 
 		<div class="md:col-span-2 space-y-1.5">
-			<label for="adm-color" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
+			<label for="adm-color" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 				Cor
 			</label>
 			<input
@@ -458,12 +490,12 @@
 				type="text"
 				bind:value={color}
 				placeholder="Preto / Cru"
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 			/>
 		</div>
 
 		<div class="md:col-span-2 space-y-1.5">
-			<label for="adm-width" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
+			<label for="adm-width" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 				Largura
 			</label>
 			<input
@@ -471,12 +503,12 @@
 				type="text"
 				bind:value={width}
 				placeholder="Ex: 52cm"
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm font-mono-tech text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm font-mono-tech text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 			/>
 		</div>
 
 		<div class="md:col-span-2 space-y-1.5">
-			<label for="adm-len" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
+			<label for="adm-len" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 				Comprimento
 			</label>
 			<input
@@ -484,7 +516,7 @@
 				type="text"
 				bind:value={length_cm}
 				placeholder="Ex: 70cm"
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm font-mono-tech text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm font-mono-tech text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 			/>
 		</div>
 	</div>
@@ -492,7 +524,7 @@
 	<!-- Description & Metadata -->
 	<div class="grid grid-cols-1 md:grid-cols-12 gap-4">
 		<div class="md:col-span-6 space-y-1.5">
-			<label for="adm-desc" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
+			<label for="adm-desc" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 				Descrição / Estado da peça
 			</label>
 			<textarea
@@ -500,25 +532,12 @@
 				rows="3"
 				bind:value={description}
 				placeholder="Detalhes de tecido, conservação ou medidas..."
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none resize-y"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none resize-y"
 			></textarea>
 		</div>
 
-		<div class="md:col-span-3 space-y-1.5">
-			<label for="adm-zip" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
-				CEP de origem
-			</label>
-			<input
-				id="adm-zip"
-				type="text"
-				bind:value={origin_zip}
-				placeholder="69000-000"
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm font-mono-tech text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
-			/>
-		</div>
-
-		<div class="md:col-span-3 space-y-1.5">
-			<label for="adm-wa" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]">
+		<div class="md:col-span-6 space-y-1.5">
+			<label for="adm-wa" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 				Link WhatsApp *
 			</label>
 			<input
@@ -526,23 +545,109 @@
 				type="text"
 				bind:value={buy_link}
 				required
-				class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm font-mono-tech text-[#F4F3EE] focus:outline-none"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm font-mono-tech text-[var(--ink-primary)] focus:outline-none"
 			/>
 		</div>
 	</div>
 
-	<div class="pt-4 border-t border-[#242424] flex items-center justify-end gap-3">
+	<!-- Logistics & Origin (Checkout + Standby National/Split) -->
+	<div class="border-t border-[var(--border-hairline)] pt-5 space-y-4">
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
+				Logística e Origem
+			</p>
+			<span class="font-mono-tech text-[10px] text-[var(--ink-muted)]">
+				Lançamento Manaus · Envio nacional &amp; parceiros em standby
+			</span>
+		</div>
+
+		<div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+			<div class="md:col-span-3 space-y-1.5">
+				<label for="adm-zip" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
+					CEP de origem *
+				</label>
+				<input
+					id="adm-zip"
+					type="text"
+					value={origin_zip}
+					oninput={(e) => (origin_zip = formatCep((e.currentTarget as HTMLInputElement).value))}
+					placeholder="69093-415"
+					class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm font-mono-tech text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
+				/>
+			</div>
+
+			<div class="md:col-span-4 space-y-1.5">
+				<label for="adm-owner" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
+					Origem do produto
+				</label>
+				<select
+					id="adm-owner"
+					class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
+				>
+					<option value="store" selected>A Garagem (Loja própria)</option>
+					<option value="partner" disabled={!storeSettings.splitEnabled}>
+						Parceiro (Standby — split desativado)
+					</option>
+				</select>
+			</div>
+
+			<div class="md:col-span-5 space-y-2.5 pt-1">
+				<label class="flex items-start gap-2.5 cursor-pointer">
+					<input type="checkbox" bind:checked={allow_local_delivery} class="mt-0.5 accent-[var(--ink-primary)]" />
+					<span class="text-xs text-[var(--ink-primary)] leading-snug">
+						Entrega local (gerenciada pelo dono do produto)
+					</span>
+				</label>
+
+				<label class="flex items-start gap-2.5 cursor-pointer">
+					<input type="checkbox" bind:checked={allow_national_shipping} class="mt-0.5 accent-[var(--ink-primary)]" />
+					<span class="text-xs text-[var(--ink-secondary)] leading-snug">
+						Envio para outras regiões do Brasil
+						<span class="block font-mono-tech text-[10px] text-[var(--ink-muted)]">
+							Será ativado quando o envio nacional sair de standby
+						</span>
+					</span>
+				</label>
+			</div>
+		</div>
+
+		<details class="border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
+			<summary class="font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] cursor-pointer select-none">
+				Dimensões (standby frete nacional)
+			</summary>
+			<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3">
+				<div class="space-y-1">
+					<label for="adm-wg" class="block font-mono-tech text-[10px] uppercase text-[var(--ink-muted)]">Peso (g)</label>
+					<input id="adm-wg" type="number" min="1" bind:value={weight_g} placeholder="350" class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] px-2.5 py-2 text-xs font-mono-tech text-[var(--ink-primary)]" />
+				</div>
+				<div class="space-y-1">
+					<label for="adm-pw" class="block font-mono-tech text-[10px] uppercase text-[var(--ink-muted)]">Largura (cm)</label>
+					<input id="adm-pw" type="number" min="1" bind:value={package_width_cm} placeholder="25" class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] px-2.5 py-2 text-xs font-mono-tech text-[var(--ink-primary)]" />
+				</div>
+				<div class="space-y-1">
+					<label for="adm-ph" class="block font-mono-tech text-[10px] uppercase text-[var(--ink-muted)]">Altura (cm)</label>
+					<input id="adm-ph" type="number" min="1" bind:value={package_height_cm} placeholder="6" class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] px-2.5 py-2 text-xs font-mono-tech text-[var(--ink-primary)]" />
+				</div>
+				<div class="space-y-1">
+					<label for="adm-pl" class="block font-mono-tech text-[10px] uppercase text-[var(--ink-muted)]">Comprimento (cm)</label>
+					<input id="adm-pl" type="number" min="1" bind:value={package_length_cm} placeholder="32" class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] px-2.5 py-2 text-xs font-mono-tech text-[var(--ink-primary)]" />
+				</div>
+			</div>
+		</details>
+	</div>
+
+	<div class="pt-4 border-t border-[var(--border-hairline)] flex items-center justify-end gap-3">
 		<button
 			type="button"
 			onclick={onCancel}
-			class="px-4 py-2.5 border border-[#242424] text-xs font-mono-tech text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer"
+			class="px-4 py-2.5 border border-[var(--border-hairline)] text-xs font-mono-tech text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
 		>
 			Cancelar
 		</button>
 		<button
 			type="submit"
 			disabled={isSubmitting}
-			class="px-6 py-2.5 bg-[#F4F3EE] text-[#060606] hover:bg-white text-xs font-semibold tracking-tight disabled:opacity-50 cursor-pointer"
+			class="px-6 py-2.5 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] text-xs font-semibold tracking-tight disabled:opacity-50 cursor-pointer"
 		>
 			{isSubmitting
 				? 'Salvando...'

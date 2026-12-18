@@ -43,7 +43,7 @@ export const GET: APIRoute = async ({ site }) => {
 		`- Grupo Valores Especiais (WhatsApp): ${BRAND_CHANNELS.whatsappGroup}`,
 		`- Canal de Novidades (WhatsApp): ${BRAND_CHANNELS.whatsappChannel}`,
 		`- Instagram oficial: ${BRAND_CHANNELS.instagram}`,
-		'- Fluxo de compra: Seleção direta de 1 peça ou montagem da Lista de Garimpo no site e envio para o WhatsApp oficial, sem intermediários.',
+		'- Fluxo de compra: Checkout online via AbacatePay (Pix e cartão) com reserva temporária contra venda duplicada e entrega padrão em Manaus (AM) a R$ 15,00; dúvidas e consultas fora de Manaus via WhatsApp oficial.',
 		'',
 		'## Desenvolvimento & Créditos Técnicos',
 		`- Desenvolvido por: ${DEVELOPER_PROFILE.name} (${DEVELOPER_PROFILE.url})`,

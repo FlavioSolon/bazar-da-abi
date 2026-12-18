@@ -76,5 +76,8 @@ create table if not exists public.sales (
 alter table public.sales enable row level security;
 create policy "Enable all access for all users (DEV ONLY)" on public.sales for all using (true) with check (true);
 
+-- NOTE: Checkout AbacatePay v2, reservas atômicas e configurações de frete/split standby
+-- estão na migration idempotente em supabase/migrations/20261217_abacatepay_checkout.sql
+
 -- Reload schema cache to apply changes automatically
 NOTIFY pgrst, 'reload_schema';

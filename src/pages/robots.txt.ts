@@ -23,6 +23,8 @@ export const GET: APIRoute = async ({ site }) => {
 		'Disallow: /admin',
 		'Disallow: /api/',
 		'Disallow: /login',
+		'Disallow: /checkout',
+		'Disallow: /pedido/',
 		''
 	]);
 

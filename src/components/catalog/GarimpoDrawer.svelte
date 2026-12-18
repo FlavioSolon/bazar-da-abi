@@ -212,16 +212,22 @@
 					</div>
 
 					<a
-						href={whatsappUrl}
-						target="_blank"
-						rel="noopener noreferrer"
+						href="/checkout"
+						onclick={closeDrawer}
 						class="w-full py-3.5 px-4 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] text-sm font-semibold tracking-tight flex items-center justify-center gap-2 transition-colors"
 					>
-						Enviar Lista pelo WhatsApp ↗
+						Ir para o Checkout ↗
 					</a>
 
-					<div class="flex items-center justify-between text-xs text-[var(--ink-muted)]">
-						<span>Confirmação direta com a curadoria</span>
+					<div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+						<a
+							href={whatsappUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="font-mono-tech text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline underline-offset-4"
+						>
+							Dúvidas pelo WhatsApp ↗
+						</a>
 						<button
 							type="button"
 							onclick={clearGarimpo}

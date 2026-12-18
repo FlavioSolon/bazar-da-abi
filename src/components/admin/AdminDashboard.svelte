@@ -8,6 +8,12 @@
 		matchesCategory
 	} from '../../lib/catalog';
 	import {
+		DEFAULT_STORE_SETTINGS,
+		isProductReserved,
+		type AdminOrder,
+		type PublicStoreSettings
+	} from '../../lib/checkout';
+	import {
 		buildDefaultCategories,
 		DEFAULT_HOME_BANNER,
 		type CategoryItem,
@@ -15,28 +21,60 @@
 	} from '../../lib/siteConfig';
 	import BannerEditor from './BannerEditor.svelte';
 	import CategoryManager from './CategoryManager.svelte';
+	import OrdersManager from './OrdersManager.svelte';
 	import ProductForm from './ProductForm.svelte';
 	import ReorderGrid from './ReorderGrid.svelte';
+	import StoreSettingsPanel from './StoreSettingsPanel.svelte';
 
 	interface Props {
 		initialAuthenticated?: boolean;
 		initialProducts?: Product[];
 		initialCategories?: CategoryItem[];
 		initialBanner?: HomeBannerConfig;
+		initialOrders?: AdminOrder[];
+		initialSettings?: PublicStoreSettings;
 	}
 
 	let {
 		initialAuthenticated = false,
 		initialProducts = [],
 		initialCategories = buildDefaultCategories(),
-		initialBanner = DEFAULT_HOME_BANNER
+		initialBanner = DEFAULT_HOME_BANNER,
+		initialOrders = [],
+		initialSettings = DEFAULT_STORE_SETTINGS
 	}: Props = $props();
 
 	let authenticated = $state(untrack(() => initialAuthenticated));
 	let products = $state<Product[]>(untrack(() => initialProducts));
 	let categories = $state<CategoryItem[]>(untrack(() => initialCategories));
 	let banner = $state<HomeBannerConfig>(untrack(() => initialBanner));
-	let activeTab = $state<'inventory' | 'categories' | 'banner'>('inventory');
+	let orders = $state<AdminOrder[]>(untrack(() => initialOrders));
+	let storeSettings = $state<PublicStoreSettings>(untrack(() => initialSettings));
+	let activeTab = $state<'inventory' | 'categories' | 'banner' | 'orders' | 'settings'>('inventory');
+	let theme = $state<'light' | 'dark'>('light');
+
+	$effect(() => {
+		if (typeof document !== 'undefined') {
+			theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+		}
+	});
+
+	function toggleTheme() {
+		const next: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
+		theme = next;
+		if (next === 'dark') {
+			document.documentElement.dataset.theme = 'dark';
+		} else {
+			delete document.documentElement.dataset.theme;
+		}
+		const meta = document.getElementById('theme-color-meta');
+		if (meta) {
+			meta.setAttribute('content', next === 'dark' ? '#060606' : '#FAF9F6');
+		}
+		try {
+			localStorage.setItem('agaragem_theme', next);
+		} catch {}
+	}
 
 	// Auth Gate State
 	let passwordInput = $state('');
@@ -159,6 +197,22 @@
 		}
 	}
 
+	async function fetchAdminOrders() {
+		const res = await fetch('/api/admin/orders?status=all');
+		const json = await safeJson<{ orders?: AdminOrder[] }>(res);
+		if (res.ok && json?.orders) {
+			orders = json.orders;
+		}
+	}
+
+	async function fetchAdminSettings() {
+		const res = await fetch('/api/admin/settings');
+		const json = await safeJson<{ settings?: PublicStoreSettings }>(res);
+		if (res.ok && json?.settings) {
+			storeSettings = json.settings;
+		}
+	}
+
 	async function handleLogin(e: SubmitEvent) {
 		e.preventDefault();
 		if (loginLoading) return;
@@ -178,7 +232,13 @@
 			}
 			authenticated = true;
 			passwordInput = '';
-			await Promise.all([fetchAdminProducts(), fetchAdminCategories(), fetchAdminBanner()]);
+			await Promise.all([
+				fetchAdminProducts(),
+				fetchAdminCategories(),
+				fetchAdminBanner(),
+				fetchAdminOrders(),
+				fetchAdminSettings()
+			]);
 		} catch {
 			authError = 'Erro de conexão ao autenticar.';
 		} finally {
@@ -301,24 +361,30 @@
 
 {#if !authenticated}
 	<!-- LOGIN GATE -->
-	<div class="min-h-screen bg-[#0A0A0A] flex items-center justify-center p-4">
-		<div class="w-full max-w-sm bg-[#121212] border border-[#242424] p-8 space-y-6">
-			<div class="space-y-2 border-b border-[#242424] pb-5">
-				<img
-					src="/brand/logo-agaragem.png"
-					alt="a garagem"
-					class="h-8 w-auto block"
-				/>
-				<p class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#8A8A84] pt-1">
-					Painel Administrativo
-				</p>
+	<div class="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center p-4">
+		<div class="w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-8 space-y-6">
+			<div class="space-y-2 border-b border-[var(--border-hairline)] pb-5 flex items-start justify-between gap-3">
+				<div>
+					<img src="/brand/logo-agaragem-dark.webp" alt="a garagem" class="logo-for-light h-8 w-auto" />
+					<img src="/brand/logo-agaragem.webp" alt="a garagem" class="logo-for-dark h-8 w-auto" />
+					<p class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-secondary)] pt-2">
+						Painel Administrativo
+					</p>
+				</div>
+				<button
+					type="button"
+					onclick={toggleTheme}
+					class="px-2 py-1 border border-[var(--border-hairline)] font-mono-tech text-[10px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+				>
+					{theme === 'dark' ? 'Claro' : 'Escuro'}
+				</button>
 			</div>
 
 			<form onsubmit={handleLogin} class="space-y-4">
 				<div class="space-y-1.5">
 					<label
 						for="admin-pass"
-						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84]"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]"
 					>
 						Senha de acesso
 					</label>
@@ -329,14 +395,14 @@
 							bind:value={passwordInput}
 							required
 							placeholder="••••••••"
-							class="w-full bg-[#0A0A0A] border px-3.5 py-3 pr-16 text-sm font-mono-tech text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none {authError
+							class="w-full bg-[var(--bg-sheet)] border px-3.5 py-3 pr-16 text-sm font-mono-tech text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none {authError
 								? 'border-[#E03E2D]'
-								: 'border-[#242424] focus:border-[#F4F3EE]'}"
+								: 'border-[var(--border-hairline)] focus:border-[var(--ink-primary)]'}"
 						/>
 						<button
 							type="button"
 							onclick={() => (showPassword = !showPassword)}
-							class="absolute right-3 top-1/2 -translate-y-1/2 font-mono-tech text-[10px] uppercase text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer"
+							class="absolute right-3 top-1/2 -translate-y-1/2 font-mono-tech text-[10px] uppercase text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
 						>
 							{showPassword ? 'Ocultar' : 'Mostrar'}
 						</button>
@@ -350,14 +416,14 @@
 				<button
 					type="submit"
 					disabled={loginLoading}
-					class="w-full py-3 bg-[#F4F3EE] text-[#060606] hover:bg-white text-xs font-semibold tracking-tight disabled:opacity-50 cursor-pointer"
+					class="w-full py-3 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] text-xs font-semibold tracking-tight disabled:opacity-50 cursor-pointer"
 				>
 					{loginLoading ? 'Verificando...' : 'Entrar no Admin'}
 				</button>
 			</form>
 
-			<div class="pt-2 border-t border-[#242424] flex justify-between items-center">
-				<a href="/" class="font-mono-tech text-xs text-[#8A8A84] hover:text-[#F4F3EE]">
+			<div class="pt-2 border-t border-[var(--border-hairline)] flex justify-between items-center">
+				<a href="/" class="font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
 					← Voltar ao Acervo
 				</a>
 			</div>
@@ -365,25 +431,34 @@
 	</div>
 {:else}
 	<!-- UTILITARIAN ADMIN WORKSPACE -->
-	<div class="min-h-screen bg-[#0A0A0A] text-[#F4F3EE] pb-20">
+	<div class="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] pb-20">
 		<!-- Top Admin Header -->
-		<header class="sticky top-0 z-[40] bg-[#0A0A0A]/95 backdrop-blur-sm border-b border-[#242424]">
+		<header class="sticky top-0 z-[40] bg-[var(--bg-canvas-alpha)] backdrop-blur-sm border-b border-[var(--border-hairline)]">
 			<div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
 				<div class="flex items-center gap-4">
 					<a href="/admin" class="inline-flex items-center gap-3">
-						<img src="/brand/logo-agaragem.png" alt="a garagem" class="h-7 w-auto block" />
-						<span class="font-mono-tech text-[10px] uppercase tracking-[0.14em] px-2 py-0.5 border border-[#363632] text-[#8A8A84]">
+						<img src="/brand/logo-agaragem-dark.webp" alt="a garagem" class="logo-for-light h-7 w-auto" />
+						<img src="/brand/logo-agaragem.webp" alt="a garagem" class="logo-for-dark h-7 w-auto" />
+						<span class="font-mono-tech text-[10px] uppercase tracking-[0.14em] px-2 py-0.5 border border-[var(--border-strong)] text-[var(--ink-secondary)]">
 							Admin
 						</span>
 					</a>
-					<div class="hidden sm:flex items-center gap-3 font-mono-tech text-xs text-[#8A8A84] border-l border-[#242424] pl-4">
-						<span>Total: <strong class="text-[#F4F3EE] font-medium">{products.length}</strong></span>
-						<span>Visíveis: <strong class="text-[#F4F3EE] font-medium">{visibleCount}</strong></span>
-						<span>Ocultos: <strong class="text-[#8A8A84] font-medium">{hiddenCount}</strong></span>
+					<div class="hidden sm:flex items-center gap-3 font-mono-tech text-xs text-[var(--ink-secondary)] border-l border-[var(--border-hairline)] pl-4">
+						<span>Total: <strong class="text-[var(--ink-primary)] font-medium">{products.length}</strong></span>
+						<span>Visíveis: <strong class="text-[var(--ink-primary)] font-medium">{visibleCount}</strong></span>
+						<span>Ocultos: <strong class="text-[var(--ink-secondary)] font-medium">{hiddenCount}</strong></span>
 					</div>
 				</div>
 
 				<div class="flex flex-wrap items-center gap-2">
+					<button
+						type="button"
+						onclick={toggleTheme}
+						class="px-3 py-2 border border-[var(--border-hairline)] hover:border-[var(--border-strong)] font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+					>
+						{theme === 'dark' ? 'Tema Claro' : 'Tema Escuro'}
+					</button>
+
 					<button
 						type="button"
 						onclick={() => {
@@ -392,8 +467,8 @@
 							isReordering = !isReordering;
 						}}
 						class="px-3 py-2 border font-mono-tech text-xs transition-colors cursor-pointer {isReordering
-							? 'border-[#F4F3EE] bg-[#F4F3EE] text-[#060606]'
-							: 'border-[#242424] text-[#8A8A84] hover:text-[#F4F3EE] hover:border-[#363632]'}"
+							? 'border-[var(--ink-primary)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]'
+							: 'border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'}"
 					>
 						{isReordering ? 'Sair da Ordenação ×' : 'Ordenar Vitrine'}
 					</button>
@@ -404,14 +479,21 @@
 							activeTab = 'inventory';
 							openCreateForm();
 						}}
-						class="px-4 py-2 bg-[#F4F3EE] text-[#060606] hover:bg-white text-xs font-semibold tracking-tight cursor-pointer"
+						class="px-4 py-2 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] text-xs font-semibold tracking-tight cursor-pointer"
 					>
 						+ Nova Peça
 					</button>
 
 					<a
+						href="/admin/pedidos"
+						class="px-3 py-2 border border-[var(--border-hairline)] hover:border-[var(--border-strong)] font-mono-tech text-xs text-[var(--ink-primary)]"
+					>
+						Pedidos ({orders.length})
+					</a>
+
+					<a
 						href="/"
-						class="px-3 py-2 border border-[#242424] font-mono-tech text-xs text-[#8A8A84] hover:text-[#F4F3EE]"
+						class="px-3 py-2 border border-[var(--border-hairline)] font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
 					>
 						Ver Loja ↗
 					</a>
@@ -419,7 +501,7 @@
 					<button
 						type="button"
 						onclick={handleLogout}
-						class="px-3 py-2 border border-[#242424] font-mono-tech text-xs text-[#8A8A84] hover:text-[#E03E2D] cursor-pointer"
+						class="px-3 py-2 border border-[var(--border-hairline)] font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[#E03E2D] cursor-pointer"
 					>
 						Sair
 					</button>
@@ -431,15 +513,15 @@
 			<!-- Admin Section Tabs -->
 			<nav
 				aria-label="Seções do painel administrativo"
-				class="flex flex-wrap items-center gap-2 border-b border-[#242424] pb-4 mb-6"
+				class="flex flex-wrap items-center gap-2 border-b border-[var(--border-hairline)] pb-4 mb-6"
 			>
 				<button
 					type="button"
 					onclick={() => (activeTab = 'inventory')}
 					class="px-3.5 py-2 border font-mono-tech text-xs transition-colors cursor-pointer {activeTab ===
 					'inventory'
-						? 'border-[#F4F3EE] bg-[#F4F3EE] text-[#060606] font-semibold'
-						: 'border-[#242424] bg-[#121212] text-[#8A8A84] hover:text-[#F4F3EE] hover:border-[#363632]'}"
+						? 'border-[var(--ink-primary)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+						: 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'}"
 				>
 					01. Inventário ({products.length})
 				</button>
@@ -452,8 +534,8 @@
 					}}
 					class="px-3.5 py-2 border font-mono-tech text-xs transition-colors cursor-pointer {activeTab ===
 					'categories'
-						? 'border-[#F4F3EE] bg-[#F4F3EE] text-[#060606] font-semibold'
-						: 'border-[#242424] bg-[#121212] text-[#8A8A84] hover:text-[#F4F3EE] hover:border-[#363632]'}"
+						? 'border-[var(--ink-primary)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+						: 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'}"
 				>
 					02. Categorias ({categories.length})
 				</button>
@@ -466,10 +548,38 @@
 					}}
 					class="px-3.5 py-2 border font-mono-tech text-xs transition-colors cursor-pointer {activeTab ===
 					'banner'
-						? 'border-[#F4F3EE] bg-[#F4F3EE] text-[#060606] font-semibold'
-						: 'border-[#242424] bg-[#121212] text-[#8A8A84] hover:text-[#F4F3EE] hover:border-[#363632]'}"
+						? 'border-[var(--ink-primary)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+						: 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'}"
 				>
 					03. Banner Home ({banner.enabled ? 'Ativo' : 'Oculto'})
+				</button>
+				<button
+					type="button"
+					onclick={() => {
+						activeTab = 'orders';
+						showForm = false;
+						isReordering = false;
+					}}
+					class="px-3.5 py-2 border font-mono-tech text-xs transition-colors cursor-pointer {activeTab ===
+					'orders'
+						? 'border-[var(--ink-primary)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+						: 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'}"
+				>
+					04. Pedidos ({orders.length})
+				</button>
+				<button
+					type="button"
+					onclick={() => {
+						activeTab = 'settings';
+						showForm = false;
+						isReordering = false;
+					}}
+					class="px-3.5 py-2 border font-mono-tech text-xs transition-colors cursor-pointer {activeTab ===
+					'settings'
+						? 'border-[var(--ink-primary)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-semibold'
+						: 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]'}"
+				>
+					05. Checkout &amp; Frete
 				</button>
 			</nav>
 
@@ -491,11 +601,23 @@
 					onSaved={(nextBanner) => (banner = nextBanner)}
 					onNotify={(msg, type = 'success') => showToast(msg, type)}
 				/>
+			{:else if activeTab === 'orders'}
+				<OrdersManager
+					initialOrders={orders}
+					onNotify={(msg, type = 'success') => showToast(msg, type)}
+				/>
+			{:else if activeTab === 'settings'}
+				<StoreSettingsPanel
+					settings={storeSettings}
+					onSaved={(nextSettings) => (storeSettings = nextSettings)}
+					onNotify={(msg, type = 'success') => showToast(msg, type)}
+				/>
 			{:else}
 			{#if showForm}
 				<ProductForm
 					{editingProduct}
 					categories={categories.map((c) => c.name)}
+					{storeSettings}
 					onCancel={() => {
 						showForm = false;
 						editingProduct = null;
@@ -514,14 +636,14 @@
 				/>
 			{:else}
 				<!-- Filter Toolbar -->
-				<div class="bg-[#121212] border border-[#242424] p-3 sm:p-4 mb-4 grid grid-cols-1 md:grid-cols-12 gap-3">
+				<div class="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3 sm:p-4 mb-4 grid grid-cols-1 md:grid-cols-12 gap-3">
 					<div class="md:col-span-4">
 						<input
 							type="text"
 							bind:value={searchTerm}
 							oninput={() => (currentPage = 1)}
 							placeholder="Buscar por nome..."
-							class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2 text-sm text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+							class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 						/>
 					</div>
 
@@ -530,7 +652,7 @@
 							type="text"
 							bind:value={catSearch}
 							placeholder="Filtrar categoria..."
-							class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2 text-sm text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+							class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 						/>
 					</div>
 
@@ -538,7 +660,7 @@
 						<select
 							bind:value={selectedCategory}
 							onchange={() => (currentPage = 1)}
-							class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2 text-sm text-[#F4F3EE] focus:outline-none"
+							class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:outline-none"
 						>
 							<option value="Todos">Todas as categorias</option>
 							{#each filterCategories as cat}
@@ -551,7 +673,7 @@
 						<select
 							bind:value={visibilityFilter}
 							onchange={() => (currentPage = 1)}
-							class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2 text-sm text-[#F4F3EE] focus:outline-none"
+							class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2 text-sm text-[var(--ink-primary)] focus:outline-none"
 						>
 							<option value="all">Todos status</option>
 							<option value="visible">Visíveis</option>
@@ -561,25 +683,25 @@
 				</div>
 
 				<!-- High-Density Product Table (Desktop) -->
-				<div class="bg-[#121212] border border-[#242424]">
-					<div class="px-4 sm:px-5 py-3 border-b border-[#242424] flex items-center justify-between">
-						<span class="font-mono-tech text-xs uppercase tracking-[0.1em] text-[#8A8A84]">
+				<div class="bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
+					<div class="px-4 sm:px-5 py-3 border-b border-[var(--border-hairline)] flex items-center justify-between">
+						<span class="font-mono-tech text-xs uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
 							Inventário ({filteredProducts.length})
 						</span>
-						<span class="font-mono-tech text-xs text-[#5A5A55]">
+						<span class="font-mono-tech text-xs text-[var(--ink-muted)]">
 							Página {currentPage} / {totalPages}
 						</span>
 					</div>
 
 					{#if paginatedProducts.length === 0}
-						<div class="py-16 text-center font-mono-tech text-sm text-[#8A8A84]">
+						<div class="py-16 text-center font-mono-tech text-sm text-[var(--ink-secondary)]">
 							Nenhuma peça encontrada com os filtros atuais.
 						</div>
 					{:else}
 						<div class="hidden md:block overflow-x-auto">
 							<table class="w-full text-left border-collapse">
 								<thead>
-									<tr class="border-b border-[#242424] font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#5A5A55] bg-[#0A0A0A]">
+									<tr class="border-b border-[var(--border-hairline)] font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--ink-muted)] bg-[var(--bg-sheet)]">
 										<th class="px-4 py-3 font-normal w-16">ID</th>
 										<th class="px-4 py-3 font-normal">Peça</th>
 										<th class="px-4 py-3 font-normal">Categoria</th>
@@ -589,11 +711,11 @@
 										<th class="px-4 py-3 font-normal text-right">Ações</th>
 									</tr>
 								</thead>
-								<tbody class="divide-y divide-[#242424]">
+								<tbody class="divide-y divide-[var(--border-hairline)]">
 									{#each paginatedProducts as product (product.id)}
 										{@const available = isProductAvailable(product)}
-										<tr class="hover:bg-[#171715] transition-colors">
-											<td class="px-4 py-3 font-mono-tech text-xs text-[#5A5A55]">
+										<tr class="hover:bg-[var(--bg-surface-hover)] transition-colors">
+											<td class="px-4 py-3 font-mono-tech text-xs text-[var(--ink-muted)]">
 												#{product.id}
 											</td>
 											<td class="px-4 py-3">
@@ -603,7 +725,7 @@
 															<button
 																type="button"
 																onclick={() => (lightboxImage = img || null)}
-																class="w-9 h-11 bg-[#0A0A0A] border border-[#242424] hover:border-[#F4F3EE] overflow-hidden cursor-pointer"
+																class="w-9 h-11 bg-[var(--bg-sheet)] border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] overflow-hidden cursor-pointer"
 																aria-label="Ampliar imagem"
 															>
 																<img src={img} alt={product.title} class="w-full h-full object-cover" />
@@ -611,10 +733,10 @@
 														{/each}
 													</div>
 													<div class="min-w-0">
-														<p class="text-sm font-medium text-[#F4F3EE] truncate max-w-xs">
+														<p class="text-sm font-medium text-[var(--ink-primary)] truncate max-w-xs">
 															{product.title}
 														</p>
-														<p class="font-mono-tech text-[11px] text-[#8A8A84]">
+														<p class="font-mono-tech text-[11px] text-[var(--ink-secondary)]">
 															{[product.size ? `Tam. ${product.size}` : null, product.color || null]
 																.filter(Boolean)
 																.join(' · ') || '—'}
@@ -622,28 +744,43 @@
 													</div>
 												</div>
 											</td>
-											<td class="px-4 py-3 font-mono-tech text-xs text-[#8A8A84]">
+											<td class="px-4 py-3 font-mono-tech text-xs text-[var(--ink-secondary)]">
 												{getDisplayCategory(product.category)}
 											</td>
-											<td class="px-4 py-3 font-mono-tech text-sm text-[#F4F3EE] whitespace-nowrap">
+											<td class="px-4 py-3 font-mono-tech text-sm text-[var(--ink-primary)] whitespace-nowrap">
 												{formatPrice(product.price)}
 											</td>
 											<td class="px-4 py-3">
-												<span
-													class="inline-block font-mono-tech text-[10px] uppercase tracking-[0.08em] px-2 py-0.5 border {available
-														? 'border-[#1E5645] text-[#F4F3EE] bg-[#1E5645]/20'
-														: 'border-[#E03E2D]/50 text-[#E03E2D] bg-[#E03E2D]/10'}"
-												>
-													{available ? `Disp. (${product.quantity ?? 1})` : 'Esgotado'}
-												</span>
+												{#if isProductReserved(product)}
+													<span
+														class="inline-block font-mono-tech text-[10px] uppercase tracking-[0.08em] px-2 py-0.5 border"
+														style="background: var(--status-reserved-bg); border-color: var(--status-reserved-border); color: var(--status-reserved-text);"
+													>
+														Reservada
+													</span>
+												{:else if available}
+													<span
+														class="inline-block font-mono-tech text-[10px] uppercase tracking-[0.08em] px-2 py-0.5 border"
+														style="background: var(--status-paid-bg); border-color: var(--status-paid-border); color: var(--status-paid-text);"
+													>
+														Disp. ({product.quantity ?? 1})
+													</span>
+												{:else}
+													<span
+														class="inline-block font-mono-tech text-[10px] uppercase tracking-[0.08em] px-2 py-0.5 border"
+														style="background: var(--status-error-bg); border-color: var(--status-error-border); color: var(--status-error-text);"
+													>
+														Esgotado
+													</span>
+												{/if}
 											</td>
 											<td class="px-4 py-3 text-center">
 												<button
 													type="button"
 													onclick={() => toggleVisibility(product)}
 													class="font-mono-tech text-[10px] uppercase tracking-[0.08em] px-2.5 py-1 border transition-colors cursor-pointer {product.is_visible
-														? 'border-[#363632] bg-[#F4F3EE] text-[#060606]'
-														: 'border-[#242424] bg-[#0A0A0A] text-[#8A8A84] hover:text-[#F4F3EE]'}"
+														? 'border-[var(--border-strong)] bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]'
+														: 'border-[var(--border-hairline)] bg-[var(--bg-sheet)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'}"
 												>
 													{product.is_visible ? 'Visível' : 'Oculto'}
 												</button>
@@ -654,7 +791,7 @@
 														href={`/peca/${product.id}`}
 														target="_blank"
 														rel="noopener noreferrer"
-														class="font-mono-tech text-xs text-[#8A8A84] hover:text-[#F4F3EE] px-1.5 py-1"
+														class="font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] px-1.5 py-1"
 														title="Abrir página da peça"
 													>
 														↗
@@ -662,14 +799,14 @@
 													<button
 														type="button"
 														onclick={() => openEditForm(product)}
-														class="font-mono-tech text-xs text-[#F4F3EE] border border-[#242424] hover:border-[#F4F3EE] px-2.5 py-1 cursor-pointer"
+														class="font-mono-tech text-xs text-[var(--ink-primary)] border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] px-2.5 py-1 cursor-pointer"
 													>
 														Editar
 													</button>
 													<button
 														type="button"
 														onclick={() => (productToDelete = product)}
-														class="font-mono-tech text-xs text-[#8A8A84] hover:text-[#E03E2D] border border-[#242424] hover:border-[#E03E2D] px-2.5 py-1 cursor-pointer"
+														class="font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[#E03E2D] border border-[var(--border-hairline)] hover:border-[#E03E2D] px-2.5 py-1 cursor-pointer"
 													>
 														Excluir
 													</button>
@@ -682,49 +819,49 @@
 						</div>
 
 						<!-- Mobile List -->
-						<div class="md:hidden divide-y divide-[#242424]">
+						<div class="md:hidden divide-y divide-[var(--border-hairline)]">
 							{#each paginatedProducts as product (product.id)}
 								<div class="p-4 flex gap-3 items-start">
 									{#if product.image_1}
 										<button
 											type="button"
 											onclick={() => (lightboxImage = product.image_1)}
-											class="w-16 h-20 bg-[#0A0A0A] border border-[#242424] shrink-0 overflow-hidden"
+											class="w-16 h-20 bg-[var(--bg-sheet)] border border-[var(--border-hairline)] shrink-0 overflow-hidden"
 										>
 											<img src={product.image_1} alt={product.title} class="w-full h-full object-cover" />
 										</button>
 									{/if}
 									<div class="flex-1 min-w-0 space-y-1.5">
 										<div class="flex items-center justify-between gap-2">
-											<span class="font-mono-tech text-[10px] text-[#8A8A84]">
+											<span class="font-mono-tech text-[10px] text-[var(--ink-secondary)]">
 												#{product.id} · {getDisplayCategory(product.category)}
 											</span>
-											<span class="font-mono-tech text-xs text-[#F4F3EE]">
+											<span class="font-mono-tech text-xs text-[var(--ink-primary)]">
 												{formatPrice(product.price)}
 											</span>
 										</div>
-										<p class="text-sm font-medium text-[#F4F3EE] truncate">{product.title}</p>
+										<p class="text-sm font-medium text-[var(--ink-primary)] truncate">{product.title}</p>
 										<div class="flex flex-wrap items-center gap-2 pt-1">
 											<button
 												type="button"
 												onclick={() => toggleVisibility(product)}
 												class="font-mono-tech text-[10px] uppercase px-2 py-1 border {product.is_visible
-													? 'bg-[#F4F3EE] text-[#060606] border-[#F4F3EE]'
-													: 'bg-[#0A0A0A] text-[#8A8A84] border-[#242424]'}"
+													? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--ink-primary)]'
+													: 'bg-[var(--bg-sheet)] text-[var(--ink-secondary)] border-[var(--border-hairline)]'}"
 											>
 												{product.is_visible ? 'Visível' : 'Oculto'}
 											</button>
 											<button
 												type="button"
 												onclick={() => openEditForm(product)}
-												class="font-mono-tech text-[10px] uppercase px-2 py-1 border border-[#242424] text-[#F4F3EE]"
+												class="font-mono-tech text-[10px] uppercase px-2 py-1 border border-[var(--border-hairline)] text-[var(--ink-primary)]"
 											>
 												Editar
 											</button>
 											<button
 												type="button"
 												onclick={() => (productToDelete = product)}
-												class="font-mono-tech text-[10px] uppercase px-2 py-1 border border-[#242424] text-[#E03E2D]"
+												class="font-mono-tech text-[10px] uppercase px-2 py-1 border border-[var(--border-hairline)] text-[#E03E2D]"
 											>
 												Excluir
 											</button>
@@ -736,23 +873,23 @@
 
 						<!-- Pagination -->
 						{#if totalPages > 1}
-							<div class="px-4 py-3 border-t border-[#242424] flex items-center justify-between">
+							<div class="px-4 py-3 border-t border-[var(--border-hairline)] flex items-center justify-between">
 								<button
 									type="button"
 									disabled={currentPage === 1}
 									onclick={() => (currentPage = Math.max(1, currentPage - 1))}
-									class="px-3 py-1.5 border border-[#242424] font-mono-tech text-xs text-[#F4F3EE] disabled:opacity-40 cursor-pointer"
+									class="px-3 py-1.5 border border-[var(--border-hairline)] font-mono-tech text-xs text-[var(--ink-primary)] disabled:opacity-40 cursor-pointer"
 								>
 									← Anterior
 								</button>
-								<span class="font-mono-tech text-xs text-[#8A8A84]">
+								<span class="font-mono-tech text-xs text-[var(--ink-secondary)]">
 									Página {currentPage} de {totalPages}
 								</span>
 								<button
 									type="button"
 									disabled={currentPage === totalPages}
 									onclick={() => (currentPage = Math.min(totalPages, currentPage + 1))}
-									class="px-3 py-1.5 border border-[#242424] font-mono-tech text-xs text-[#F4F3EE] disabled:opacity-40 cursor-pointer"
+									class="px-3 py-1.5 border border-[var(--border-hairline)] font-mono-tech text-xs text-[var(--ink-primary)] disabled:opacity-40 cursor-pointer"
 								>
 									Próxima →
 								</button>
@@ -769,32 +906,32 @@
 <!-- Delete Modal -->
 {#if productToDelete}
 	<div
-		class="fixed inset-0 z-[90] bg-[#060606]/85 flex items-center justify-center p-4"
+		class="fixed inset-0 z-[90] bg-[var(--backdrop-bg)]/80 flex items-center justify-center p-4"
 		role="dialog"
 		aria-modal="true"
 	>
-		<div class="bg-[#121212] border border-[#363632] max-w-sm w-full p-6 space-y-4">
+		<div class="bg-[var(--bg-surface)] border border-[var(--border-strong)] max-w-sm w-full p-6 space-y-4">
 			<p class="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#E03E2D]">
 				Confirmar exclusão
 			</p>
-			<h3 class="text-lg font-semibold text-[#F4F3EE]">
+			<h3 class="text-lg font-semibold text-[var(--ink-primary)]">
 				Excluir "{productToDelete.title}"?
 			</h3>
-			<p class="text-xs text-[#8A8A84] leading-relaxed">
+			<p class="text-xs text-[var(--ink-secondary)] leading-relaxed">
 				O registro e suas fotografias no storage serão removidos permanentemente.
 			</p>
 			<div class="flex justify-end gap-2 pt-2">
 				<button
 					type="button"
 					onclick={() => (productToDelete = null)}
-					class="px-4 py-2 border border-[#242424] font-mono-tech text-xs text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer"
+					class="px-4 py-2 border border-[var(--border-hairline)] font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
 				>
 					Cancelar
 				</button>
 				<button
 					type="button"
 					onclick={confirmDelete}
-					class="px-4 py-2 bg-[#E03E2D] text-[#F4F3EE] font-mono-tech text-xs font-semibold cursor-pointer"
+					class="px-4 py-2 bg-[#E03E2D] text-white font-mono-tech text-xs font-semibold cursor-pointer"
 				>
 					Excluir definitivamente
 				</button>
@@ -806,7 +943,7 @@
 <!-- Image Lightbox -->
 {#if lightboxImage}
 	<div
-		class="fixed inset-0 z-[95] bg-[#060606]/95 flex items-center justify-center p-4"
+		class="fixed inset-0 z-[95] bg-[var(--backdrop-bg)]/90 flex items-center justify-center p-4"
 		role="dialog"
 		aria-modal="true"
 	>
@@ -820,14 +957,14 @@
 		<button
 			type="button"
 			onclick={() => (lightboxImage = null)}
-			class="fixed top-4 right-4 z-20 px-3 py-1.5 bg-[#121212] border border-[#363632] font-mono-tech text-xs text-[#F4F3EE] cursor-pointer"
+			class="fixed top-4 right-4 z-20 px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-strong)] font-mono-tech text-xs text-[var(--ink-primary)] cursor-pointer"
 		>
 			Fechar ×
 		</button>
 		<img
 			src={lightboxImage}
 			alt="Visualização ampliada"
-			class="relative z-10 max-w-full max-h-[88vh] object-contain border border-[#242424]"
+			class="relative z-10 max-w-full max-h-[88vh] object-contain border border-[var(--border-hairline)]"
 		/>
 	</div>
 {/if}
@@ -836,7 +973,7 @@
 {#if toast}
 	<div
 		role="status"
-		class="fixed bottom-5 right-5 z-[100] bg-[#121212] border border-[#242424] border-l-4 px-4 py-3 text-xs font-mono-tech text-[#F4F3EE] max-w-xs {toast.type ===
+		class="fixed bottom-5 right-5 z-[100] bg-[var(--bg-surface)] border border-[var(--border-hairline)] border-l-4 px-4 py-3 text-xs font-mono-tech text-[var(--ink-primary)] max-w-xs {toast.type ===
 		'error'
 			? 'border-l-[#E03E2D]'
 			: 'border-l-[#1E5645]'}"

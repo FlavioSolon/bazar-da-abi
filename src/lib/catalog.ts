@@ -17,6 +17,18 @@ export interface Product {
 	position?: number | null;
 	quantity?: number | null;
 	origin_zip?: string | null;
+	owner_type?: 'store' | 'partner' | null;
+	partner_id?: string | null;
+	origin_cep?: string | null;
+	allow_local_delivery?: boolean | null;
+	allow_national_shipping?: boolean | null;
+	weight_g?: number | null;
+	package_width_cm?: number | null;
+	package_height_cm?: number | null;
+	package_length_cm?: number | null;
+	reserved_until?: string | null;
+	reserved_by_order_id?: string | null;
+	abacatepay_product_id?: string | null;
 }
 
 export interface GarimpoItem {
@@ -153,8 +165,21 @@ export function formatIndex(idx: number): string {
 	return `${String(idx).padStart(2, '0')}.`;
 }
 
-export function isProductAvailable(product: Pick<Product, 'is_visible' | 'quantity'>): boolean {
-	return Boolean(product.is_visible) && (product.quantity === null || product.quantity === undefined || product.quantity > 0);
+export function isProductAvailable(
+	product: Pick<Product, 'is_visible' | 'quantity' | 'reserved_until'>,
+	nowMs = Date.now()
+): boolean {
+	if (!product.is_visible) return false;
+	if (product.quantity !== null && product.quantity !== undefined && product.quantity <= 0) {
+		return false;
+	}
+	if (product.reserved_until) {
+		const untilMs = Date.parse(product.reserved_until);
+		if (Number.isFinite(untilMs) && untilMs > nowMs) {
+			return false;
+		}
+	}
+	return true;
 }
 
 export function getProductImages(product: Pick<Product, 'image_1' | 'image_2' | 'image_3'>): string[] {
@@ -228,5 +253,29 @@ export function buildGarimpoListWhatsAppUrl(items: readonly GarimpoItem[], origi
 		'Ainda estao disponiveis?'
 	].join('\n');
 
+	return `https://wa.me/${DEFAULT_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildOutOfManausWhatsAppUrl(titles: string[], cep: string): string {
+	const cleanCep = cep.replace(/\D/g, '');
+	const formattedCep =
+		cleanCep.length === 8 ? `${cleanCep.slice(0, 5)}-${cleanCep.slice(5, 8)}` : cep.trim();
+	const itemsText =
+		titles.length > 0 ? titles.map((t) => `- ${t}`).join('\n') : '- Peca(s) do acervo';
+	const message = [
+		'Ola, A Garagem. Gostaria de consultar envio para fora de Manaus:',
+		itemsText,
+		formattedCep ? `CEP de destino: ${formattedCep}` : ''
+	]
+		.filter(Boolean)
+		.join('\n');
+	return `https://wa.me/${DEFAULT_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildOrderWhatsAppUrl(orderCode: string, totalCents: number): string {
+	const totalFormatted = `R$ ${(totalCents / 100).toFixed(2).replace('.', ',')}`;
+	const message = [
+		`Ola, A Garagem. Tenho uma duvida sobre o pedido ${orderCode} (Total: ${totalFormatted}).`
+	].join('\n');
 	return `https://wa.me/${DEFAULT_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }

@@ -200,17 +200,17 @@
 
 <div class="space-y-6">
 	<!-- Create Form -->
-	<div class="bg-[#121212] border border-[#242424] p-5 sm:p-6 space-y-4">
-		<div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[#242424] pb-3">
+	<div class="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 sm:p-6 space-y-4">
+		<div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
 			<div>
-				<p class="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#8A8A84]">
+				<p class="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-secondary)]">
 					Gestão de Categorias
 				</p>
-				<h2 class="text-base font-semibold tracking-tight text-[#F4F3EE] mt-0.5">
+				<h2 class="text-base font-semibold tracking-tight text-[var(--ink-primary)] mt-0.5">
 					Adicionar ou editar categorias da vitrine
 				</h2>
 			</div>
-			<span class="font-mono-tech text-xs text-[#5A5A55]">
+			<span class="font-mono-tech text-xs text-[var(--ink-muted)]">
 				{categories.length} cadastrada(s)
 			</span>
 		</div>
@@ -222,40 +222,40 @@
 				placeholder="Nome da nova categoria (ex.: Alfaiataria, Jaquetas Vintage)..."
 				maxlength={60}
 				required
-				class="flex-1 bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3.5 py-2.5 text-sm text-[#F4F3EE] placeholder-[#5A5A55] focus:outline-none"
+				class="flex-1 bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 			/>
 			<button
 				type="submit"
 				disabled={isCreating || !newCategoryName.trim()}
-				class="px-5 py-2.5 bg-[#F4F3EE] text-[#060606] hover:bg-white text-xs font-semibold tracking-tight disabled:opacity-50 cursor-pointer shrink-0"
+				class="px-5 py-2.5 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] text-xs font-semibold tracking-tight disabled:opacity-50 cursor-pointer shrink-0"
 			>
 				{isCreating ? 'Adicionando...' : '+ Adicionar Categoria'}
 			</button>
 		</form>
 
-		<p class="text-xs text-[#8A8A84]">
+		<p class="text-xs text-[var(--ink-secondary)]">
 			Renomear uma categoria atualiza automaticamente todas as peças vinculadas a ela. A aba
-			<span class="font-mono-tech text-[#F4F3EE]">Todos</span> é fixa no início do trilho.
+			<span class="font-mono-tech text-[var(--ink-primary)]">Todos</span> é fixa no início do trilho.
 		</p>
 	</div>
 
 	<!-- Category List -->
-	<div class="bg-[#121212] border border-[#242424] divide-y divide-[#242424]">
-		<div class="px-4 sm:px-5 py-3 bg-[#0A0A0A] flex items-center justify-between font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#5A5A55]">
+	<div class="bg-[var(--bg-surface)] border border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)]">
+		<div class="px-4 sm:px-5 py-3 bg-[var(--bg-sheet)] flex items-center justify-between font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
 			<span>Ordem no trilho &amp; nome</span>
 			<span>Peças / Ações</span>
 		</div>
 
 		{#if categories.length === 0}
-			<div class="py-12 text-center font-mono-tech text-sm text-[#8A8A84]">
+			<div class="py-12 text-center font-mono-tech text-sm text-[var(--ink-secondary)]">
 				Nenhuma categoria cadastrada.
 			</div>
 		{:else}
 			{#each categories as cat, idx (cat.id)}
 				{@const count = productCounts[cat.id] ?? 0}
-				<div class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#171715]/60">
+				<div class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[var(--bg-surface-hover)]/60">
 					<div class="flex items-center gap-3 min-w-0 flex-1">
-						<span class="font-mono-tech text-xs text-[#5A5A55] w-8 shrink-0">
+						<span class="font-mono-tech text-xs text-[var(--ink-muted)] w-8 shrink-0">
 							{formatIndex(idx + 1)}
 						</span>
 
@@ -273,28 +273,28 @@
 											cancelEdit();
 										}
 									}}
-									class="flex-1 min-w-0 bg-[#0A0A0A] border border-[#F4F3EE] px-3 py-1.5 text-sm text-[#F4F3EE] focus:outline-none"
+									class="flex-1 min-w-0 bg-[var(--bg-sheet)] border border-[var(--ink-primary)] px-3 py-1.5 text-sm text-[var(--ink-primary)] focus:outline-none"
 								/>
 								<button
 									type="button"
 									disabled={isSavingEdit}
 									onclick={() => saveEdit(cat)}
-									class="px-3 py-1.5 bg-[#F4F3EE] text-[#060606] text-xs font-semibold cursor-pointer shrink-0"
+									class="px-3 py-1.5 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] text-xs font-semibold cursor-pointer shrink-0"
 								>
 									{isSavingEdit ? '...' : 'Salvar'}
 								</button>
 								<button
 									type="button"
 									onclick={cancelEdit}
-									class="px-2.5 py-1.5 border border-[#242424] text-xs font-mono-tech text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer shrink-0"
+									class="px-2.5 py-1.5 border border-[var(--border-hairline)] text-xs font-mono-tech text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer shrink-0"
 								>
 									Cancelar
 								</button>
 							</div>
 						{:else}
 							<div class="min-w-0">
-								<p class="text-sm font-medium text-[#F4F3EE] truncate">{cat.name}</p>
-								<p class="font-mono-tech text-[10px] text-[#5A5A55] truncate">
+								<p class="text-sm font-medium text-[var(--ink-primary)] truncate">{cat.name}</p>
+								<p class="font-mono-tech text-[10px] text-[var(--ink-muted)] truncate">
 									id: {cat.id}
 								</p>
 							</div>
@@ -303,7 +303,7 @@
 
 					<div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
 						<span
-							class="font-mono-tech text-[11px] px-2 py-1 border border-[#242424] bg-[#0A0A0A] text-[#8A8A84] tabular-nums"
+							class="font-mono-tech text-[11px] px-2 py-1 border border-[var(--border-hairline)] bg-[var(--bg-sheet)] text-[var(--ink-secondary)] tabular-nums"
 						>
 							{count} {count === 1 ? 'peça' : 'peças'}
 						</span>
@@ -313,7 +313,7 @@
 								type="button"
 								disabled={idx === 0 || isReordering}
 								onclick={() => moveCategory(idx, -1)}
-								class="w-7 h-7 border border-[#242424] hover:border-[#F4F3EE] disabled:opacity-30 disabled:pointer-events-none font-mono-tech text-xs text-[#F4F3EE] cursor-pointer"
+								class="w-7 h-7 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none font-mono-tech text-xs text-[var(--ink-primary)] cursor-pointer"
 								aria-label={`Mover ${cat.name} para cima`}
 							>
 								↑
@@ -322,7 +322,7 @@
 								type="button"
 								disabled={idx === categories.length - 1 || isReordering}
 								onclick={() => moveCategory(idx, 1)}
-								class="w-7 h-7 border border-[#242424] hover:border-[#F4F3EE] disabled:opacity-30 disabled:pointer-events-none font-mono-tech text-xs text-[#F4F3EE] cursor-pointer"
+								class="w-7 h-7 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none font-mono-tech text-xs text-[var(--ink-primary)] cursor-pointer"
 								aria-label={`Mover ${cat.name} para baixo`}
 							>
 								↓
@@ -333,7 +333,7 @@
 							<button
 								type="button"
 								onclick={() => startEdit(cat)}
-								class="px-2.5 py-1 border border-[#242424] hover:border-[#F4F3EE] font-mono-tech text-[11px] text-[#F4F3EE] cursor-pointer"
+								class="px-2.5 py-1 border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] font-mono-tech text-[11px] text-[var(--ink-primary)] cursor-pointer"
 							>
 								Renomear
 							</button>
@@ -342,7 +342,7 @@
 						<button
 							type="button"
 							onclick={() => openDeleteModal(cat)}
-							class="px-2.5 py-1 border border-[#242424] hover:border-[#E03E2D] font-mono-tech text-[11px] text-[#E03E2D] cursor-pointer"
+							class="px-2.5 py-1 border border-[var(--border-hairline)] hover:border-[#E03E2D] font-mono-tech text-[11px] text-[#E03E2D] cursor-pointer"
 						>
 							Excluir
 						</button>
@@ -355,22 +355,22 @@
 
 {#if deleteTarget}
 	{@const attachedCount = productCounts[deleteTarget.id] ?? 0}
-	<div class="fixed inset-0 z-[90] bg-[#060606]/85 flex items-center justify-center p-4">
-		<div class="w-full max-w-md bg-[#121212] border border-[#363632] p-6 space-y-5">
+	<div class="fixed inset-0 z-[90] bg-[var(--backdrop-bg)]/80 flex items-center justify-center p-4">
+		<div class="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-strong)] p-6 space-y-5">
 			<div class="space-y-2">
 				<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[#E03E2D]">
 					Excluir Categoria
 				</p>
-				<h3 class="text-base font-semibold text-[#F4F3EE]">
+				<h3 class="text-base font-semibold text-[var(--ink-primary)]">
 					Remover "{deleteTarget.name}" do trilho?
 				</h3>
 				{#if attachedCount > 0}
-					<p class="text-xs sm:text-sm text-[#8A8A84] leading-relaxed">
-						Existem <strong class="text-[#F4F3EE]">{attachedCount}</strong> peça(s) nesta categoria.
+					<p class="text-xs sm:text-sm text-[var(--ink-secondary)] leading-relaxed">
+						Existem <strong class="text-[var(--ink-primary)]">{attachedCount}</strong> peça(s) nesta categoria.
 						Escolha para onde mover essas peças antes de excluir:
 					</p>
 				{:else}
-					<p class="text-xs sm:text-sm text-[#8A8A84]">
+					<p class="text-xs sm:text-sm text-[var(--ink-secondary)]">
 						Nenhuma peça está vinculada a esta categoria no momento.
 					</p>
 				{/if}
@@ -380,14 +380,14 @@
 				<div>
 					<label
 						for="reassign-cat"
-						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#8A8A84] mb-1.5"
+						class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)] mb-1.5"
 					>
 						Mover peças para
 					</label>
 					<select
 						id="reassign-cat"
 						bind:value={reassignTo}
-						class="w-full bg-[#0A0A0A] border border-[#242424] focus:border-[#F4F3EE] px-3 py-2.5 text-sm text-[#F4F3EE] focus:outline-none"
+						class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
 					>
 						{#each reassignOptions as opt}
 							<option value={opt}>{opt}</option>
@@ -396,12 +396,12 @@
 				</div>
 			{/if}
 
-			<div class="flex justify-end gap-2 pt-2 border-t border-[#242424]">
+			<div class="flex justify-end gap-2 pt-2 border-t border-[var(--border-hairline)]">
 				<button
 					type="button"
 					disabled={isDeleting}
 					onclick={() => (deleteTarget = null)}
-					class="px-4 py-2 border border-[#242424] text-xs font-mono-tech text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer"
+					class="px-4 py-2 border border-[var(--border-hairline)] text-xs font-mono-tech text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
 				>
 					Cancelar
 				</button>
@@ -409,7 +409,7 @@
 					type="button"
 					disabled={isDeleting}
 					onclick={confirmDelete}
-					class="px-4 py-2 bg-[#E03E2D] text-[#060606] text-xs font-semibold cursor-pointer disabled:opacity-50"
+					class="px-4 py-2 bg-[#E03E2D] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
 				>
 					{isDeleting ? 'Excluindo...' : 'Confirmar Exclusão'}
 				</button>

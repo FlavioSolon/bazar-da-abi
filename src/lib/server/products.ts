@@ -32,7 +32,13 @@ export async function getPublicProducts(): Promise<ProductQueryResult> {
 			return { products: [], error: error.message };
 		}
 
-		return { products: (data as Product[]) || [], error: null };
+		const cleaned = ((data as Product[]) || []).map((p) => ({
+			...p,
+			reserved_by_order_id: null,
+			abacatepay_product_id: null,
+			partner_id: null
+		}));
+		return { products: cleaned, error: null };
 	} catch (err) {
 		console.error('Supabase unreachable while fetching public products:', (err as Error).message);
 		return { products: [], error: (err as Error).message };
@@ -49,7 +55,12 @@ export async function getProductById(id: string | number): Promise<Product | nul
 			.single();
 
 		if (error || !data) return null;
-		return data as Product;
+		return {
+			...(data as Product),
+			reserved_by_order_id: null,
+			abacatepay_product_id: null,
+			partner_id: null
+		};
 	} catch (err) {
 		console.error('Error fetching product by id:', (err as Error).message);
 		return null;
@@ -93,9 +104,42 @@ export async function getAllAdminProducts(): Promise<ProductQueryResult> {
 			return { products: [], error: error.message };
 		}
 
-		return { products: (data as Product[]) || [], error: null };
+		const cleaned = ((data as Product[]) || []).map((p) => ({
+			...p,
+			reserved_by_order_id: null,
+			abacatepay_product_id: null,
+			partner_id: null
+		}));
+		return { products: cleaned, error: null };
 	} catch (err) {
 		console.error('Supabase unreachable while fetching admin products:', (err as Error).message);
 		return { products: [], error: (err as Error).message };
+	}
+}
+
+export async function getProductsByIds(ids: number[]): Promise<Product[]> {
+	const uniqueIds = Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0)));
+	if (uniqueIds.length === 0) return [];
+
+	try {
+		const supabase = getSupabaseAdminClient();
+		const { data, error } = await supabase
+			.from('products')
+			.select('*')
+			.in('id', uniqueIds);
+
+		if (error || !data) {
+			if (error) console.error('Error fetching products by ids:', error.message);
+			return [];
+		}
+
+		const byId = new Map<number, Product>();
+		for (const row of data as Product[]) {
+			byId.set(row.id, row);
+		}
+		return uniqueIds.map((id) => byId.get(id)).filter((p): p is Product => Boolean(p));
+	} catch (err) {
+		console.error('Supabase unreachable while fetching products by ids:', (err as Error).message);
+		return [];
 	}
 }

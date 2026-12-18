@@ -1,14 +1,31 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import AdminDashboard from '../../components/admin/AdminDashboard.svelte';
+import { DEFAULT_STORE_SETTINGS } from '../../lib/checkout';
+import { listAdminOrders } from '../../lib/server/orders';
 import { getAllAdminProducts } from '../../lib/server/products';
 import { getCategories, getHomeBanner } from '../../lib/server/siteConfig';
+import { getStoreSettings, toPublicStoreSettings } from '../../lib/server/storeSettings';
 import { buildDefaultCategories, DEFAULT_HOME_BANNER } from '../../lib/siteConfig';
 
 const isAuthenticated = Astro.locals.isAdmin;
-const [{ products }, categories, banner] = isAuthenticated
-	? await Promise.all([getAllAdminProducts(), getCategories(), getHomeBanner()])
-	: [{ products: [] }, buildDefaultCategories(), DEFAULT_HOME_BANNER];
+const [{ products }, categories, banner, ordersRes, rawSettings] = isAuthenticated
+	? await Promise.all([
+			getAllAdminProducts(),
+			getCategories(),
+			getHomeBanner(),
+			listAdminOrders('all'),
+			getStoreSettings()
+		])
+	: [
+			{ products: [] },
+			buildDefaultCategories(),
+			DEFAULT_HOME_BANNER,
+			{ orders: [] },
+			null
+		];
+
+const storeSettings = rawSettings ? toPublicStoreSettings(rawSettings) : DEFAULT_STORE_SETTINGS;
 ---
 
 <BaseLayout
@@ -22,6 +39,8 @@ const [{ products }, categories, banner] = isAuthenticated
 		initialProducts={products}
 		initialCategories={categories}
 		initialBanner={banner}
+		initialOrders={ordersRes.orders}
+		initialSettings={storeSettings}
 		client:only="svelte"
 	/>
 </BaseLayout>

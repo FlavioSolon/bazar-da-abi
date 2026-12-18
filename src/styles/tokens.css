@@ -43,6 +43,27 @@
 	--accent-mat: #1E5645;
 	--accent-bulb: #E3B341;
 
+	/* Semantic Status Tokens (Light Theme, WCAG AA) */
+	--status-paid-bg: #E6F2ED;
+	--status-paid-border: #1E5645;
+	--status-paid-text: #143D30;
+
+	--status-pending-bg: #FAF3DC;
+	--status-pending-border: #9E6E0B;
+	--status-pending-text: #6B4800;
+
+	--status-reserved-bg: #F6EFE6;
+	--status-reserved-border: #8C5A2B;
+	--status-reserved-text: #5E3A17;
+
+	--status-error-bg: #FCECE9;
+	--status-error-border: #C43020;
+	--status-error-text: #8F1D11;
+
+	--status-neutral-bg: #ECEBE5;
+	--status-neutral-border: #8C8B84;
+	--status-neutral-text: #3A3A36;
+
 	/* Typography */
 	--font-sans: 'Plus Jakarta Sans', 'Helvetica Neue', Arial, sans-serif;
 	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -86,4 +107,25 @@
 	--glow-burgundy: rgba(110, 24, 38, 0.28);
 	--glow-olive: rgba(38, 68, 46, 0.28);
 	--glow-obsidian: rgba(244, 243, 238, 0.06);
+
+	/* Semantic Status Tokens (Dark Theme, WCAG AA) */
+	--status-paid-bg: rgba(30, 86, 69, 0.24);
+	--status-paid-border: #389477;
+	--status-paid-text: #A7E3CE;
+
+	--status-pending-bg: rgba(227, 179, 65, 0.14);
+	--status-pending-border: #D9A431;
+	--status-pending-text: #F7D88A;
+
+	--status-reserved-bg: rgba(227, 179, 65, 0.12);
+	--status-reserved-border: #C48A3B;
+	--status-reserved-text: #F2C98A;
+
+	--status-error-bg: rgba(224, 62, 45, 0.16);
+	--status-error-border: #E05344;
+	--status-error-text: #FFB8B0;
+
+	--status-neutral-bg: #171715;
+	--status-neutral-border: #4A4A45;
+	--status-neutral-text: #D0CFC8;
 }

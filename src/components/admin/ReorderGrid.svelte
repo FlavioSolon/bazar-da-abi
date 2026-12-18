@@ -43,16 +43,16 @@
 	}
 </script>
 
-<div class="bg-[#121212] border border-[#242424] p-5 sm:p-6 mb-6 space-y-5">
-	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#242424] pb-4">
+<div class="bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 sm:p-6 mb-6 space-y-5">
+	<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-4">
 		<div>
-			<p class="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#8A8A84]">
+			<p class="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[var(--ink-secondary)]">
 				Curadoria da vitrine
 			</p>
-			<h2 class="text-lg font-semibold text-[#F4F3EE]">
+			<h2 class="text-lg font-semibold text-[var(--ink-primary)]">
 				Ordenar Destaques e Posição ({localItems.length} visíveis)
 			</h2>
-			<p class="text-xs text-[#8A8A84] mt-1">
+			<p class="text-xs text-[var(--ink-secondary)] mt-1">
 				Arraste ou use as setas. Os três primeiros itens ocupam os destaques 01, 02 e 03 da capa.
 			</p>
 		</div>
@@ -61,7 +61,7 @@
 			<button
 				type="button"
 				onclick={onClose}
-				class="px-3.5 py-2 border border-[#242424] font-mono-tech text-xs text-[#8A8A84] hover:text-[#F4F3EE] cursor-pointer"
+				class="px-3.5 py-2 border border-[var(--border-hairline)] font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
 			>
 				Cancelar
 			</button>
@@ -69,7 +69,7 @@
 				type="button"
 				disabled={isSaving}
 				onclick={() => onSave(localItems)}
-				class="px-5 py-2 bg-[#F4F3EE] text-[#060606] hover:bg-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+				class="px-5 py-2 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] text-xs font-semibold disabled:opacity-50 cursor-pointer"
 			>
 				{isSaving ? 'Salvando...' : 'Salvar Ordem'}
 			</button>
@@ -85,13 +85,13 @@
 		{#each localItems as item, idx (item.id)}
 			<div
 				animate:flip={{ duration: 220 }}
-				class="bg-[#0A0A0A] border border-[#242424] hover:border-[#F4F3EE] cursor-move flex flex-col"
+				class="bg-[var(--bg-sheet)] border border-[var(--border-hairline)] hover:border-[var(--ink-primary)] cursor-move flex flex-col"
 			>
-				<div class="px-2.5 py-1.5 border-b border-[#242424] flex items-center justify-between gap-1 bg-[#121212]">
+				<div class="px-2.5 py-1.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-1 bg-[var(--bg-surface)]">
 					<span
 						class="font-mono-tech text-[10px] {idx < 3
-							? 'text-[#F4F3EE] font-semibold'
-							: 'text-[#8A8A84]'}"
+							? 'text-[var(--ink-primary)] font-semibold'
+							: 'text-[var(--ink-secondary)]'}"
 					>
 						{getSlotBadge(idx)}
 					</span>
@@ -100,7 +100,7 @@
 							type="button"
 							onclick={() => moveItem(idx, -1)}
 							disabled={idx === 0}
-							class="font-mono-tech text-[10px] text-[#8A8A84] hover:text-[#F4F3EE] disabled:opacity-30 px-1 cursor-pointer"
+							class="font-mono-tech text-[10px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 px-1 cursor-pointer"
 							aria-label="Mover para antes"
 						>
 							←
@@ -109,7 +109,7 @@
 							type="button"
 							onclick={() => moveItem(idx, 1)}
 							disabled={idx === localItems.length - 1}
-							class="font-mono-tech text-[10px] text-[#8A8A84] hover:text-[#F4F3EE] disabled:opacity-30 px-1 cursor-pointer"
+							class="font-mono-tech text-[10px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 px-1 cursor-pointer"
 							aria-label="Mover para depois"
 						>
 							→
@@ -117,19 +117,19 @@
 					</div>
 				</div>
 
-				<div class="aspect-[4/5] bg-[#060606] overflow-hidden">
+				<div class="aspect-[4/5] bg-[var(--bg-canvas)] overflow-hidden">
 					{#if item.image_1}
 						<img src={item.image_1} alt={item.title} class="w-full h-full object-cover" />
 					{:else}
-						<div class="w-full h-full flex items-center justify-center font-mono-tech text-[10px] text-[#5A5A55]">
+						<div class="w-full h-full flex items-center justify-center font-mono-tech text-[10px] text-[var(--ink-muted)]">
 							Sem foto
 						</div>
 					{/if}
 				</div>
 
 				<div class="p-2.5 space-y-0.5">
-					<p class="text-xs font-medium text-[#F4F3EE] truncate">{item.title}</p>
-					<p class="font-mono-tech text-[10px] text-[#8A8A84] truncate">
+					<p class="text-xs font-medium text-[var(--ink-primary)] truncate">{item.title}</p>
+					<p class="font-mono-tech text-[10px] text-[var(--ink-secondary)] truncate">
 						{getDisplayCategory(item.category)} · {formatPrice(item.price)}
 					</p>
 				</div>

@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CheckoutFlow from '../components/checkout/CheckoutFlow.svelte';
+import { getProductById, getPublicProducts } from '../lib/server/products';
+import { releaseExpiredReservations } from '../lib/server/orders';
+import { getStoreSettings, toPublicStoreSettings } from '../lib/server/storeSettings';
+
+Astro.response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+
+await releaseExpiredReservations();
+
+const itemParam = Astro.url.searchParams.get('item');
+const canceledToken = Astro.url.searchParams.get('canceled');
+const requestedItemId = itemParam && /^\d+$/.test(itemParam) ? Number(itemParam) : null;
+
+const [initialItem, rawSettings, { products }] = await Promise.all([
+	requestedItemId ? getProductById(requestedItemId) : Promise.resolve(null),
+	getStoreSettings(),
+	getPublicProducts()
+]);
+
+const storeSettings = toPublicStoreSettings(rawSettings);
+const safeInitialItem = initialItem && initialItem.is_visible ? initialItem : null;
+---
+
+<BaseLayout
+	title="Checkout — A Garagem Online"
+	description="Finalize a reserva e pagamento da sua garimpada em Manaus."
+	noIndex={true}
+	searchProducts={products}
+>
+	<CheckoutFlow
+		initialItem={safeInitialItem}
+		{requestedItemId}
+		{canceledToken}
+		{storeSettings}
+		client:load
+	/>
+</BaseLayout>

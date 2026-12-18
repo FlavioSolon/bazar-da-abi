@@ -4,7 +4,9 @@ import CatalogExperience from '../components/catalog/CatalogExperience.svelte';
 import CommunityStrip from '../components/editorial/CommunityStrip.astro';
 import FaqSection from '../components/editorial/FaqSection.astro';
 import { getPublicProducts } from '../lib/server/products';
+import { releaseExpiredReservations } from '../lib/server/orders';
 import { getCategories, getHomeBanner } from '../lib/server/siteConfig';
+import { getStoreSettings, toPublicStoreSettings } from '../lib/server/storeSettings';
 import { buildHomeJsonLd, getSiteUrl } from '../lib/seo';
 
 const legacyProductId = Astro.url.searchParams.get('p');
@@ -14,11 +16,15 @@ if (legacyProductId) {
 
 Astro.response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
 
-const [{ products, error }, categories, homeBanner] = await Promise.all([
+await releaseExpiredReservations();
+
+const [{ products, error }, categories, homeBanner, storeSettings] = await Promise.all([
 	getPublicProducts(),
 	getCategories(),
-	getHomeBanner()
+	getHomeBanner(),
+	getStoreSettings()
 ]);
+const publicStoreSettings = toPublicStoreSettings(storeSettings);
 const managedCategories = categories.map((c) => c.name);
 const siteUrl = getSiteUrl(Astro.site);
 
@@ -67,6 +73,7 @@ const canonicalUrl =
 		products={products}
 		managedCategories={managedCategories}
 		homeBanner={homeBanner}
+		storeSettings={publicStoreSettings}
 		initialParams={initialParams}
 		dbError={error}
 		client:load

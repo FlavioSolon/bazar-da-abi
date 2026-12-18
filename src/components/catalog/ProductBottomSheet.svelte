@@ -11,6 +11,13 @@
 		isProductAvailable
 	} from '../../lib/catalog';
 	import { buildProductAlt, inferItemConditionLabel } from '../../lib/seo';
+	import {
+		DEFAULT_STORE_SETTINGS,
+		formatCents,
+		formatCountdown,
+		isProductReserved,
+		type PublicStoreSettings
+	} from '../../lib/checkout';
 	import { addToGarimpo, garimpoItems, isInGarimpoList } from '../../stores/garimpo';
 	import { openDrawer } from '../../stores/ui';
 	import { lockPageScroll, unlockPageScroll } from '../../lib/scrollLock';
@@ -21,6 +28,7 @@
 		indexNumber?: number;
 		hasPrev?: boolean;
 		hasNext?: boolean;
+		storeSettings?: PublicStoreSettings;
 		onClose: () => void;
 		onNavigate: (delta: -1 | 1) => void;
 	}
@@ -30,9 +38,12 @@
 		indexNumber = 1,
 		hasPrev = false,
 		hasNext = false,
+		storeSettings = DEFAULT_STORE_SETTINGS,
 		onClose,
 		onNavigate
 	}: Props = $props();
+
+	let nowMs = $state(Date.now());
 
 	let sheetEl: HTMLElement | null = $state(null);
 	let scrollEl: HTMLElement | null = $state(null);
@@ -251,6 +262,15 @@
 		}
 	});
 
+	$effect(() => {
+		if (!product?.reserved_until) return;
+		nowMs = Date.now();
+		const id = setInterval(() => {
+			nowMs = Date.now();
+		}, 1000);
+		return () => clearInterval(id);
+	});
+
 	let dragProgress = $derived.by(() => {
 		if (!sheetEl || offsetY <= 0) return 0;
 		const h = Math.max(300, sheetEl.offsetHeight);
@@ -380,7 +400,8 @@
 	}
 
 	let images = $derived(product ? getProductImages(product) : []);
-	let available = $derived(product ? isProductAvailable(product) : false);
+	let available = $derived(product ? isProductAvailable(product, nowMs) : false);
+	let reservedNow = $derived(product ? isProductReserved(product, nowMs) : false);
 	let displayCategory = $derived(product ? getDisplayCategory(product.category) : '');
 	let inList = $derived(product ? isInGarimpoList(product.id, listItems) : false);
 	let canonicalProductUrl = $derived(
@@ -584,16 +605,25 @@
 					<div class="lg:col-span-5 space-y-6">
 						<div class="flex items-center justify-between gap-3">
 							<div class="flex items-center gap-2">
-								<span
-									class="w-2 h-2 inline-block {available ? 'bg-[#1E5645]' : 'bg-[#E03E2D]'}"
-								></span>
-								<span
-									class="font-mono-tech text-[11px] uppercase tracking-[0.14em] {available
-										? 'text-[var(--ink-secondary)]'
-										: 'text-[#E03E2D]'}"
-								>
-									{available ? 'Disponível' : 'Indisponível'}
-								</span>
+								{#if reservedNow}
+									<span
+										class="inline-flex items-center gap-2 px-2 py-0.5 border font-mono-tech text-[10px] uppercase tracking-[0.1em]"
+										style="background: var(--status-reserved-bg); border-color: var(--status-reserved-border); color: var(--status-reserved-text);"
+									>
+										Reservada — aguarda pagamento ({formatCountdown(product.reserved_until, nowMs)})
+									</span>
+								{:else}
+									<span
+										class="w-2 h-2 inline-block {available ? 'bg-[#1E5645]' : 'bg-[#E03E2D]'}"
+									></span>
+									<span
+										class="font-mono-tech text-[11px] uppercase tracking-[0.14em] {available
+											? 'text-[var(--ink-secondary)]'
+											: 'text-[#E03E2D]'}"
+									>
+										{available ? 'Disponível' : 'Indisponível'}
+									</span>
+								{/if}
 							</div>
 
 							<a
@@ -676,6 +706,18 @@
 									{getOriginLabel(product.origin_zip)}
 								</dd>
 							</div>
+							<div class="py-2.5 flex justify-between gap-4">
+								<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
+									Entrega
+								</dt>
+								<dd class="font-mono-tech text-[var(--ink-primary)] text-right tabular-nums">
+									{!storeSettings.manausOnly &&
+									storeSettings.nationalShippingEnabled &&
+									product.allow_national_shipping
+										? `Manaus (${formatCents(storeSettings.flatShippingManausCents)}) + Envio Brasil`
+										: `Manaus (AM) · ${formatCents(storeSettings.flatShippingManausCents)}`}
+								</dd>
+							</div>
 						</dl>
 
 						{#if product.description}
@@ -691,14 +733,12 @@
 
 						<!-- Desktop Actions -->
 						<div class="hidden lg:block space-y-3 pt-2">
-							{#if available}
+							{#if isProductAvailable(product, nowMs)}
 								<a
-									href={whatsappUrl}
-									target="_blank"
-									rel="noopener noreferrer"
+									href={`/checkout?item=${product.id}`}
 									class="w-full py-3.5 px-5 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] text-sm font-semibold tracking-tight flex items-center justify-center gap-2 transition-colors"
 								>
-									Reservar no WhatsApp ↗
+									Comprar agora ↗
 								</a>
 								<button
 									type="button"
@@ -709,6 +749,24 @@
 								>
 									{inList ? 'Na Lista de Garimpo — Abrir Lista' : '+ Lista de Garimpo'}
 								</button>
+								<div class="pt-1 flex items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
+									<span>Pagamento via Pix ou Cartão (AbacatePay)</span>
+									<a
+										href={whatsappUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+										class="font-mono-tech text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline underline-offset-4 shrink-0"
+									>
+										Dúvidas pelo WhatsApp ↗
+									</a>
+								</div>
+							{:else if isProductReserved(product, nowMs)}
+								<div
+									class="w-full py-3.5 px-5 border text-xs font-mono-tech text-center uppercase tracking-wider"
+									style="background: var(--status-reserved-bg); border-color: var(--status-reserved-border); color: var(--status-reserved-text);"
+								>
+									Reservada — aguarda pagamento ({formatCountdown(product.reserved_until, nowMs)})
+								</div>
 							{:else}
 								<div class="w-full py-3.5 px-5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] text-xs font-mono-tech text-center uppercase tracking-wider">
 									Peça Indisponível no Momento
@@ -720,16 +778,14 @@
 			</div>
 
 			<!-- Sticky Mobile Action Bar (thumb-friendly) -->
-			<footer class="lg:hidden shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 pt-3 pb-safe">
-				{#if available}
+			<footer class="lg:hidden shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 pt-3 pb-safe space-y-2">
+				{#if isProductAvailable(product, nowMs)}
 					<div class="grid grid-cols-12 gap-2">
 						<a
-							href={whatsappUrl}
-							target="_blank"
-							rel="noopener noreferrer"
+							href={`/checkout?item=${product.id}`}
 							class="col-span-7 py-3 px-3 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] text-xs font-semibold tracking-tight flex items-center justify-center"
 						>
-							Reservar no WhatsApp ↗
+							Comprar agora ↗
 						</a>
 						<button
 							type="button"
@@ -740,6 +796,23 @@
 						>
 							{inList ? 'Na Lista' : '+ Lista'}
 						</button>
+					</div>
+					<div class="text-center">
+						<a
+							href={whatsappUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="font-mono-tech text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline underline-offset-4"
+						>
+							Dúvidas pelo WhatsApp ↗
+						</a>
+					</div>
+				{:else if isProductReserved(product, nowMs)}
+					<div
+						class="py-2.5 px-3 border text-center font-mono-tech text-[11px] uppercase"
+						style="background: var(--status-reserved-bg); border-color: var(--status-reserved-border); color: var(--status-reserved-text);"
+					>
+						Reservada — aguarda pagamento ({formatCountdown(product.reserved_until, nowMs)})
 					</div>
 				{:else}
 					<div class="py-2.5 text-center font-mono-tech text-xs uppercase text-[#E03E2D]">

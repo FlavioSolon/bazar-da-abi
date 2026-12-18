@@ -11,6 +11,11 @@
 		parsePrice
 	} from '../../lib/catalog';
 	import { buildProductAlt } from '../../lib/seo';
+	import {
+		DEFAULT_STORE_SETTINGS,
+		isProductReserved,
+		type PublicStoreSettings
+	} from '../../lib/checkout';
 	import { addToGarimpo, garimpoItems, isInGarimpoList, removeFromGarimpo } from '../../stores/garimpo';
 	import { onMount, untrack } from 'svelte';
 	import type { HomeBannerConfig } from '../../lib/siteConfig';
@@ -31,6 +36,7 @@
 		products?: Product[];
 		managedCategories?: string[];
 		homeBanner?: HomeBannerConfig | null;
+		storeSettings?: PublicStoreSettings;
 		initialParams?: InitialParams;
 		dbError?: string | null;
 	}
@@ -39,6 +45,7 @@
 		products = [],
 		managedCategories = [],
 		homeBanner = null,
+		storeSettings = DEFAULT_STORE_SETTINGS,
 		initialParams = {},
 		dbError = null
 	}: Props = $props();
@@ -625,7 +632,14 @@
 						>
 							<div class="flex items-center justify-between gap-2 mb-2">
 								<span class="font-mono-tech text-xs text-[var(--ink-secondary)]">{formatIndex(1)}</span>
-								{#if !available}
+								{#if isProductReserved(item)}
+									<span
+										class="font-mono-tech text-[10px] uppercase tracking-[0.1em] px-1.5 py-0.5 border"
+										style="background: var(--status-reserved-bg); border-color: var(--status-reserved-border); color: var(--status-reserved-text);"
+									>
+										Reservada
+									</span>
+								{:else if !available}
 									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
 										Indisponível
 									</span>
@@ -678,7 +692,7 @@
 								{#if !available}
 									<div class="absolute inset-0 bg-[var(--bg-canvas)]/75 flex items-center justify-center">
 										<span class="font-mono-tech text-xs uppercase tracking-[0.14em] text-[var(--ink-primary)] border border-[var(--ink-primary)] px-3 py-1.5 bg-[var(--bg-canvas)]">
-											Indisponível
+											{isProductReserved(item) ? 'Reservada' : 'Indisponível'}
 										</span>
 									</div>
 								{/if}
@@ -718,7 +732,14 @@
 						>
 							<div class="flex items-center justify-between gap-2 mb-2">
 								<span class="font-mono-tech text-xs text-[var(--ink-secondary)]">{formatIndex(num)}</span>
-								{#if !available}
+								{#if isProductReserved(item)}
+									<span
+										class="font-mono-tech text-[10px] uppercase tracking-[0.1em] px-1.5 py-0.5 border"
+										style="background: var(--status-reserved-bg); border-color: var(--status-reserved-border); color: var(--status-reserved-text);"
+									>
+										Reservada
+									</span>
+								{:else if !available}
 									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
 										Indisponível
 									</span>
@@ -766,7 +787,7 @@
 								{#if !available}
 									<div class="absolute inset-0 bg-[var(--bg-canvas)]/75 flex items-center justify-center">
 										<span class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-primary)] border border-[var(--ink-primary)] px-2.5 py-1 bg-[var(--bg-canvas)]">
-											Indisponível
+											{isProductReserved(item) ? 'Reservada' : 'Indisponível'}
 										</span>
 									</div>
 								{/if}
@@ -806,7 +827,14 @@
 							>
 								<div class="flex items-center justify-between gap-2 mb-1.5">
 									<span class="font-mono-tech text-xs text-[var(--ink-secondary)]">{formatIndex(num)}</span>
-									{#if !available}
+									{#if isProductReserved(item)}
+										<span
+											class="font-mono-tech text-[10px] uppercase tracking-[0.1em] px-1.5 py-0.5 border"
+											style="background: var(--status-reserved-bg); border-color: var(--status-reserved-border); color: var(--status-reserved-text);"
+										>
+											Reservada
+										</span>
+									{:else if !available}
 										<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
 											Indisponível
 										</span>
@@ -893,7 +921,14 @@
 						>
 							<div class="flex items-center justify-between gap-2 mb-1.5">
 								<span class="font-mono-tech text-xs text-[var(--ink-secondary)]">{formatIndex(idx + 1)}</span>
-								{#if !available}
+								{#if isProductReserved(item)}
+									<span
+										class="font-mono-tech text-[10px] uppercase tracking-[0.1em] px-1.5 py-0.5 border"
+										style="background: var(--status-reserved-bg); border-color: var(--status-reserved-border); color: var(--status-reserved-text);"
+									>
+										Reservada
+									</span>
+								{:else if !available}
 									<span class="font-mono-tech text-[10px] uppercase tracking-[0.1em] text-[#E03E2D]">
 										Indisponível
 									</span>
@@ -1048,6 +1083,13 @@
 										>
 											{inList ? 'Na lista' : '+ Lista'}
 										</button>
+									{:else if isProductReserved(item)}
+										<span
+											class="font-mono-tech text-[10px] uppercase px-1.5 py-0.5 border"
+											style="background: var(--status-reserved-bg); border-color: var(--status-reserved-border); color: var(--status-reserved-text);"
+										>
+											Reservada
+										</span>
 									{:else}
 										<span class="font-mono-tech text-[10px] uppercase text-[#E03E2D]">Esgotado</span>
 									{/if}
@@ -1096,6 +1138,7 @@
 	indexNumber={sheetProductIndex >= 0 ? sheetProductIndex + 1 : 1}
 	hasPrev={sheetProductIndex > 0}
 	hasNext={sheetProductIndex >= 0 && sheetProductIndex < sortedProducts.length - 1}
+	{storeSettings}
 	onClose={closeProductSheet}
 	onNavigate={navigateSheetProduct}
 />

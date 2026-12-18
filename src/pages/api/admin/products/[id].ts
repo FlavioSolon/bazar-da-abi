@@ -1,6 +1,16 @@
 import type { APIRoute } from 'astro';
+import { formatCep, isValidCep, normalizeCep } from '../../../../lib/checkout';
+import { getStoreSettings } from '../../../../lib/server/storeSettings';
 import { getSupabaseAdminClient } from '../../../../lib/server/supabase';
 import { deleteProductImageByUrl, uploadProductImage } from '../../../../lib/server/storage';
+
+function parsePositiveInt(val: FormDataEntryValue | null): number | null {
+	if (val === null || val === undefined) return null;
+	const s = val.toString().trim();
+	if (!s) return null;
+	const n = Number.parseInt(s, 10);
+	return Number.isFinite(n) && n > 0 ? n : null;
+}
 
 export const PUT: APIRoute = async ({ params, request }) => {
 	const id = params.id;
@@ -12,6 +22,7 @@ export const PUT: APIRoute = async ({ params, request }) => {
 	}
 
 	try {
+		const settings = await getStoreSettings();
 		const formData = await request.formData();
 		const title = formData.get('title')?.toString().trim() || '';
 		const price = formData.get('price')?.toString().trim() || '';
@@ -24,7 +35,24 @@ export const PUT: APIRoute = async ({ params, request }) => {
 		const length_cm = formData.get('length_cm')?.toString().trim() || null;
 		const quantityRaw = parseInt(formData.get('quantity')?.toString() || '1', 10);
 		const quantity = Number.isFinite(quantityRaw) && quantityRaw >= 0 ? quantityRaw : 1;
-		const origin_zip = formData.get('origin_zip')?.toString().trim() || '69000-000';
+
+		const rawOriginCep = normalizeCep(
+			formData.get('origin_cep')?.toString() || formData.get('origin_zip')?.toString()
+		);
+		const origin_cep = isValidCep(rawOriginCep) ? rawOriginCep : settings.defaultOriginCep;
+		const origin_zip = formatCep(origin_cep);
+
+		const allow_local_delivery =
+			formData.has('allow_local_delivery')
+				? formData.get('allow_local_delivery')?.toString() !== 'false'
+				: true;
+		const allow_national_shipping =
+			formData.get('allow_national_shipping')?.toString() === 'true';
+
+		const weight_g = parsePositiveInt(formData.get('weight_g'));
+		const package_width_cm = parsePositiveInt(formData.get('package_width_cm'));
+		const package_height_cm = parsePositiveInt(formData.get('package_height_cm'));
+		const package_length_cm = parsePositiveInt(formData.get('package_length_cm'));
 
 		if (!title || !price || !buy_link || !category) {
 			return new Response(
@@ -58,7 +86,15 @@ export const PUT: APIRoute = async ({ params, request }) => {
 			width,
 			length_cm,
 			quantity,
-			origin_zip
+			origin_zip,
+			owner_type: 'store',
+			origin_cep,
+			allow_local_delivery,
+			allow_national_shipping,
+			weight_g,
+			package_width_cm,
+			package_height_cm,
+			package_length_cm
 		};
 
 		const filesToDeleteAfterUpdate: string[] = [];
@@ -112,12 +148,33 @@ export const PUT: APIRoute = async ({ params, request }) => {
 			});
 		}
 
-		const { data, error } = await supabase
+		let { data, error } = await supabase
 			.from('products')
 			.update(updates)
 			.eq('id', id)
 			.select('*')
 			.single();
+
+		if (error && (error.code === 'PGRST204' || /column .* does not exist/i.test(error.message))) {
+			const legacyUpdates = { ...updates };
+			delete legacyUpdates.owner_type;
+			delete legacyUpdates.origin_cep;
+			delete legacyUpdates.allow_local_delivery;
+			delete legacyUpdates.allow_national_shipping;
+			delete legacyUpdates.weight_g;
+			delete legacyUpdates.package_width_cm;
+			delete legacyUpdates.package_height_cm;
+			delete legacyUpdates.package_length_cm;
+
+			const fallback = await supabase
+				.from('products')
+				.update(legacyUpdates)
+				.eq('id', id)
+				.select('*')
+				.single();
+			data = fallback.data;
+			error = fallback.error;
+		}
 
 		if (error) {
 			await Promise.all(uploadedUrls.map((u) => deleteProductImageByUrl(u)));

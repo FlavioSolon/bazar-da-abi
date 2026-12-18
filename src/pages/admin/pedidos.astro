@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import OrdersManager from '../../components/admin/OrdersManager.svelte';
+import { listAdminOrders } from '../../lib/server/orders';
+
+const isAuthenticated = Astro.locals.isAdmin;
+if (!isAuthenticated) {
+	return Astro.redirect('/admin');
+}
+
+const { orders } = await listAdminOrders('all');
+---
+
+<BaseLayout
+	title="Pedidos — Admin | A Garagem Online"
+	description="Gerenciamento de pedidos e entregas da A Garagem."
+	noIndex={true}
+	hideChrome={true}
+>
+	<div class="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] pb-16">
+		<OrdersManager initialOrders={orders} standalone={true} client:only="svelte" />
+	</div>
+</BaseLayout>

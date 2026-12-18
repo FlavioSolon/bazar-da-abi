@@ -18,10 +18,19 @@ import {
 	getSiteUrl,
 	inferItemConditionLabel
 } from '../../lib/seo';
+import { formatCents, isProductReserved } from '../../lib/checkout';
+import { releaseExpiredReservations } from '../../lib/server/orders';
 import { getProductById, getPublicProducts, getRelatedProducts } from '../../lib/server/products';
+import { getStoreSettings, toPublicStoreSettings } from '../../lib/server/storeSettings';
+
+await releaseExpiredReservations();
 
 const { id } = Astro.params;
-const product = id ? await getProductById(id) : null;
+const [product, rawSettings] = await Promise.all([
+	id ? getProductById(id) : Promise.resolve(null),
+	getStoreSettings()
+]);
+const storeSettings = toPublicStoreSettings(rawSettings);
 
 const canView = Boolean(product && (product.is_visible || Astro.locals.isAdmin));
 
@@ -41,6 +50,7 @@ const [{ products: allPublicProducts }, relatedProducts] = await Promise.all([
 
 const siteUrl = getSiteUrl(Astro.site);
 const images = product ? getProductImages(product) : [];
+const reserved = product ? isProductReserved(product) : false;
 const available = product ? isProductAvailable(product) : false;
 const displayCategory = product ? getDisplayCategory(product.category) : 'Acervo';
 const formattedPrice = product ? formatPrice(product.price) : '';
@@ -129,20 +139,31 @@ const pageDescription = product && canView
 
 				<div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
 					<div class="flex items-center gap-2">
-						<span
-							class:list={[
-								'w-2 h-2 inline-block',
-								available ? 'bg-[#1E5645]' : 'bg-[#E03E2D]'
-							]}
-						></span>
-						<span
-							class:list={[
-								'font-mono-tech text-[11px] uppercase tracking-[0.14em]',
-								available ? 'text-[var(--ink-secondary)]' : 'text-[#E03E2D]'
-							]}
-						>
-							{available ? 'Disponível' : 'Indisponível'}
-						</span>
+						{reserved ? (
+							<span
+								class="inline-flex items-center px-2 py-0.5 border font-mono-tech text-[10px] uppercase tracking-[0.12em]"
+								style="background: var(--status-reserved-bg); border-color: var(--status-reserved-border); color: var(--status-reserved-text);"
+							>
+								Reservada — aguarda pagamento
+							</span>
+						) : (
+							<>
+								<span
+									class:list={[
+										'w-2 h-2 inline-block',
+										available ? 'bg-[#1E5645]' : 'bg-[#E03E2D]'
+									]}
+								></span>
+								<span
+									class:list={[
+										'font-mono-tech text-[11px] uppercase tracking-[0.14em]',
+										available ? 'text-[var(--ink-secondary)]' : 'text-[#E03E2D]'
+									]}
+								>
+									{available ? 'Disponível' : 'Indisponível'}
+								</span>
+							</>
+						)}
 					</div>
 
 					<div class="space-y-3">
@@ -222,6 +243,19 @@ const pageDescription = product && canView
 							</dt>
 							<dd class="font-mono-tech text-[var(--ink-primary)] text-right">
 								{getOriginLabel(product.origin_zip)}
+							</dd>
+						</div>
+
+						<div class="py-3 flex justify-between gap-4">
+							<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
+								Entrega
+							</dt>
+							<dd class="font-mono-tech text-[var(--ink-primary)] text-right tabular-nums">
+								{!storeSettings.manausOnly &&
+								storeSettings.nationalShippingEnabled &&
+								product.allow_national_shipping
+									? `Manaus (${formatCents(storeSettings.flatShippingManausCents)}) + Envio Brasil`
+									: `Manaus (AM) · ${formatCents(storeSettings.flatShippingManausCents)}`}
 							</dd>
 						</div>
 					</dl>

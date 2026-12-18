@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import OrderStatus from '../../components/checkout/OrderStatus.svelte';
+import { getPublicOrderStatus } from '../../lib/server/orders';
+import { getPublicProducts } from '../../lib/server/products';
+
+Astro.response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+
+const token = Astro.params.token?.trim() || '';
+const [order, { products }] = await Promise.all([
+	getPublicOrderStatus(token),
+	getPublicProducts()
+]);
+
+if (!order) {
+	Astro.response.status = 404;
+}
+---
+
+<BaseLayout
+	title={order ? `Pedido ${order.orderCode} — A Garagem Online` : 'Pedido não encontrado — A Garagem Online'}
+	description="Acompanhamento de reserva e pagamento na A Garagem Online."
+	noIndex={true}
+	searchProducts={products}
+>
+	{order ? (
+		<OrderStatus {token} initialOrder={order} client:load />
+	) : (
+		<div class="max-w-[680px] mx-auto px-4 sm:px-8 py-20 text-center space-y-4">
+			<p class="font-mono-tech text-xs uppercase tracking-[0.14em] text-[var(--ink-muted)]">404</p>
+			<h1 class="text-2xl font-semibold text-[var(--ink-primary)]">Pedido não encontrado</h1>
+			<p class="text-sm text-[var(--ink-secondary)]">
+				Verifique o link recebido no checkout ou fale com a curadoria pelo WhatsApp.
+			</p>
+			<div class="pt-2">
+				<a
+					href="/"
+					class="inline-flex px-6 py-3 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] text-xs font-semibold"
+				>
+					Voltar ao Acervo
+				</a>
+			</div>
+		</div>
+	)}
+</BaseLayout>

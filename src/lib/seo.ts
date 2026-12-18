@@ -33,7 +33,7 @@ export const FAQ_ITEMS: FaqItem[] = [
 	{
 		question: 'Como comprar ou reservar uma peça na A Garagem?',
 		answer:
-			'Escolha uma peça no acervo e clique em Reservar no WhatsApp para falar diretamente com a curadoria, sem checkout de pagamento ou intermediários. Se quiser levar mais de um item, adicione as peças à Lista de Garimpo e envie toda a seleção em uma única mensagem.'
+			'Escolha uma peça no acervo e clique em Comprar agora ou adicione vários itens à Lista de Garimpo para finalizar no checkout online com pagamento via Pix ou cartão pela AbacatePay (entrega padrão em Manaus a R$ 15,00 e reserva garantida durante o pagamento). Se tiver dúvidas antes da compra ou estiver fora de Manaus, o atendimento pelo WhatsApp segue disponível.'
 	},
 	{
 		question: 'As peças do bazar são únicas?',
