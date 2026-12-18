@@ -274,7 +274,7 @@
 											class="inline-block mt-1 px-1.5 py-0.5 border font-mono-tech text-[10px] uppercase"
 											style="background: var(--status-error-bg); border-color: var(--status-error-border); color: var(--status-error-text);"
 										>
-											Conflito estoque
+											{o.conflictNote.includes('DISPUTA') ? 'Disputa / Perda' : 'Conflito estoque'}
 										</span>
 									{/if}
 								</td>

@@ -30,7 +30,8 @@ export const POST: APIRoute = async ({ request, url }) => {
 	}
 
 	try {
-		const result = await processAbacatePayWebhook(rawBody);
+		const preferredEventId = verification.webhookId || request.headers.get('webhook-id');
+		const result = await processAbacatePayWebhook(rawBody, preferredEventId);
 		return new Response(JSON.stringify({ received: true, ...result }), {
 			status: 200,
 			headers: { 'Content-Type': 'application/json' }

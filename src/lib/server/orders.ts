@@ -272,6 +272,7 @@ export async function createOrderAndCheckout(input: CreateCheckoutPayload): Prom
 				quantity: item.quantity,
 				imageUrl: item.product.image_1
 			})),
+			shippingMethod: selectedOption.code,
 			shippingLabel: selectedOption.label,
 			shippingAmountCents,
 			customer: {
@@ -375,12 +376,15 @@ export async function getPublicOrderStatus(token: string): Promise<PublicOrderSt
 	};
 }
 
-export async function processAbacatePayWebhook(rawBody: string): Promise<{
+export async function processAbacatePayWebhook(
+	rawBody: string,
+	preferredEventId?: string | null
+): Promise<{
 	duplicate: boolean;
 	outcome: 'processed' | 'ignored';
 	orderId?: string | null;
 }> {
-	const parsed = parseAbacatePayWebhookPayload(rawBody);
+	const parsed = parseAbacatePayWebhookPayload(rawBody, preferredEventId);
 	if (!parsed) {
 		throw new CheckoutValidationError('Payload de webhook invalido.', 'INVALID_WEBHOOK_PAYLOAD', 400);
 	}
@@ -481,6 +485,42 @@ export async function processAbacatePayWebhook(rawBody: string): Promise<{
 				.from('webhook_events')
 				.update({
 					status: 'processed',
+					processed_at: new Date().toISOString()
+				})
+				.eq('external_event_id', parsed.externalEventId);
+
+			return { duplicate: false, outcome: 'processed', orderId };
+		}
+
+		if (action === 'disputed') {
+			// Preserve existing order status (e.g. paid) and never auto-relist unique pieces
+			const { data: existingOrder } = await supabase
+				.from('orders')
+				.select('conflict_note')
+				.eq('id', orderId)
+				.maybeSingle();
+
+			const disputeNote = `DISPUTA/PERDA ABACATEPAY (${parsed.eventType}): conferir imediatamente no painel da AbacatePay.`;
+			const nextConflictNote = existingOrder?.conflict_note
+				? existingOrder.conflict_note.includes(parsed.eventType)
+					? existingOrder.conflict_note
+					: `${existingOrder.conflict_note} | ${disputeNote}`
+				: disputeNote;
+
+			const { error: disputeErr } = await supabase
+				.from('orders')
+				.update({
+					conflict_note: nextConflictNote,
+					updated_at: new Date().toISOString()
+				})
+				.eq('id', orderId);
+			if (disputeErr) throw new Error(disputeErr.message);
+
+			await supabase
+				.from('webhook_events')
+				.update({
+					status: 'processed',
+					error_message: disputeNote,
 					processed_at: new Date().toISOString()
 				})
 				.eq('external_event_id', parsed.externalEventId);

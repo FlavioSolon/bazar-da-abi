@@ -144,11 +144,18 @@ export async function createAbacateProduct(params: {
 	return abacateRequest<AbacatePayProduct>('/products/create', payload);
 }
 
+export function getAllowedPaymentMethods(): Array<'PIX' | 'CARD'> {
+	const cardFlag = getEnv('ABACATEPAY_ENABLE_CARD', 'false').trim().toLowerCase();
+	// BOLETO is intentionally never allowed (incompatible with 15-min unique item reservation)
+	return cardFlag === 'true' ? ['PIX', 'CARD'] : ['PIX'];
+}
+
 export async function createHostedCheckout(params: {
 	orderId: string;
 	orderCode: string;
 	publicToken: string;
 	items: CheckoutLineInput[];
+	shippingMethod: string;
 	shippingLabel: string;
 	shippingAmountCents: number;
 	customer: CheckoutCustomerInput;
@@ -183,7 +190,7 @@ export async function createHostedCheckout(params: {
 
 	return abacateRequest<AbacatePayCheckout>('/checkouts/create', {
 		items: checkoutItems,
-		methods: ['PIX', 'CARD'],
+		methods: getAllowedPaymentMethods(),
 		customerId: abacateCustomer.id,
 		externalId: params.orderId,
 		returnUrl: `${cleanSiteUrl}/checkout?canceled=${encodeURIComponent(params.publicToken)}`,
@@ -191,7 +198,8 @@ export async function createHostedCheckout(params: {
 		metadata: {
 			orderId: params.orderId,
 			orderCode: params.orderCode,
-			orderToken: params.publicToken
+			orderToken: params.publicToken,
+			shippingMethod: params.shippingMethod
 		}
 	});
 }
@@ -203,6 +211,27 @@ function timingSafeStringEqual(a: string, b: string): boolean {
 	return crypto.timingSafeEqual(bufA, bufB);
 }
 
+const STANDARD_WEBHOOK_TOLERANCE_SECONDS = 300;
+
+function decodeWebhookSecretBytes(secret: string): Buffer {
+	const cleaned = secret.trim();
+	const rawBase64 = cleaned.startsWith('whsec_') ? cleaned.slice(6) : cleaned;
+	return Buffer.from(rawBase64, 'base64');
+}
+
+export function computeStandardWebhookSignature(
+	webhookId: string,
+	webhookTimestamp: string,
+	rawBody: string,
+	secret?: string
+): string {
+	const resolvedSecret = (secret ?? getEnv('ABACATEPAY_WEBHOOK_SECRET')).trim();
+	const keyBytes = decodeWebhookSecretBytes(resolvedSecret);
+	const signedContent = `${webhookId}.${webhookTimestamp}.${rawBody}`;
+	const digest = crypto.createHmac('sha256', keyBytes).update(signedContent, 'utf8').digest('base64');
+	return `v1,${digest}`;
+}
+
 export function computeWebhookSignatureBase64(rawBody: string, publicKey?: string): string {
 	const key = (publicKey || getEnv('ABACATEPAY_WEBHOOK_PUBLIC_KEY') || DEFAULT_ABACATEPAY_WEBHOOK_PUBLIC_KEY).trim();
 	return crypto.createHmac('sha256', key).update(Buffer.from(rawBody, 'utf8')).digest('base64');
@@ -212,12 +241,47 @@ export function verifyAbacatePayWebhook(params: {
 	rawBody: string;
 	headers: Headers;
 	url: URL;
-}): { valid: boolean; reason?: string } {
+}): { valid: boolean; reason?: string; mode?: 'standard' | 'legacy'; webhookId?: string | null } {
 	const expectedSecret = getEnv('ABACATEPAY_WEBHOOK_SECRET').trim();
 	if (!expectedSecret) {
 		return { valid: false, reason: 'WEBHOOK_SECRET_NOT_CONFIGURED' };
 	}
 
+	const webhookId = (params.headers.get('webhook-id') || '').trim();
+	const webhookTimestamp = (params.headers.get('webhook-timestamp') || '').trim();
+	const webhookSignature = (params.headers.get('webhook-signature') || '').trim();
+
+	// Standard Webhooks mode (required for AbacatePay 01/01/2027 cutover)
+	if (webhookId && webhookTimestamp && webhookSignature) {
+		if (!/^\d+$/.test(webhookTimestamp)) {
+			return { valid: false, reason: 'INVALID_TIMESTAMP', mode: 'standard', webhookId };
+		}
+		const tsSec = Number(webhookTimestamp);
+		const nowSec = Math.floor(Date.now() / 1000);
+		if (!Number.isFinite(tsSec) || Math.abs(nowSec - tsSec) > STANDARD_WEBHOOK_TOLERANCE_SECONDS) {
+			return { valid: false, reason: 'TIMESTAMP_OUT_OF_RANGE', mode: 'standard', webhookId };
+		}
+
+		const expectedV1 = computeStandardWebhookSignature(
+			webhookId,
+			webhookTimestamp,
+			params.rawBody,
+			expectedSecret
+		);
+		const candidates = webhookSignature
+			.split(/\s+/)
+			.map((token) => token.trim())
+			.filter((token) => token.startsWith('v1,'));
+
+		const matched = candidates.some((candidate) => timingSafeStringEqual(candidate, expectedV1));
+		if (!matched) {
+			return { valid: false, reason: 'STANDARD_SIGNATURE_MISMATCH', mode: 'standard', webhookId };
+		}
+
+		return { valid: true, mode: 'standard', webhookId };
+	}
+
+	// Legacy mode (valid until 31/12/2026)
 	const receivedSecret = (
 		params.headers.get('x-webhook-secret') ||
 		params.url.searchParams.get('webhookSecret') ||
@@ -225,20 +289,20 @@ export function verifyAbacatePayWebhook(params: {
 	).trim();
 
 	if (!receivedSecret || !timingSafeStringEqual(receivedSecret, expectedSecret)) {
-		return { valid: false, reason: 'INVALID_SECRET' };
+		return { valid: false, reason: 'INVALID_SECRET', mode: 'legacy' };
 	}
 
 	const signatureHeader = (params.headers.get('x-webhook-signature') || '').trim();
 	if (!signatureHeader) {
-		return { valid: false, reason: 'MISSING_SIGNATURE' };
+		return { valid: false, reason: 'MISSING_SIGNATURE', mode: 'legacy' };
 	}
 
 	const expectedSig = computeWebhookSignatureBase64(params.rawBody);
 	if (!timingSafeStringEqual(signatureHeader, expectedSig)) {
-		return { valid: false, reason: 'INVALID_SIGNATURE' };
+		return { valid: false, reason: 'INVALID_SIGNATURE', mode: 'legacy' };
 	}
 
-	return { valid: true };
+	return { valid: true, mode: 'legacy', webhookId: webhookId || null };
 }
 
 export interface ParsedWebhookEvent {
@@ -250,7 +314,10 @@ export interface ParsedWebhookEvent {
 	raw: Record<string, unknown>;
 }
 
-export function parseAbacatePayWebhookPayload(rawBody: string): ParsedWebhookEvent | null {
+export function parseAbacatePayWebhookPayload(
+	rawBody: string,
+	preferredEventId?: string | null
+): ParsedWebhookEvent | null {
 	const parsed = JSON.parse(rawBody) as Record<string, unknown>;
 	if (!parsed || typeof parsed !== 'object') return null;
 
@@ -277,13 +344,17 @@ export function parseAbacatePayWebhookPayload(rawBody: string): ParsedWebhookEve
 	const orderTokenFromMeta =
 		typeof metadata.orderToken === 'string' ? metadata.orderToken : null;
 
+	const headerEventId = preferredEventId?.trim() || '';
 	const explicitEventId = typeof parsed.id === 'string' && parsed.id.trim() ? parsed.id.trim() : '';
 	const fallbackDigest = crypto
 		.createHash('sha256')
 		.update(rawBody)
 		.digest('hex')
 		.slice(0, 24);
-	const externalEventId = explicitEventId || `${eventType || 'unknown'}:${billingId || 'nobill'}:${fallbackDigest}`;
+	const externalEventId =
+		headerEventId ||
+		explicitEventId ||
+		`${eventType || 'unknown'}:${billingId || 'nobill'}:${fallbackDigest}`;
 
 	if (!eventType) return null;
 
@@ -299,7 +370,7 @@ export function parseAbacatePayWebhookPayload(rawBody: string): ParsedWebhookEve
 
 export function classifyAbacateWebhookEvent(
 	eventType: string
-): 'paid' | 'refunded' | 'expired' | 'canceled' | 'ignored' {
+): 'paid' | 'refunded' | 'disputed' | 'expired' | 'canceled' | 'ignored' {
 	const normalized = eventType.trim().toLowerCase();
 	if (
 		normalized === 'checkout.completed' ||
@@ -309,9 +380,16 @@ export function classifyAbacateWebhookEvent(
 		return 'paid';
 	}
 	if (
+		normalized === 'checkout.disputed' ||
+		normalized === 'checkout.lost' ||
+		normalized === 'transparent.disputed' ||
+		normalized === 'transparent.lost'
+	) {
+		return 'disputed';
+	}
+	if (
 		normalized === 'checkout.refunded' ||
 		normalized === 'transparent.refunded' ||
-		normalized === 'checkout.disputed' ||
 		normalized === 'billing.refunded'
 	) {
 		return 'refunded';
