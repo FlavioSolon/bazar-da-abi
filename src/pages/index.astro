@@ -29,13 +29,17 @@ const managedCategories = categories.map((c) => c.name);
 const siteUrl = getSiteUrl(Astro.site);
 
 const sp = Astro.url.searchParams;
+const rawView = sp.get('view');
+const parsedView =
+	rawView === 'mosaico' || rawView === 'grade' || rawView === 'indice' ? rawView : '';
+
 const initialParams = {
 	categoria: sp.get('categoria') || 'Todos',
 	q: sp.get('q') || '',
 	tamanho: sp.get('tamanho') || '',
 	precoMax: Number(sp.get('precoMax') || '0') || 0,
 	ordem: sp.get('ordem') || 'newest',
-	view: sp.get('view') || 'grade'
+	view: parsedView
 };
 
 const activeCategoryTitle =
@@ -51,7 +55,7 @@ const hasExtraHomeFilters = Boolean(
 		initialParams.tamanho ||
 		initialParams.precoMax ||
 		initialParams.ordem !== 'newest' ||
-		initialParams.view !== 'grade'
+		Boolean(initialParams.view)
 );
 
 const canonicalUrl =
