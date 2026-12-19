@@ -722,6 +722,7 @@
 			{#each sortedProducts as item, idx (item.id)}
 				{@const available = isProductAvailable(item)}
 				{@const reserved = isProductReserved(item)}
+				{@const inList = isInGarimpoList(item.id, listItems)}
 				<article class="group relative bg-[var(--bg-surface)]">
 					<a
 						href={`/peca/${item.id}`}
@@ -769,6 +770,46 @@
 							{formatPrice(item.price)}{item.size ? ` · ${item.size}` : ''}
 						</span>
 					</a>
+
+					{#if available}
+						<button
+							type="button"
+							onclick={(e) => toggleGarimpo(e, item)}
+							aria-pressed={inList}
+							aria-label={inList
+								? `Remover ${item.title} da Lista de Garimpo`
+								: `Adicionar ${item.title} à Lista de Garimpo`}
+							title={inList ? 'Remover da lista' : 'Adicionar à lista'}
+							class="absolute top-1 right-1 z-10 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center border transition-colors cursor-pointer {inList
+								? 'bg-[var(--status-paid-border)] text-[var(--btn-primary-text)] border-[var(--status-paid-border)]'
+								: 'bg-[var(--badge-overlay-bg)] text-[var(--ink-primary)] border-[var(--border-strong)] hover:bg-[var(--btn-primary-bg)] hover:text-[var(--btn-primary-text)] hover:border-[var(--btn-primary-bg)]'}"
+						>
+							{#if inList}
+								<svg
+									class="w-3.5 h-3.5"
+									viewBox="0 0 16 16"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.75"
+									aria-hidden="true"
+								>
+									<path d="M3 8.5L6.5 12L13 4.5" />
+								</svg>
+							{:else}
+								<svg
+									class="w-3.5 h-3.5"
+									viewBox="0 0 16 16"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.5"
+									aria-hidden="true"
+								>
+									<line x1="8" y1="3" x2="8" y2="13" />
+									<line x1="3" y1="8" x2="13" y2="8" />
+								</svg>
+							{/if}
+						</button>
+					{/if}
 				</article>
 			{/each}
 		</div>

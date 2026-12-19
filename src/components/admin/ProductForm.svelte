@@ -12,6 +12,7 @@
 		formatCep,
 		type PublicStoreSettings
 	} from '../../lib/checkout';
+	import ImageCropperModal from './ImageCropperModal.svelte';
 
 	interface Props {
 		editingProduct?: Product | null;
@@ -53,6 +54,11 @@
 	let previewUrls = $state<[string, string, string]>(['', '', '']);
 	let selectedFiles = $state<[File | null, File | null, File | null]>([null, null, null]);
 	let removeSlots = $state<[boolean, boolean, boolean]>([false, false, false]);
+	let croppedSlots = $state<[boolean, boolean, boolean]>([false, false, false]);
+	let cropSlot = $state<0 | 1 | 2 | null>(null);
+	let cropSourceUrl = $state('');
+	let cropFileName = $state('imagem.webp');
+	let convertingHeic = $state(false);
 	let isSubmitting = $state(false);
 
 	$effect(() => {
@@ -81,6 +87,9 @@
 			];
 			selectedFiles = [null, null, null];
 			removeSlots = [false, false, false];
+			croppedSlots = [false, false, false];
+			cropSlot = null;
+			cropSourceUrl = '';
 		} else {
 			title = '';
 			price = '';
@@ -102,6 +111,9 @@
 			previewUrls = ['', '', ''];
 			selectedFiles = [null, null, null];
 			removeSlots = [false, false, false];
+			croppedSlots = [false, false, false];
+			cropSlot = null;
+			cropSourceUrl = '';
 		}
 	});
 
@@ -116,15 +128,67 @@
 		return list.filter((c) => c.toLowerCase().includes(q));
 	});
 
-	function handleFileChange(e: Event, idx: 0 | 1 | 2) {
+	function openCropperForSlot(idx: 0 | 1 | 2) {
+		const url = previewUrls[idx];
+		if (!url) return;
+		cropSlot = idx;
+		cropSourceUrl = url;
+		cropFileName = selectedFiles[idx]?.name || `peca-${editingProduct?.id || 'nova'}-foto-${idx + 1}.webp`;
+	}
+
+	function handleCropCancel() {
+		cropSlot = null;
+		cropSourceUrl = '';
+	}
+
+	function handleCropApply(croppedFile: File, newPreviewUrl: string) {
+		if (cropSlot === null) return;
+		const idx = cropSlot;
+		selectedFiles[idx] = croppedFile;
+		selectedFiles = [...selectedFiles] as [File | null, File | null, File | null];
+		previewUrls[idx] = newPreviewUrl;
+		previewUrls = [...previewUrls] as [string, string, string];
+		removeSlots[idx] = false;
+		croppedSlots[idx] = true;
+		croppedSlots = [...croppedSlots] as [boolean, boolean, boolean];
+		cropSlot = null;
+		cropSourceUrl = '';
+	}
+
+	async function handleFileChange(e: Event, idx: 0 | 1 | 2) {
 		const input = e.currentTarget as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file) return;
-		selectedFiles[idx] = file;
+		const rawFile = input.files?.[0];
+		input.value = '';
+		if (!rawFile) return;
+
+		let fileToUse: File = rawFile;
+		if (/\.(heic|heif)$/i.test(rawFile.name)) {
+			convertingHeic = true;
+			try {
+				const converted = await maybeConvertHeic(rawFile);
+				if (converted) fileToUse = converted;
+			} catch (err) {
+				console.error(err);
+				onError('Não foi possível converter a foto HEIC. Tente enviar em JPG ou PNG.');
+				convertingHeic = false;
+				return;
+			}
+			convertingHeic = false;
+		}
+
+		const nextUrl = URL.createObjectURL(fileToUse);
+		selectedFiles[idx] = fileToUse;
 		selectedFiles = [...selectedFiles] as [File | null, File | null, File | null];
 		removeSlots[idx] = false;
-		previewUrls[idx] = URL.createObjectURL(file);
+		croppedSlots[idx] = false;
+		croppedSlots = [...croppedSlots] as [boolean, boolean, boolean];
+		previewUrls[idx] = nextUrl;
 		previewUrls = [...previewUrls] as [string, string, string];
+
+		// Auto-open Zoom & Cropper right after picking a new image
+		cropSlot = idx;
+		cropSourceUrl = nextUrl;
+		cropFileName = fileToUse.name;
 	}
 
 	function clearOptionalImage(idx: 1 | 2) {
@@ -132,6 +196,8 @@
 		selectedFiles = [...selectedFiles] as [File | null, File | null, File | null];
 		previewUrls[idx] = '';
 		previewUrls = [...previewUrls] as [string, string, string];
+		croppedSlots[idx] = false;
+		croppedSlots = [...croppedSlots] as [boolean, boolean, boolean];
 		removeSlots[idx] = true;
 	}
 
@@ -269,10 +335,14 @@
 
 			for (const idx of [0, 1, 2] as const) {
 				if (selectedFiles[idx]) {
-					const converted = await maybeConvertHeic(selectedFiles[idx]);
-					if (converted) {
-						const optimized = await optimizeImageForUpload(converted);
-						fd.set(`image_${idx + 1}`, optimized);
+					if (croppedSlots[idx]) {
+						fd.set(`image_${idx + 1}`, selectedFiles[idx]!);
+					} else {
+						const converted = await maybeConvertHeic(selectedFiles[idx]);
+						if (converted) {
+							const optimized = await optimizeImageForUpload(converted);
+							fd.set(`image_${idx + 1}`, optimized);
+						}
 					}
 				}
 			}
@@ -335,8 +405,13 @@
 	<!-- Images -->
 	<div class="space-y-2">
 		<p class="font-mono-tech text-[11px] uppercase tracking-[0.12em] text-[var(--ink-secondary)]">
-			Fotografias (convertidas para WEBP 800×1000 no servidor)
+			Fotografias (com zoom e recorte · convertidas para WEBP automaticamente)
 		</p>
+		{#if convertingHeic}
+			<p class="font-mono-tech text-[11px] text-[var(--ink-secondary)]">
+				Convertendo imagem HEIC...
+			</p>
+		{/if}
 		<div class="grid grid-cols-3 gap-3 max-w-xl">
 			{#each [0, 1, 2] as idx}
 				{@const slotIdx = idx as 0 | 1 | 2}
@@ -349,7 +424,7 @@
 								<img
 									src={previewUrls[slotIdx]}
 									alt={`Preview ${slotIdx + 1}`}
-									class="w-full h-full object-cover"
+									class="w-full h-full object-cover object-top"
 								/>
 								<span
 									class="absolute bottom-2 right-2 bg-[var(--badge-overlay-bg)] border border-[var(--border-strong)] px-2 py-0.5 font-mono-tech text-[10px] text-[var(--ink-primary)] opacity-0 group-hover:opacity-100 transition-opacity"
@@ -372,6 +447,16 @@
 							onchange={(e) => handleFileChange(e, slotIdx)}
 						/>
 					</label>
+
+					{#if previewUrls[slotIdx]}
+						<button
+							type="button"
+							onclick={() => openCropperForSlot(slotIdx)}
+							class="mt-1 w-full py-1 font-mono-tech text-[10px] text-[var(--ink-primary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] bg-[var(--bg-sheet)] cursor-pointer"
+						>
+							Recortar / Zoom
+						</button>
+					{/if}
 
 					{#if slotIdx > 0 && previewUrls[slotIdx] && editingProduct}
 						<button
@@ -657,3 +742,11 @@
 		</button>
 	</div>
 </form>
+
+<ImageCropperModal
+	open={cropSlot !== null}
+	imageUrl={cropSourceUrl}
+	fileName={cropFileName}
+	onCancel={handleCropCancel}
+	onApply={handleCropApply}
+/>
