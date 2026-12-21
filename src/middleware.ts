@@ -40,6 +40,18 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
 		response.headers.set('Pragma', 'no-cache');
 		response.headers.set('Expires', '0');
+	} else if (
+		!pathname.startsWith('/api/') &&
+		(response.headers.get('content-type') || '').toLowerCase().includes('text/html')
+	) {
+		const headers = new Headers(response.headers);
+		headers.set('X-Developed-By', 'Flavio Solon (https://flaviosolon.com)');
+		headers.append('Link', '<https://flaviosolon.com>; rel="author"');
+		return new Response(response.body, {
+			status: response.status,
+			statusText: response.statusText,
+			headers
+		});
 	}
 
 	return response;

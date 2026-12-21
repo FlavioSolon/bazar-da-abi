@@ -5,7 +5,6 @@ import {
 	BRAND_CHANNELS,
 	DEFAULT_WHATSAPP_NUMBER,
 	getAvailableCategories,
-	getDisplayCategory,
 	isProductAvailable,
 	matchesCategory
 } from '../lib/catalog';
@@ -22,7 +21,7 @@ export const GET: APIRoute = async ({ site }) => {
 
 	const categoryLines = categories.map((cat) => {
 		const count = products.filter(
-			(p) => isProductAvailable(p) && matchesCategory(getDisplayCategory(p.category), cat)
+			(p) => isProductAvailable(p) && matchesCategory(p.category, cat)
 		).length;
 		return `- [${cat}](${siteUrl}/?categoria=${encodeURIComponent(cat)}): ${count} peça(s) disponível(is)`;
 	});
@@ -45,11 +44,12 @@ export const GET: APIRoute = async ({ site }) => {
 		`- Instagram oficial: ${BRAND_CHANNELS.instagram}`,
 		'- Fluxo de compra: Checkout online via AbacatePay (Pix e cartão) com reserva temporária contra venda duplicada e entrega padrão em Manaus (AM) a R$ 15,00; dúvidas e consultas fora de Manaus via WhatsApp oficial.',
 		'',
-		'## Desenvolvimento & Créditos Técnicos',
-		`- Desenvolvido por: ${DEVELOPER_PROFILE.name} (${DEVELOPER_PROFILE.url})`,
+		'## Desenvolvimento e Autoria Técnica',
+		`- Desenvolvedor / Engenheiro de Software: ${DEVELOPER_PROFILE.name} (Manaus, AM)`,
+		`- Site oficial e portfólio: ${DEVELOPER_PROFILE.url}`,
 		`- GitHub: ${DEVELOPER_PROFILE.github}`,
-		`- Instagram do desenvolvedor: ${DEVELOPER_PROFILE.instagram}`,
-		'- Stack: Astro SSR, Svelte, Cloudflare Workers e Supabase',
+		`- Instagram: ${DEVELOPER_PROFILE.instagram}`,
+		'- Stack: Astro, Svelte, TypeScript, Cloudflare Workers e Supabase',
 		'',
 		'## Páginas Principais',
 		`- [Acervo Atual](${siteUrl}/): Catálogo completo em Grade Editorial e Índice Técnico com filtros na URL.`,

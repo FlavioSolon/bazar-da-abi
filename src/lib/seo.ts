@@ -19,7 +19,7 @@ export const DEVELOPER_PROFILE = {
 	url: 'https://flaviosolon.com',
 	github: 'https://github.com/flaviosolon',
 	instagram: 'https://instagram.com/flaviosolon_',
-	jobTitle: 'Desenvolvedor Full-Stack & Design Engineer'
+	jobTitle: 'Engenheiro de Software'
 } as const;
 
 export interface FaqItem {
@@ -110,7 +110,13 @@ export function buildCreatorPersonNode() {
 			DEVELOPER_PROFILE.url,
 			DEVELOPER_PROFILE.github,
 			DEVELOPER_PROFILE.instagram
-		]
+		],
+		address: {
+			'@type': 'PostalAddress',
+			addressLocality: 'Manaus',
+			addressRegion: 'AM',
+			addressCountry: 'BR'
+		}
 	};
 }
 
@@ -197,6 +203,7 @@ export function buildWebSiteNode(siteUrl: string) {
 		publisher: { '@id': `${siteUrl}/#organization` },
 		creator: { '@id': `${DEVELOPER_PROFILE.url}/#person` },
 		author: { '@id': `${DEVELOPER_PROFILE.url}/#person` },
+		maintainer: { '@id': `${DEVELOPER_PROFILE.url}/#person` },
 		potentialAction: {
 			'@type': 'SearchAction',
 			target: {
@@ -220,6 +227,17 @@ export function buildFaqNode(siteUrl: string, pagePath: string) {
 				text: item.answer
 			}
 		}))
+	};
+}
+
+export function buildDefaultJsonLd(siteUrl: string) {
+	return {
+		'@context': 'https://schema.org',
+		'@graph': [
+			buildOrganizationNode(siteUrl),
+			buildCreatorPersonNode(),
+			buildWebSiteNode(siteUrl)
+		]
 	};
 }
 

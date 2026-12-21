@@ -1,5 +1,5 @@
 ---
-import { DEVELOPER_PROFILE, getSiteUrl, toAbsoluteUrl } from '../lib/seo';
+import { DEVELOPER_PROFILE, buildDefaultJsonLd, getSiteUrl, toAbsoluteUrl } from '../lib/seo';
 
 interface Props {
 	title: string;
@@ -35,11 +35,13 @@ const {
 } = Astro.props;
 
 const absoluteOgImage = toAbsoluteUrl(ogImage, siteUrl);
+const resolvedJsonLd = jsonLd ?? (!noIndex ? buildDefaultJsonLd(siteUrl) : null);
 const robotsContent = noIndex
 	? 'noindex, nofollow'
 	: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 ---
 
+<Fragment set:html={'<!-- Developed by Flávio Sólon | Software Engineer | https://flaviosolon.com | https://github.com/flaviosolon -->'} />
 <meta charset="utf-8" />
 <script is:inline>
 	(() => {
@@ -62,11 +64,12 @@ const robotsContent = noIndex
 <meta name="format-detection" content="telephone=no" />
 <title>{title}</title>
 <meta name="description" content={description} />
-<meta name="author" content={`${DEVELOPER_PROFILE.name} — ${DEVELOPER_PROFILE.url}`} />
+<meta name="author" content={`${DEVELOPER_PROFILE.name} (${DEVELOPER_PROFILE.url})`} />
 <meta name="creator" content={DEVELOPER_PROFILE.name} />
+<meta name="publisher" content="A Garagem — Loja & Bazar" />
 <meta name="robots" content={robotsContent} />
 <link rel="author" href={DEVELOPER_PROFILE.url} />
-<link rel="author" type="text/plain" href={`${siteUrl}/humans.txt`} />
+<link rel="author" type="text/plain" href="/humans.txt" />
 <meta id="theme-color-meta" name="theme-color" content="#FAF9F6" />
 <script is:inline>
 	(() => {
@@ -125,6 +128,6 @@ const robotsContent = noIndex
 <meta name="twitter:image" content={absoluteOgImage} />
 <meta name="twitter:image:alt" content={ogImageAlt} />
 
-{jsonLd && (
-	<script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+{resolvedJsonLd && (
+	<script is:inline type="application/ld+json" set:html={JSON.stringify(resolvedJsonLd)} />
 )}

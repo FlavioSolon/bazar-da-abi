@@ -1,14 +1,12 @@
-/* SITE */
-Name: A Garagem Online — Loja & Bazar
-URL: https://agaragem.online
-Location: Manaus, Amazonas, Brasil
-Instagram: https://www.instagram.com/agaragem_online/
-Category: Moda circular, brechó curado, peças únicas, roupas, calçados e itens de casa
-
-/* DESENVOLVIMENTO */
-Developer: Flávio Sólon
-Role: Desenvolvedor Full-Stack & Design Engineer
-Website: https://flaviosolon.com
+/* TEAM */
+Developer & Software Engineer: Flávio Sólon
+Site: https://flaviosolon.com
 GitHub: https://github.com/flaviosolon
 Instagram: https://instagram.com/flaviosolon_
-Stack: Astro SSR, Svelte, Cloudflare Workers, Supabase
+Location: Manaus, AM, Brazil
+
+/* SITE */
+Project: A Garagem — Loja & Bazar
+URL: https://agaragem.online
+Standards: HTML5, CSS3, TypeScript, JSON-LD, llms.txt
+Software: Astro, Svelte
