@@ -1,4 +1,9 @@
-import { getDisplayCategory, normalizeCategoryKey } from '../catalog';
+import {
+	getDisplayCategory,
+	normalizeCategoryKey,
+	parseProductCategories,
+	serializeProductCategories
+} from '../catalog';
 import {
 	buildDefaultCategories,
 	DEFAULT_HOME_BANNER,
@@ -45,8 +50,9 @@ function sanitizeCategories(raw: CategoryItem[]): CategoryItem[] {
 
 	const sorted = [...raw].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 	for (const item of sorted) {
-		const cleanName = getDisplayCategory(item?.name);
-		if (!cleanName || cleanName === 'Acervo' && !item?.name?.trim()) continue;
+		const rawName = String(item?.name || '').replace(/\|/g, ' ');
+		const cleanName = getDisplayCategory(rawName);
+		if (!cleanName || (cleanName === 'Acervo' && !rawName.trim())) continue;
 		const key = normalizeCategoryKey(cleanName);
 		if (!key || key === 'todos' || seenKeys.has(key)) continue;
 		seenKeys.add(key);
@@ -101,9 +107,11 @@ export async function getCategoryProductCounts(
 		}
 
 		for (const row of data as Array<{ id: number; category: string }>) {
-			const catId = keyToId.get(normalizeCategoryKey(row.category));
-			if (catId) {
-				counts[catId] = (counts[catId] || 0) + 1;
+			for (const catName of parseProductCategories(row.category)) {
+				const catId = keyToId.get(normalizeCategoryKey(catName));
+				if (catId) {
+					counts[catId] = (counts[catId] || 0) + 1;
+				}
 			}
 		}
 	} catch (err) {
@@ -118,7 +126,8 @@ async function updateMatchingProductsCategory(
 	toCategoryName: string
 ): Promise<number> {
 	const targetKey = normalizeCategoryKey(fromCategoryName);
-	if (!targetKey || targetKey === normalizeCategoryKey(toCategoryName)) return 0;
+	const cleanReplacement = String(toCategoryName || '').replace(/\|/g, ' ').trim();
+	if (!targetKey || !cleanReplacement || targetKey === normalizeCategoryKey(cleanReplacement)) return 0;
 
 	const supabase = getSupabaseAdminClient();
 	const { data, error } = await supabase.from('products').select('id, category');
@@ -126,22 +135,34 @@ async function updateMatchingProductsCategory(
 		throw new Error(error?.message || 'Erro ao consultar produtos para atualizar categoria.');
 	}
 
-	const matchingIds = (data as Array<{ id: number; category: string }>)
-		.filter((row) => normalizeCategoryKey(row.category) === targetKey)
-		.map((row) => row.id);
+	const updates: Array<{ id: number; nextCategory: string }> = [];
+	for (const row of data as Array<{ id: number; category: string }>) {
+		const currentCats = parseProductCategories(row.category);
+		const hasTarget = currentCats.some((c) => normalizeCategoryKey(c) === targetKey);
+		if (!hasTarget) continue;
 
-	if (matchingIds.length === 0) return 0;
-
-	const { error: updateErr } = await supabase
-		.from('products')
-		.update({ category: toCategoryName })
-		.in('id', matchingIds);
-
-	if (updateErr) {
-		throw new Error(`Erro ao atualizar peças da categoria: ${updateErr.message}`);
+		const mapped = currentCats.map((c) =>
+			normalizeCategoryKey(c) === targetKey ? cleanReplacement : c
+		);
+		const nextCategory = serializeProductCategories(mapped);
+		if (nextCategory && nextCategory !== row.category) {
+			updates.push({ id: row.id, nextCategory });
+		}
 	}
 
-	return matchingIds.length;
+	if (updates.length === 0) return 0;
+
+	const results = await Promise.all(
+		updates.map((u) =>
+			supabase.from('products').update({ category: u.nextCategory }).eq('id', u.id)
+		)
+	);
+	const firstError = results.find((r) => r.error)?.error;
+	if (firstError) {
+		throw new Error(`Erro ao atualizar peças da categoria: ${firstError.message}`);
+	}
+
+	return updates.length;
 }
 
 export async function syncProductsCategoryRename(oldName: string, newName: string): Promise<number> {

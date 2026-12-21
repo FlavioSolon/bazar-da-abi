@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { parseProductCategories, serializeProductCategories } from '../../../../lib/catalog';
 import { formatCep, isValidCep, normalizeCep } from '../../../../lib/checkout';
 import { syncCatalogProductToAbacatePay } from '../../../../lib/server/abacatepay';
 import { getAllAdminProducts } from '../../../../lib/server/products';
@@ -35,7 +36,9 @@ export const POST: APIRoute = async ({ request }) => {
 		const title = formData.get('title')?.toString().trim() || '';
 		const price = formData.get('price')?.toString().trim() || '';
 		const buy_link = formData.get('buy_link')?.toString().trim() || '';
-		const category = formData.get('category')?.toString().trim() || '';
+		const category = serializeProductCategories(
+			parseProductCategories(formData.get('category')?.toString() || '')
+		);
 		const description = formData.get('description')?.toString().trim() || null;
 		const size = formData.get('size')?.toString().trim() || null;
 		const color = formData.get('color')?.toString().trim() || null;

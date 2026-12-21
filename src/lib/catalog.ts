@@ -85,26 +85,82 @@ export const SHOE_SIZES = [
 ] as const;
 
 const EMOJI_STRIP_RE = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u200D\uFE0F]/gu;
+export const CATEGORY_SEPARATOR = ' | ';
 
-/**
- * Strips emoji/flag Unicode sequences so UI labels remain pure typography
- * while still matching legacy DB records (e.g. "Importados 🇺🇸").
- */
-export function getDisplayCategory(raw?: string | null): string {
-	if (!raw) return 'Acervo';
-	return raw.replace(EMOJI_STRIP_RE, '').replace(/\s+/g, ' ').trim() || 'Acervo';
+function sanitizeSingleCategory(raw?: string | null): string {
+	if (!raw) return '';
+	return raw
+		.replace(/\|/g, ' ')
+		.replace(EMOJI_STRIP_RE, '')
+		.replace(/\s+/g, ' ')
+		.trim();
 }
 
 export function normalizeCategoryKey(raw?: string | null): string {
-	return getDisplayCategory(raw)
+	return sanitizeSingleCategory(raw)
 		.normalize('NFD')
 		.replace(/[\u0300-\u036f]/g, '')
 		.toLowerCase();
 }
 
+/**
+ * Splits a product's stored `category` text (single or ` | `-delimited) into
+ * clean, deduplicated category labels preserving order.
+ */
+export function parseProductCategories(raw?: string | null): string[] {
+	if (!raw) return [];
+	const seen = new Set<string>();
+	const result: string[] = [];
+	for (const part of String(raw).split('|')) {
+		const clean = sanitizeSingleCategory(part);
+		const key = normalizeCategoryKey(clean);
+		if (!clean || !key || key === 'todos' || seen.has(key)) continue;
+		seen.add(key);
+		result.push(clean);
+	}
+	return result;
+}
+
+export function serializeProductCategories(categories: readonly string[]): string {
+	const seen = new Set<string>();
+	const cleaned: string[] = [];
+	for (const item of categories) {
+		const clean = sanitizeSingleCategory(item);
+		const key = normalizeCategoryKey(clean);
+		if (!clean || !key || key === 'todos' || seen.has(key)) continue;
+		seen.add(key);
+		cleaned.push(clean);
+	}
+	return cleaned.join(CATEGORY_SEPARATOR);
+}
+
+export function getPrimaryCategory(raw?: string | null): string {
+	return parseProductCategories(raw)[0] || 'Acervo';
+}
+
+/**
+ * Strips emoji/flag Unicode sequences so UI labels remain pure typography
+ * while still matching legacy DB records (e.g. "Importados 🇺🇸") and displaying
+ * multiple categories cleanly separated by ` · `.
+ */
+export function getDisplayCategory(raw?: string | null): string {
+	const list = parseProductCategories(raw);
+	return list.length > 0 ? list.join(' · ') : 'Acervo';
+}
+
 export function matchesCategory(productCategory: string, activeCategory: string): boolean {
 	if (!activeCategory || activeCategory === 'Todos') return true;
-	return normalizeCategoryKey(productCategory) === normalizeCategoryKey(activeCategory);
+	const targetKey = normalizeCategoryKey(activeCategory);
+	if (!targetKey || targetKey === 'todos') return true;
+	return parseProductCategories(productCategory).some(
+		(cat) => normalizeCategoryKey(cat) === targetKey
+	);
+}
+
+export function sharesAnyCategory(catA?: string | null, catB?: string | null): boolean {
+	const keysA = new Set(parseProductCategories(catA).map((c) => normalizeCategoryKey(c)));
+	if (keysA.size === 0) return false;
+	return parseProductCategories(catB).some((c) => keysA.has(normalizeCategoryKey(c)));
 }
 
 export function getAvailableCategories(products: Product[], managedCategories?: readonly string[]): string[] {
@@ -114,7 +170,7 @@ export function getAvailableCategories(products: Product[], managedCategories?: 
 	const result: string[] = ['Todos'];
 
 	for (const cat of baseList) {
-		const clean = getDisplayCategory(cat);
+		const clean = sanitizeSingleCategory(cat);
 		const key = normalizeCategoryKey(clean);
 		if (clean && !seen.has(key)) {
 			seen.add(key);
@@ -123,11 +179,12 @@ export function getAvailableCategories(products: Product[], managedCategories?: 
 	}
 
 	for (const product of products) {
-		const clean = getDisplayCategory(product.category);
-		const key = normalizeCategoryKey(clean);
-		if (clean && !seen.has(key)) {
-			seen.add(key);
-			result.push(clean);
+		for (const clean of parseProductCategories(product.category)) {
+			const key = normalizeCategoryKey(clean);
+			if (clean && !seen.has(key)) {
+				seen.add(key);
+				result.push(clean);
+			}
 		}
 	}
 
@@ -135,8 +192,10 @@ export function getAvailableCategories(products: Product[], managedCategories?: 
 }
 
 export function isShoeCategory(cat: string): boolean {
-	const key = normalizeCategoryKey(cat);
-	return key === 'calcados' || key === 'calcados novos';
+	return parseProductCategories(cat).some((c) => {
+		const key = normalizeCategoryKey(c);
+		return key === 'calcados' || key === 'calcados novos';
+	});
 }
 
 export function getSizesForCategory(cat: string): string[] {

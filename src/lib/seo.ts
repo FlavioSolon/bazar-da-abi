@@ -4,10 +4,12 @@ import {
 	STORE_LEGAL_INFO,
 	getDisplayCategory,
 	getOriginLabel,
+	getPrimaryCategory,
 	getProductImages,
 	isProductAvailable,
 	normalizeCategoryKey,
-	parsePrice
+	parsePrice,
+	parseProductCategories
 } from './catalog';
 
 export const DEFAULT_SITE_URL = 'https://agaragem.online';
@@ -69,19 +71,19 @@ export function toAbsoluteUrl(pathOrUrl: string, siteUrl: string): string {
 }
 
 export function inferItemConditionSchema(product: Product): string {
-	const key = normalizeCategoryKey(product.category);
-	if (key === 'pecas novas' || key === 'calcados novos') {
-		return 'https://schema.org/NewCondition';
-	}
-	return 'https://schema.org/UsedCondition';
+	const isNew = parseProductCategories(product.category).some((c) => {
+		const key = normalizeCategoryKey(c);
+		return key === 'pecas novas' || key === 'calcados novos';
+	});
+	return isNew ? 'https://schema.org/NewCondition' : 'https://schema.org/UsedCondition';
 }
 
 export function inferItemConditionLabel(product: Product): string {
-	const key = normalizeCategoryKey(product.category);
-	if (key === 'pecas novas' || key === 'calcados novos') {
-		return 'Peça nova';
-	}
-	return 'Garimpo / Bazar';
+	const isNew = parseProductCategories(product.category).some((c) => {
+		const key = normalizeCategoryKey(c);
+		return key === 'pecas novas' || key === 'calcados novos';
+	});
+	return isNew ? 'Peça nova' : 'Garimpo / Bazar';
 }
 
 export function buildProductAlt(product: Product, suffix?: string): string {
@@ -261,6 +263,7 @@ export function buildProductJsonLd(siteUrl: string, product: Product, productUrl
 	const priceNumber = parsePrice(product.price);
 	const available = isProductAvailable(product);
 	const category = getDisplayCategory(product.category);
+	const primaryCategory = getPrimaryCategory(product.category);
 
 	return {
 		'@context': 'https://schema.org',
@@ -321,8 +324,8 @@ export function buildProductJsonLd(siteUrl: string, product: Product, productUrl
 					{
 						'@type': 'ListItem',
 						position: 2,
-						name: category,
-						item: `${siteUrl}/?categoria=${encodeURIComponent(category)}`
+						name: primaryCategory,
+						item: `${siteUrl}/?categoria=${encodeURIComponent(primaryCategory)}`
 					},
 					{
 						'@type': 'ListItem',

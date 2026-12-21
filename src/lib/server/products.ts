@@ -1,5 +1,5 @@
 import type { Product } from '../catalog';
-import { matchesCategory } from '../catalog';
+import { sharesAnyCategory } from '../catalog';
 import { getSupabaseAdminClient, getSupabaseClient } from './supabase';
 
 export interface ProductQueryResult {
@@ -70,7 +70,7 @@ export async function getProductById(id: string | number): Promise<Product | nul
 export async function getRelatedProducts(product: Product, limit = 4): Promise<Product[]> {
 	const { products } = await getPublicProducts();
 	const others = products.filter((p) => p.id !== product.id);
-	const sameCategory = others.filter((p) => matchesCategory(p.category, product.category));
+	const sameCategory = others.filter((p) => sharesAnyCategory(p.category, product.category));
 
 	if (sameCategory.length >= limit) {
 		return sameCategory.slice(0, limit);

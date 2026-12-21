@@ -5,7 +5,9 @@
 		DEFAULT_WHATSAPP_NUMBER,
 		SHIRT_SIZES,
 		SHOE_SIZES,
-		getDisplayCategory
+		normalizeCategoryKey,
+		parseProductCategories,
+		serializeProductCategories
 	} from '../../lib/catalog';
 	import {
 		DEFAULT_STORE_SETTINGS,
@@ -34,7 +36,7 @@
 
 	let title = $state('');
 	let price = $state('');
-	let category = $state('');
+	let selectedCategories = $state<string[]>([]);
 	let catSearch = $state('');
 	let description = $state('');
 	let size = $state('');
@@ -65,7 +67,7 @@
 		if (editingProduct) {
 			title = editingProduct.title || '';
 			price = editingProduct.price || '';
-			category = getDisplayCategory(editingProduct.category);
+			selectedCategories = parseProductCategories(editingProduct.category);
 			description = editingProduct.description || '';
 			size = editingProduct.size || '';
 			color = editingProduct.color || '';
@@ -93,7 +95,7 @@
 		} else {
 			title = '';
 			price = '';
-			category = '';
+			selectedCategories = [];
 			description = '';
 			size = '';
 			color = '';
@@ -119,14 +121,37 @@
 
 	let formCategories = $derived.by(() => {
 		const base = categories.length > 0 ? categories : ([...CANONICAL_CATEGORIES] as string[]);
-		const list = [...base];
-		if (category && !list.includes(category)) {
-			list.unshift(category);
+		const seen = new Set<string>();
+		const list: string[] = [];
+		for (const c of [...selectedCategories, ...base]) {
+			const key = normalizeCategoryKey(c);
+			if (!key || seen.has(key)) continue;
+			seen.add(key);
+			list.push(c);
 		}
 		const q = catSearch.trim().toLowerCase();
 		if (!q) return list;
 		return list.filter((c) => c.toLowerCase().includes(q));
 	});
+
+	function isCategorySelected(cat: string): boolean {
+		const target = normalizeCategoryKey(cat);
+		return selectedCategories.some((c) => normalizeCategoryKey(c) === target);
+	}
+
+	function toggleCategory(cat: string) {
+		const target = normalizeCategoryKey(cat);
+		if (selectedCategories.some((c) => normalizeCategoryKey(c) === target)) {
+			selectedCategories = selectedCategories.filter((c) => normalizeCategoryKey(c) !== target);
+		} else {
+			selectedCategories = [...selectedCategories, cat];
+		}
+	}
+
+	function removeCategory(cat: string) {
+		const target = normalizeCategoryKey(cat);
+		selectedCategories = selectedCategories.filter((c) => normalizeCategoryKey(c) !== target);
+	}
 
 	function openCropperForSlot(idx: 0 | 1 | 2) {
 		const url = previewUrls[idx];
@@ -302,8 +327,9 @@
 		e.preventDefault();
 		if (isSubmitting) return;
 
-		if (!title.trim() || !price.trim() || !category.trim() || !buy_link.trim()) {
-			onError('Preencha todos os campos obrigatórios.');
+		const serializedCategory = serializeProductCategories(selectedCategories);
+		if (!title.trim() || !price.trim() || !serializedCategory || !buy_link.trim()) {
+			onError('Preencha todos os campos obrigatórios (incluindo ao menos uma categoria).');
 			return;
 		}
 		if (!editingProduct && !selectedFiles[0]) {
@@ -316,7 +342,7 @@
 			const fd = new FormData();
 			fd.set('title', title.trim());
 			fd.set('price', price.trim());
-			fd.set('category', category.trim());
+			fd.set('category', serializedCategory);
 			fd.set('description', description.trim());
 			fd.set('size', size);
 			fd.set('color', color.trim());
@@ -519,90 +545,131 @@
 
 	<!-- Category + Specs -->
 	<div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-		<div class="md:col-span-4 space-y-1.5">
-			<label for="adm-cat" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
-				Categoria *
-			</label>
+		<div class="md:col-span-6 space-y-2">
+			<div class="flex items-center justify-between gap-2">
+				<span class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
+					Categorias *
+				</span>
+				<span class="font-mono-tech text-[10px] text-[var(--ink-muted)] tabular-nums">
+					{selectedCategories.length} {selectedCategories.length === 1 ? 'selecionada' : 'selecionadas'}
+				</span>
+			</div>
+
+			{#if selectedCategories.length > 0}
+				<div class="flex flex-wrap gap-1.5">
+					{#each selectedCategories as selCat, selIdx (normalizeCategoryKey(selCat))}
+						<button
+							type="button"
+							onclick={() => removeCategory(selCat)}
+							aria-label={`Remover categoria ${selCat}`}
+							class="inline-flex items-center gap-1.5 px-2 py-1 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-mono-tech text-[11px] cursor-pointer"
+						>
+							<span>{selCat}{selIdx === 0 && selectedCategories.length > 1 ? ' (principal)' : ''}</span>
+							<span aria-hidden="true">×</span>
+						</button>
+					{/each}
+				</div>
+			{/if}
+
 			<input
 				type="text"
 				bind:value={catSearch}
 				placeholder="Filtrar categoria..."
-				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-1.5 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none mb-1.5"
+				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-1.5 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
 			/>
-			<select
-				id="adm-cat"
-				bind:value={category}
-				required
-				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
+
+			<div
+				class="max-h-36 overflow-y-auto bg-[var(--bg-sheet)] border border-[var(--border-hairline)] p-2 flex flex-wrap gap-1.5"
+				role="group"
+				aria-label="Selecionar categorias do produto"
 			>
-				<option value="" disabled>Selecione...</option>
-				{#each formCategories as cat}
-					<option value={cat}>{cat}</option>
+				{#each formCategories as cat (normalizeCategoryKey(cat))}
+					{@const active = isCategorySelected(cat)}
+					<button
+						type="button"
+						aria-pressed={active}
+						onclick={() => toggleCategory(cat)}
+						class="px-2 py-1 border font-mono-tech text-[11px] transition-colors cursor-pointer {active
+							? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-bg)] font-medium'
+							: 'bg-transparent text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]'}"
+					>
+						{active ? '✓ ' : '+ '}{cat}
+					</button>
 				{/each}
-			</select>
+				{#if formCategories.length === 0}
+					<span class="font-mono-tech text-[11px] text-[var(--ink-muted)] px-1 py-1">
+						Nenhuma categoria encontrada.
+					</span>
+				{/if}
+			</div>
+			<p class="font-mono-tech text-[10px] text-[var(--ink-muted)]">
+				Selecione uma ou mais. A primeira escolhida é usada como categoria principal.
+			</p>
 		</div>
 
-		<div class="md:col-span-2 space-y-1.5">
-			<label for="adm-size" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
-				Tamanho
-			</label>
-			<select
-				id="adm-size"
-				bind:value={size}
-				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
-			>
-				<option value="">Nenhum</option>
-				<optgroup label="Roupas">
-					{#each SHIRT_SIZES as sz}
-						<option value={sz}>{sz}</option>
-					{/each}
-				</optgroup>
-				<optgroup label="Calçados">
-					{#each SHOE_SIZES as sz}
-						<option value={sz}>{sz}</option>
-					{/each}
-				</optgroup>
-				<option value="Único">Único</option>
-			</select>
-		</div>
+		<div class="md:col-span-6 grid grid-cols-2 gap-3 content-start">
+			<div class="space-y-1.5">
+				<label for="adm-size" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
+					Tamanho
+				</label>
+				<select
+					id="adm-size"
+					bind:value={size}
+					class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] focus:outline-none"
+				>
+					<option value="">Nenhum</option>
+					<optgroup label="Roupas">
+						{#each SHIRT_SIZES as sz}
+							<option value={sz}>{sz}</option>
+						{/each}
+					</optgroup>
+					<optgroup label="Calçados">
+						{#each SHOE_SIZES as sz}
+							<option value={sz}>{sz}</option>
+						{/each}
+					</optgroup>
+					<option value="Único">Único</option>
+				</select>
+			</div>
 
-		<div class="md:col-span-2 space-y-1.5">
-			<label for="adm-color" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
-				Cor
-			</label>
-			<input
-				id="adm-color"
-				type="text"
-				bind:value={color}
-				placeholder="Preto / Cru"
-				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
-			/>
-		</div>
+			<div class="space-y-1.5">
+				<label for="adm-color" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
+					Cor
+				</label>
+				<input
+					id="adm-color"
+					type="text"
+					bind:value={color}
+					placeholder="Preto / Cru"
+					class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
+				/>
+			</div>
 
-		<div class="md:col-span-2 space-y-1.5">
-			<label for="adm-width" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
-				Largura
-			</label>
-			<input
-				id="adm-width"
-				type="text"
-				bind:value={width}
-				placeholder="Ex: 52cm"
-				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm font-mono-tech text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
-			/>
-		</div>
+			<div class="space-y-1.5">
+				<label for="adm-width" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
+					Largura
+				</label>
+				<input
+					id="adm-width"
+					type="text"
+					bind:value={width}
+					placeholder="Ex: 52cm"
+					class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm font-mono-tech text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
+				/>
+			</div>
 
-		<div class="md:col-span-2 space-y-1.5">
-			<label for="adm-len" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
-				Comprimento
-			</label>
-			<input
-				id="adm-len"
-				type="text"
-				bind:value={length_cm}
-				placeholder="Ex: 70cm"
-				class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm font-mono-tech text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
-			/>
+			<div class="space-y-1.5">
+				<label for="adm-len" class="block font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[var(--ink-secondary)]">
+					Comprimento
+				</label>
+				<input
+					id="adm-len"
+					type="text"
+					bind:value={length_cm}
+					placeholder="Ex: 70cm"
+					class="w-full bg-[var(--bg-sheet)] border border-[var(--border-hairline)] focus:border-[var(--ink-primary)] px-3 py-2.5 text-sm font-mono-tech text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:outline-none"
+				/>
+			</div>
 		</div>
 	</div>
 

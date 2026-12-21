@@ -8,9 +8,11 @@ import {
 	formatPrice,
 	getDisplayCategory,
 	getOriginLabel,
+	getPrimaryCategory,
 	getProductImages,
 	isProductAvailable,
-	parsePrice
+	parsePrice,
+	parseProductCategories
 } from '../../lib/catalog';
 import {
 	buildProductAlt,
@@ -53,6 +55,8 @@ const images = product ? getProductImages(product) : [];
 const reserved = product ? isProductReserved(product) : false;
 const available = product ? isProductAvailable(product) : false;
 const displayCategory = product ? getDisplayCategory(product.category) : 'Acervo';
+const primaryCategory = product ? getPrimaryCategory(product.category) : 'Acervo';
+const productCategories = product ? parseProductCategories(product.category) : [];
 const formattedPrice = product ? formatPrice(product.price) : '';
 const numericPrice = product ? parsePrice(product.price) : 0;
 const canonicalUrl = product ? `${siteUrl}/peca/${product.id}` : `${siteUrl}/`;
@@ -115,10 +119,10 @@ const pageDescription = product && canView
 					<a href="/" class="hover:text-[var(--ink-primary)] transition-colors">Acervo</a>
 					<span class="text-[var(--ink-muted)]">/</span>
 					<a
-						href={`/?categoria=${encodeURIComponent(displayCategory)}`}
+						href={`/?categoria=${encodeURIComponent(primaryCategory)}`}
 						class="hover:text-[var(--ink-primary)] transition-colors"
 					>
-						{displayCategory}
+						{primaryCategory}
 					</a>
 					<span class="text-[var(--ink-muted)]">/</span>
 					<span class="text-[var(--ink-primary)]">#{String(product.id).padStart(3, '0')}</span>
@@ -178,9 +182,25 @@ const pageDescription = product && canView
 					<dl class="border-y border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)] text-sm">
 						<div class="py-3 flex justify-between gap-4">
 							<dt class="font-mono-tech text-xs uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
-								Categoria
+								{productCategories.length > 1 ? 'Categorias' : 'Categoria'}
 							</dt>
-							<dd class="text-[var(--ink-primary)] text-right">{displayCategory}</dd>
+							<dd class="text-[var(--ink-primary)] text-right">
+								{productCategories.length > 0 ? (
+									productCategories.map((cat, idx) => (
+										<>
+											{idx > 0 && <span class="text-[var(--ink-muted)]"> · </span>}
+											<a
+												href={`/?categoria=${encodeURIComponent(cat)}`}
+												class="hover:underline underline-offset-4"
+											>
+												{cat}
+											</a>
+										</>
+									))
+								) : (
+									displayCategory
+								)}
+							</dd>
 						</div>
 
 						<div class="py-3 flex justify-between gap-4">
@@ -282,7 +302,7 @@ const pageDescription = product && canView
 							Mais no acervo
 						</h2>
 						<a
-							href={`/?categoria=${encodeURIComponent(displayCategory)}`}
+							href={`/?categoria=${encodeURIComponent(primaryCategory)}`}
 							class="font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
 						>
 							Ver categoria ↗

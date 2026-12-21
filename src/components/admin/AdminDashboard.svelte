@@ -5,7 +5,8 @@
 		formatPrice,
 		getDisplayCategory,
 		isProductAvailable,
-		matchesCategory
+		matchesCategory,
+		parseProductCategories
 	} from '../../lib/catalog';
 	import {
 		DEFAULT_STORE_SETTINGS,
@@ -115,8 +116,9 @@
 		const q = catSearch.trim().toLowerCase();
 		const list = categories.map((c) => c.name);
 		for (const p of products) {
-			const clean = getDisplayCategory(p.category);
-			if (clean && !list.includes(clean)) list.push(clean);
+			for (const clean of parseProductCategories(p.category)) {
+				if (clean && !list.includes(clean)) list.push(clean);
+			}
 		}
 		if (!q) return list;
 		return list.filter((c) => c.toLowerCase().includes(q));
