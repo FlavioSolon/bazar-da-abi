@@ -1,5 +1,9 @@
 import type { APIRoute } from 'astro';
 import { formatCep, isValidCep, normalizeCep } from '../../../../lib/checkout';
+import {
+	deleteAbacateProduct,
+	syncCatalogProductToAbacatePay
+} from '../../../../lib/server/abacatepay';
 import { getStoreSettings } from '../../../../lib/server/storeSettings';
 import { getSupabaseAdminClient } from '../../../../lib/server/supabase';
 import { deleteProductImageByUrl, uploadProductImage } from '../../../../lib/server/storage';
@@ -64,7 +68,7 @@ export const PUT: APIRoute = async ({ params, request }) => {
 		const supabase = getSupabaseAdminClient();
 		const { data: existing } = await supabase
 			.from('products')
-			.select('image_1, image_2, image_3')
+			.select('title, price, category, description, image_1, image_2, image_3, abacatepay_product_id')
 			.eq('id', id)
 			.single();
 
@@ -186,7 +190,35 @@ export const PUT: APIRoute = async ({ params, request }) => {
 
 		await Promise.all(filesToDeleteAfterUpdate.map((u) => deleteProductImageByUrl(u)));
 
-		return new Response(JSON.stringify({ product: data }), {
+		// Resync product in AbacatePay v2 when key fields change or when missing link
+		const needsResync =
+			!existing.abacatepay_product_id ||
+			existing.title !== data.title ||
+			existing.price !== data.price ||
+			existing.category !== data.category ||
+			(existing.description || null) !== (data.description || null) ||
+			Boolean(updates.image_1);
+
+		let finalProduct = data;
+		let abacateSync = null;
+		if (needsResync) {
+			abacateSync = await syncCatalogProductToAbacatePay(data, {
+				forceRecreate: Boolean(existing.abacatepay_product_id)
+			});
+			if (abacateSync.ok && abacateSync.abacateProductId) {
+				const { data: synced } = await supabase
+					.from('products')
+					.update({ abacatepay_product_id: abacateSync.abacateProductId })
+					.eq('id', data.id)
+					.select('*')
+					.single();
+				if (synced) finalProduct = synced;
+			} else if (abacateSync.action === 'error') {
+				console.warn(`AbacatePay sync failed on update for #${data.id}:`, abacateSync.error);
+			}
+		}
+
+		return new Response(JSON.stringify({ product: finalProduct, abacateSync }), {
 			status: 200,
 			headers: { 'Content-Type': 'application/json' }
 		});
@@ -212,7 +244,7 @@ export const DELETE: APIRoute = async ({ params }) => {
 		const supabase = getSupabaseAdminClient();
 		const { data: product } = await supabase
 			.from('products')
-			.select('image_1, image_2, image_3')
+			.select('image_1, image_2, image_3, abacatepay_product_id')
 			.eq('id', id)
 			.single();
 
@@ -220,7 +252,10 @@ export const DELETE: APIRoute = async ({ params }) => {
 			await Promise.all([
 				deleteProductImageByUrl(product.image_1),
 				deleteProductImageByUrl(product.image_2),
-				deleteProductImageByUrl(product.image_3)
+				deleteProductImageByUrl(product.image_3),
+				product.abacatepay_product_id
+					? deleteAbacateProduct(product.abacatepay_product_id)
+					: Promise.resolve(false)
 			]);
 		}
 

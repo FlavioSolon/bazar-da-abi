@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { BRAND_CHANNELS } from '../lib/catalog';
+import { BRAND_CHANNELS, STORE_LEGAL_INFO } from '../lib/catalog';
 import { getPublicProducts } from '../lib/server/products';
 import { getSiteUrl } from '../lib/seo';
 
@@ -10,46 +10,64 @@ const siteUrl = getSiteUrl(Astro.site);
 
 <BaseLayout
 	title="Política de Trocas e Devoluções — A Garagem Online"
-	description="Regras de troca, devolução e direito de arrependimento em 7 dias corridos para compras na A Garagem Online."
+	description="Regras de troca, devolução, direito de arrependimento em 7 dias corridos e prazos de reembolso para compras na A Garagem Online."
 	canonicalUrl={`${siteUrl}/trocas`}
 	searchProducts={products}
 >
 	<article class="max-w-[820px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-16 w-full space-y-8">
 		<header class="border-b border-[var(--border-hairline)] pb-6 space-y-2">
 			<p class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-secondary)]">
-				A Garagem Online · Manaus, AM
+				{STORE_LEGAL_INFO.tradeName} · CNPJ {STORE_LEGAL_INFO.cnpj}
 			</p>
 			<h1 class="text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
 				Política de Trocas e Devoluções
 			</h1>
 			<p class="font-mono-tech text-xs text-[var(--ink-muted)]">
-				Última atualização: dezembro de 2026
+				Última atualização: dezembro de 2026 · Manaus, AM
 			</p>
 		</header>
 
 		<div class="space-y-6 text-sm sm:text-base text-[var(--ink-body)] leading-relaxed">
 			<section class="space-y-2">
-				<h2 class="text-base font-semibold text-[var(--ink-primary)]">01. Direito de arrependimento (7 dias)</h2>
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">01. Direito de arrependimento (7 dias corridos)</h2>
 				<p>
-					Conforme o Código de Defesa do Consumidor (art. 49), compras realizadas online podem ser devolvidas em até 7 (sete) dias corridos a contar do recebimento da peça em Manaus, desde que o item seja devolvido nas mesmas condições em que foi entregue, sem sinais de uso posterior ou avarias.
+					Conforme o Art. 49 do Código de Defesa do Consumidor (Lei nº 8.078/1990), compras realizadas em <strong>{STORE_LEGAL_INFO.siteDomain}</strong> podem ser devolvidas em até <strong>7 (sete) dias corridos</strong> a contar do recebimento em Manaus, com estorno integral dos valores pagos (incluindo o frete). A peça deve ser devolvida nas mesmas condições em que foi entregue, sem sinais de uso posterior, odores ou avarias adicionais.
 				</p>
 			</section>
 
 			<section class="space-y-2">
-				<h2 class="text-base font-semibold text-[var(--ink-primary)]">02. Peças únicas de bazar</h2>
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">02. Peça com defeito não informado ou divergência</h2>
 				<p>
-					Como o acervo da A Garagem é composto majoritariamente por peças únicas, não garantimos reposição idêntica de tamanho ou cor. Em caso de devolução dentro do prazo legal, realizamos o estorno do valor pago ou crédito para escolha de outra peça disponível no catálogo.
+					Nos termos do Art. 26 do CDC, caso a peça apresente defeito não informado na descrição ou divergência em relação ao pedido (item ou tamanho incorreto), o prazo para solicitação de resolução é de até <strong>30 (trinta) dias corridos</strong> após o recebimento.
 				</p>
 			</section>
 
 			<section class="space-y-2">
-				<h2 class="text-base font-semibold text-[var(--ink-primary)]">03. Como solicitar</h2>
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">03. Peças únicas de bazar</h2>
 				<p>
-					Informe o código do seu pedido (ex.: AG-2026-0001) diretamente pelo
+					Por se tratar majoritariamente de peças únicas e curadoria de moda circular, não garantimos reposição idêntica de modelo, tamanho ou cor. Em caso de devolução válida dentro dos prazos legais, oferecemos reembolso integral ou crédito para escolha de outra peça disponível no catálogo, conforme preferência do comprador.
+				</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">04. Prazos e formas de reembolso</h2>
+				<p>
+					Após o recebimento e conferência da peça devolvida (realizada em até 2 dias úteis), o estorno é solicitado diretamente pela plataforma de pagamento <strong>AbacatePay</strong> no mesmo meio utilizado na compra:
+				</p>
+				<ul class="list-disc pl-5 space-y-1">
+					<li><strong>Pix:</strong> reembolso na conta de origem em até 5 (cinco) dias úteis após a conferência.</li>
+					<li><strong>Cartão de crédito (quando habilitado):</strong> solicitação de estorno em até 5 dias úteis após a conferência; o lançamento na fatura segue o prazo da administradora do cartão (geralmente de 1 a 2 ciclos).</li>
+				</ul>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">05. Como solicitar</h2>
+				<p>
+					Envie o código do seu pedido (ex.: AG-2026-0001) e o motivo da solicitação pelo
 					<a href={BRAND_CHANNELS.whatsappSupport} target="_blank" rel="noopener noreferrer" class="underline underline-offset-4 text-[var(--ink-primary)]">
-						WhatsApp oficial ↗
+						WhatsApp oficial da A Garagem ↗
 					</a>
-					para alinharmos a devolução em Manaus e o estorno.
+					para alinharmos a coleta ou devolução em Manaus e o acompanhamento do estorno.
 				</p>
 			</section>
 		</div>

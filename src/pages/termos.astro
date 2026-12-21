@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { BRAND_CHANNELS } from '../lib/catalog';
+import { BRAND_CHANNELS, STORE_LEGAL_INFO } from '../lib/catalog';
 import { getPublicProducts } from '../lib/server/products';
 import { getSiteUrl } from '../lib/seo';
 
@@ -10,51 +10,59 @@ const siteUrl = getSiteUrl(Astro.site);
 
 <BaseLayout
 	title="Termos de Uso — A Garagem Online"
-	description="Termos de Uso e condições de compra e reserva de peças únicas na A Garagem Online (Manaus, AM)."
+	description="Termos de Uso e condições de compra, reserva, entrega e pagamento de peças únicas na A Garagem Online (Manaus, AM)."
 	canonicalUrl={`${siteUrl}/termos`}
 	searchProducts={products}
 >
 	<article class="max-w-[820px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-16 w-full space-y-8">
 		<header class="border-b border-[var(--border-hairline)] pb-6 space-y-2">
 			<p class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-secondary)]">
-				A Garagem Online · Manaus, AM
+				{STORE_LEGAL_INFO.tradeName} · CNPJ {STORE_LEGAL_INFO.cnpj}
 			</p>
 			<h1 class="text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
 				Termos de Uso
 			</h1>
 			<p class="font-mono-tech text-xs text-[var(--ink-muted)]">
-				Última atualização: dezembro de 2026
+				Última atualização: dezembro de 2026 · Manaus, AM
 			</p>
 		</header>
 
 		<div class="space-y-6 text-sm sm:text-base text-[var(--ink-body)] leading-relaxed">
 			<section class="space-y-2">
-				<h2 class="text-base font-semibold text-[var(--ink-primary)]">01. Natureza do acervo</h2>
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">01. Identificação da loja e natureza do acervo</h2>
 				<p>
-					A Garagem Online (agaragem.online) comercializa peças únicas de moda circular, bazar e itens selecionados novos ou garimpados em Manaus (AM). Por se tratarem em sua maioria de unidades únicas, a disponibilidade é garantida apenas após a geração do pedido e confirmação do pagamento.
+					A loja online <strong>{STORE_LEGAL_INFO.siteDomain}</strong> é operada por <strong>{STORE_LEGAL_INFO.tradeName}</strong>, inscrita no CNPJ sob o nº <strong>{STORE_LEGAL_INFO.cnpj}</strong>, sediada em Manaus (AM), CEP {STORE_LEGAL_INFO.postalCode}. Comercializamos peças únicas de moda circular, bazar e itens selecionados novos ou garimpados. Por se tratarem em sua maioria de unidades únicas, a disponibilidade definitiva é confirmada após a conclusão e aprovação do pagamento.
 				</p>
 			</section>
 
 			<section class="space-y-2">
-				<h2 class="text-base font-semibold text-[var(--ink-primary)]">02. Reserva temporária e pagamento</h2>
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">02. Preços, reserva temporária e pagamento</h2>
 				<p>
-					Ao iniciar o checkout, as peças selecionadas ficam reservadas por até 15 minutos enquanto o pagamento via Pix ou cartão é processado pela AbacatePay. Caso o pagamento não seja confirmado dentro do prazo, a reserva é encerrada automaticamente e os itens retornam ao catálogo.
+					Todos os valores são exibidos em reais (BRL), com o preço do frete informado de forma clara antes da finalização do pedido. Ao iniciar o checkout, as peças selecionadas ficam reservadas por até 15 minutos enquanto o pagamento via Pix ou cartão (quando habilitado) é processado pela <strong>AbacatePay</strong>. Caso o pagamento não seja confirmado dentro do prazo, a reserva expira automaticamente e os itens retornam ao catálogo.
 				</p>
 			</section>
 
 			<section class="space-y-2">
 				<h2 class="text-base font-semibold text-[var(--ink-primary)]">03. Entrega em Manaus</h2>
 				<p>
-					No lançamento atual, as compras online com checkout estão habilitadas exclusivamente para endereços em Manaus (AM) com taxa padrão de entrega de R$ 15,00. Para consultas sobre envios fora de Manaus, entre em contato pelo nosso WhatsApp oficial.
+					No lançamento atual, as compras com checkout online estão habilitadas exclusivamente para endereços em Manaus (AM), com taxa padrão fixa de R$ 15,00 por pedido. O comprador é responsável por informar corretamente endereço, número, bairro, CEP e telefone para contato. Consultas sobre envios para outras cidades podem ser feitas pelo nosso WhatsApp oficial.
 				</p>
 			</section>
 
 			<section class="space-y-2">
-				<h2 class="text-base font-semibold text-[var(--ink-primary)]">04. Atendimento</h2>
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">04. Cancelamento e indisponibilidade de peça única</h2>
 				<p>
-					Dúvidas sobre medidas, estado da peça ou andamento de pedidos podem ser tratadas diretamente no
+					Na hipótese excepcional de conflito de estoque simultâneo para uma mesma peça única, o pedido afetado será sinalizado imediatamente e o comprador poderá optar pelo estorno integral do valor pago ou pela escolha de outro item disponível no acervo. Consulte também nossa
+					<a href="/trocas" class="underline underline-offset-4 text-[var(--ink-primary)]">Política de Trocas e Devoluções</a>.
+				</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">05. Atendimento e legislação aplicável</h2>
+				<p>
+					Estas condições seguem o Código de Defesa do Consumidor (Lei nº 8.078/1990) e o Decreto nº 7.962/2013, ficando eleito o foro da comarca de Manaus (AM). Dúvidas sobre medidas, estado da peça ou andamento de pedidos podem ser tratadas diretamente no
 					<a href={BRAND_CHANNELS.whatsappSupport} target="_blank" rel="noopener noreferrer" class="underline underline-offset-4 text-[var(--ink-primary)]">
-						WhatsApp da A Garagem ↗
+						WhatsApp oficial da A Garagem ↗
 					</a>.
 				</p>
 			</section>

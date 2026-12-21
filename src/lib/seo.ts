@@ -1,6 +1,7 @@
 import type { Product } from './catalog';
 import {
 	BRAND_CHANNELS,
+	STORE_LEGAL_INFO,
 	getDisplayCategory,
 	getOriginLabel,
 	getProductImages,
@@ -117,6 +118,7 @@ export function buildOrganizationNode(siteUrl: string) {
 		'@id': `${siteUrl}/#organization`,
 		name: 'A Garagem Online — Loja & Bazar',
 		legalName: 'A Garagem — Loja & Bazar',
+		taxID: STORE_LEGAL_INFO.cnpj,
 		alternateName: ['A Garagem', 'A Garagem Online', 'A Garagem Manaus', 'agaragem.online', '@agaragem_online'],
 		url: `${siteUrl}/`,
 		mainEntityOfPage: `${siteUrl}/sobre`,
@@ -145,6 +147,7 @@ export function buildOrganizationNode(siteUrl: string) {
 			'@type': 'PostalAddress',
 			addressLocality: 'Manaus',
 			addressRegion: 'AM',
+			postalCode: STORE_LEGAL_INFO.postalCode,
 			addressCountry: 'BR'
 		},
 		areaServed: [

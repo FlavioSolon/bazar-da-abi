@@ -197,6 +197,17 @@ export function getOriginLabel(zip?: string | null): string {
 export const DEFAULT_WHATSAPP_NUMBER =
 	(typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_WHATSAPP_NUMBER) || '5592981496477';
 
+export const STORE_LEGAL_INFO = {
+	tradeName: 'A Garagem — Loja & Bazar',
+	cnpj: '62.784.662/0001-57',
+	cnpjDigits: '62784662000157',
+	city: 'Manaus',
+	state: 'AM',
+	country: 'Brasil',
+	postalCode: '69093-415',
+	siteDomain: 'agaragem.online'
+} as const;
+
 export const BRAND_CHANNELS = {
 	whatsappGroup: 'https://chat.whatsapp.com/GP31jGALSs31967zT0zDhN?mode=gi_t',
 	whatsappChannel: 'https://whatsapp.com/channel/0029Vb7L9po4SpkP27x5W30V',

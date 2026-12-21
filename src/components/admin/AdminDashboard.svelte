@@ -94,6 +94,7 @@
 	let showForm = $state(false);
 	let editingProduct = $state<Product | null>(null);
 	let isReordering = $state(false);
+	let syncingAbacate = $state(false);
 	let isSavingOrder = $state(false);
 	let productToDelete = $state<Product | null>(null);
 	let lightboxImage = $state<string | null>(null);
@@ -243,6 +244,45 @@
 			authError = 'Erro de conexão ao autenticar.';
 		} finally {
 			loginLoading = false;
+		}
+	}
+
+	async function syncAllWithAbacatePay() {
+		if (syncingAbacate) return;
+		syncingAbacate = true;
+		try {
+			const res = await fetch('/api/admin/products/sync-abacatepay', { method: 'POST' });
+			const json = await safeJson<{
+				ok?: boolean;
+				env?: string;
+				total?: number;
+				created?: number;
+				reused?: number;
+				recreated?: number;
+				failed?: number;
+				error?: string;
+			}>(res);
+			if (!res.ok || !json) {
+				showToast(json?.error || `Falha ao sincronizar (HTTP ${res.status}).`, 'error');
+				return;
+			}
+			const createdCount = (json.created || 0) + (json.recreated || 0);
+			const envLabel = json.env === 'production' ? 'Produção' : 'Sandbox';
+			if (json.failed && json.failed > 0) {
+				showToast(
+					`AbacatePay (${envLabel}): ${createdCount} sincronizados, ${json.reused || 0} já ativos, ${json.failed} falhas.`,
+					'error'
+				);
+			} else {
+				showToast(
+					`AbacatePay (${envLabel}): ${createdCount} enviados, ${json.reused || 0} já sincronizados.`
+				);
+			}
+			await fetchAdminProducts();
+		} catch {
+			showToast('Erro de conexão ao sincronizar com AbacatePay.', 'error');
+		} finally {
+			syncingAbacate = false;
 		}
 	}
 
@@ -457,6 +497,15 @@
 						class="px-3 py-2 border border-[var(--border-hairline)] hover:border-[var(--border-strong)] font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
 					>
 						{theme === 'dark' ? 'Tema Claro' : 'Tema Escuro'}
+					</button>
+
+					<button
+						type="button"
+						disabled={syncingAbacate}
+						onclick={syncAllWithAbacatePay}
+						class="px-3 py-2 border border-[var(--border-hairline)] hover:border-[var(--border-strong)] font-mono-tech text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-50 cursor-pointer"
+					>
+						{syncingAbacate ? 'Sincronizando...' : 'Sincronizar AbacatePay'}
 					</button>
 
 					<button

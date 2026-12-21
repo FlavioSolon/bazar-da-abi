@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { getDisplayCategory } from '../catalog';
+import { parsePriceCents } from '../checkout';
 import { getEnv } from './env';
 
 const ABACATEPAY_API_BASE = 'https://api.abacatepay.com/v2';
@@ -26,6 +28,10 @@ export interface AbacatePayProduct {
 	externalId?: string;
 	name: string;
 	price: number;
+	status?: string;
+	description?: string | null;
+	imageUrl?: string | null;
+	devMode?: boolean;
 }
 
 export interface AbacatePayCheckout {
@@ -57,6 +63,11 @@ export interface CheckoutLineInput {
 	priceCents: number;
 	quantity: number;
 	imageUrl?: string | null;
+	abacatepayProductId?: string | null;
+}
+
+export function isAbacatePayConfigured(): boolean {
+	return Boolean(getEnv('ABACATEPAY_API_KEY').trim());
 }
 
 function getApiKey(): string {
@@ -67,18 +78,27 @@ function getApiKey(): string {
 	return key;
 }
 
-async function abacateRequest<T>(path: string, body: unknown): Promise<T> {
+async function abacateRequest<T>(
+	path: string,
+	body?: unknown,
+	method: 'GET' | 'POST' = 'POST'
+): Promise<T> {
 	const apiKey = getApiKey();
-	const res = await fetch(`${ABACATEPAY_API_BASE}${path}`, {
-		method: 'POST',
-		headers: {
-			Authorization: `Bearer ${apiKey}`,
-			'Content-Type': 'application/json',
-			Accept: 'application/json'
-		},
-		body: JSON.stringify(body),
+	const headers: Record<string, string> = {
+		Authorization: `Bearer ${apiKey}`,
+		Accept: 'application/json'
+	};
+	const init: RequestInit = {
+		method,
+		headers,
 		signal: AbortSignal.timeout(12000)
-	});
+	};
+	if (method === 'POST' && body !== undefined) {
+		headers['Content-Type'] = 'application/json';
+		init.body = JSON.stringify(body);
+	}
+
+	const res = await fetch(`${ABACATEPAY_API_BASE}${path}`, init);
 
 	let parsed: AbacatePayEnvelope<T> | null = null;
 	const text = await res.text();
@@ -88,7 +108,7 @@ async function abacateRequest<T>(path: string, body: unknown): Promise<T> {
 		parsed = null;
 	}
 
-	if (!res.ok || !parsed?.success || !parsed.data) {
+	if (!res.ok || !parsed?.success || parsed.data === null || parsed.data === undefined) {
 		const errMsg =
 			typeof parsed?.error === 'string'
 				? parsed.error
@@ -144,6 +164,174 @@ export async function createAbacateProduct(params: {
 	return abacateRequest<AbacatePayProduct>('/products/create', payload);
 }
 
+export async function listAbacateProducts(): Promise<AbacatePayProduct[]> {
+	const data = await abacateRequest<AbacatePayProduct[] | { items?: AbacatePayProduct[] }>(
+		'/products/list',
+		undefined,
+		'GET'
+	);
+	if (Array.isArray(data)) return data;
+	if (data && Array.isArray(data.items)) return data.items;
+	return [];
+}
+
+export async function deleteAbacateProduct(abacateProductId?: string | null): Promise<boolean> {
+	const id = (abacateProductId || '').trim();
+	if (!id || !isAbacatePayConfigured()) return false;
+
+	// AbacatePay v2 accepts POST /products/delete with query ?id= or JSON body { id }
+	try {
+		await abacateRequest<unknown>(
+			`/products/delete?id=${encodeURIComponent(id)}`,
+			{ id },
+			'POST'
+		);
+		return true;
+	} catch (err) {
+		console.warn(`AbacatePay delete product (${id}) failed:`, (err as Error).message);
+		return false;
+	}
+}
+
+export interface SyncProductInput {
+	id: number;
+	title: string;
+	price: string;
+	category: string;
+	description?: string | null;
+	image_1?: string | null;
+	abacatepay_product_id?: string | null;
+}
+
+export interface SyncProductResult {
+	ok: boolean;
+	abacateProductId: string | null;
+	action: 'created' | 'reused' | 'recreated' | 'skipped' | 'error';
+	error?: string;
+}
+
+export async function syncCatalogProductToAbacatePay(
+	product: SyncProductInput,
+	options?: {
+		forceRecreate?: boolean;
+		activeById?: Map<string, AbacatePayProduct>;
+		activeByExternalId?: Map<string, AbacatePayProduct>;
+	}
+): Promise<SyncProductResult> {
+	if (!isAbacatePayConfigured()) {
+		return {
+			ok: false,
+			abacateProductId: product.abacatepay_product_id || null,
+			action: 'skipped',
+			error: 'ABACATEPAY_API_KEY nao configurada.'
+		};
+	}
+
+	const priceCents = parsePriceCents(product.price);
+	if (priceCents < 100) {
+		return {
+			ok: false,
+			abacateProductId: product.abacatepay_product_id || null,
+			action: 'skipped',
+			error: 'Preco abaixo de R$ 1,00.'
+		};
+	}
+
+	const categoryLabel = getDisplayCategory(product.category);
+	const expectedName = `${product.title.trim()} (${categoryLabel})`.slice(0, 120);
+	const baseExternalId = `garagem-prod-${product.id}`;
+	const description = (
+		product.description?.trim() || `${categoryLabel} · A Garagem Manaus (#${product.id})`
+	).slice(0, 240);
+
+	// Reuse existing active AbacatePay product when price & name still match
+	if (!options?.forceRecreate) {
+		const existingById = product.abacatepay_product_id
+			? options?.activeById?.get(product.abacatepay_product_id)
+			: undefined;
+		if (
+			existingById &&
+			existingById.status !== 'ARCHIVED' &&
+			existingById.price === priceCents &&
+			existingById.name === expectedName
+		) {
+			return { ok: true, abacateProductId: existingById.id, action: 'reused' };
+		}
+
+		const existingByExt = options?.activeByExternalId?.get(baseExternalId);
+		if (
+			existingByExt &&
+			existingByExt.status !== 'ARCHIVED' &&
+			existingByExt.price === priceCents &&
+			existingByExt.name === expectedName
+		) {
+			return { ok: true, abacateProductId: existingByExt.id, action: 'reused' };
+		}
+
+		if (product.abacatepay_product_id && !options?.activeById) {
+			return { ok: true, abacateProductId: product.abacatepay_product_id, action: 'reused' };
+		}
+	}
+
+	// AbacatePay v2 has no /products/update; archive stale entry before creating updated version
+	const hadPrevious = Boolean(product.abacatepay_product_id);
+	if (options?.forceRecreate && product.abacatepay_product_id) {
+		await deleteAbacateProduct(product.abacatepay_product_id);
+	}
+
+	const externalIdToUse =
+		options?.forceRecreate || options?.activeByExternalId?.has(baseExternalId)
+			? `${baseExternalId}-v${Date.now().toString(36)}`
+			: baseExternalId;
+
+	try {
+		const created = await createAbacateProduct({
+			externalId: externalIdToUse,
+			name: expectedName,
+			priceCents,
+			description,
+			imageUrl: product.image_1
+		});
+		return {
+			ok: true,
+			abacateProductId: created.id,
+			action: hadPrevious ? 'recreated' : 'created'
+		};
+	} catch (err) {
+		const msg = (err as Error).message || '';
+		// Retry once with versioned externalId if externalId already exists (e.g. archived collision)
+		if (/externalId|already exists|duplicate|conflict/i.test(msg)) {
+			try {
+				const retryCreated = await createAbacateProduct({
+					externalId: `${baseExternalId}-v${Date.now().toString(36)}`,
+					name: expectedName,
+					priceCents,
+					description,
+					imageUrl: product.image_1
+				});
+				return {
+					ok: true,
+					abacateProductId: retryCreated.id,
+					action: hadPrevious ? 'recreated' : 'created'
+				};
+			} catch (retryErr) {
+				return {
+					ok: false,
+					abacateProductId: product.abacatepay_product_id || null,
+					action: 'error',
+					error: (retryErr as Error).message
+				};
+			}
+		}
+		return {
+			ok: false,
+			abacateProductId: product.abacatepay_product_id || null,
+			action: 'error',
+			error: msg
+		};
+	}
+}
+
 export function getAllowedPaymentMethods(): Array<'PIX' | 'CARD'> {
 	const cardFlag = getEnv('ABACATEPAY_ENABLE_CARD', 'false').trim().toLowerCase();
 	// BOLETO is intentionally never allowed (incompatible with 15-min unique item reservation)
@@ -165,43 +353,63 @@ export async function createHostedCheckout(params: {
 	const abacateCustomer = await upsertAbacateCustomer(params.customer);
 	const uniqueOrderTag = `${params.orderCode}-${params.orderId.replace(/-/g, '').slice(0, 8)}`;
 
-	const productPromises = params.items.map((item) =>
-		createAbacateProduct({
-			externalId: `${uniqueOrderTag}-p${item.productId}`,
-			name: item.title,
-			priceCents: item.priceCents,
-			description: `Peca A Garagem (${params.orderCode})`,
-			imageUrl: item.imageUrl
-		}).then((created) => ({ id: created.id, quantity: item.quantity }))
-	);
+	const hasPresyncedItems = params.items.some((item) => Boolean(item.abacatepayProductId));
 
-	if (params.shippingAmountCents > 0) {
-		productPromises.push(
-			createAbacateProduct({
-				externalId: `${uniqueOrderTag}-frete`,
-				name: params.shippingLabel,
-				priceCents: params.shippingAmountCents,
-				description: `Entrega local em Manaus (${params.orderCode})`
-			}).then((created) => ({ id: created.id, quantity: 1 }))
-		);
-	}
+	const buildLineItems = async (usePresynced: boolean) => {
+		const productPromises = params.items.map(async (item) => {
+			if (usePresynced && item.abacatepayProductId) {
+				return { id: item.abacatepayProductId, quantity: item.quantity };
+			}
+			const created = await createAbacateProduct({
+				externalId: `${uniqueOrderTag}-p${item.productId}`,
+				name: item.title,
+				priceCents: item.priceCents,
+				description: `Peca A Garagem (${params.orderCode})`,
+				imageUrl: item.imageUrl
+			});
+			return { id: created.id, quantity: item.quantity };
+		});
 
-	const checkoutItems = await Promise.all(productPromises);
-
-	return abacateRequest<AbacatePayCheckout>('/checkouts/create', {
-		items: checkoutItems,
-		methods: getAllowedPaymentMethods(),
-		customerId: abacateCustomer.id,
-		externalId: params.orderId,
-		returnUrl: `${cleanSiteUrl}/checkout?canceled=${encodeURIComponent(params.publicToken)}`,
-		completionUrl: `${cleanSiteUrl}/pedido/${encodeURIComponent(params.publicToken)}`,
-		metadata: {
-			orderId: params.orderId,
-			orderCode: params.orderCode,
-			orderToken: params.publicToken,
-			shippingMethod: params.shippingMethod
+		if (params.shippingAmountCents > 0) {
+			productPromises.push(
+				createAbacateProduct({
+					externalId: `${uniqueOrderTag}-frete`,
+					name: params.shippingLabel,
+					priceCents: params.shippingAmountCents,
+					description: `Entrega local em Manaus (${params.orderCode})`
+				}).then((created) => ({ id: created.id, quantity: 1 }))
+			);
 		}
-	});
+
+		return Promise.all(productPromises);
+	};
+
+	const submitCheckout = (checkoutItems: Array<{ id: string; quantity: number }>) =>
+		abacateRequest<AbacatePayCheckout>('/checkouts/create', {
+			items: checkoutItems,
+			methods: getAllowedPaymentMethods(),
+			customerId: abacateCustomer.id,
+			externalId: params.orderId,
+			returnUrl: `${cleanSiteUrl}/checkout?canceled=${encodeURIComponent(params.publicToken)}`,
+			completionUrl: `${cleanSiteUrl}/pedido/${encodeURIComponent(params.publicToken)}`,
+			metadata: {
+				orderId: params.orderId,
+				orderCode: params.orderCode,
+				orderToken: params.publicToken,
+				shippingMethod: params.shippingMethod
+			}
+		});
+
+	const initialItems = await buildLineItems(true);
+	try {
+		return await submitCheckout(initialItems);
+	} catch (err) {
+		if (!hasPresyncedItems) throw err;
+		// Fallback dynamically if a stored abacatepay_product_id is stale (e.g. Sandbox -> Production switch)
+		console.warn('AbacatePay checkout failed with presynced product IDs, retrying dynamically:', (err as Error).message);
+		const freshItems = await buildLineItems(false);
+		return submitCheckout(freshItems);
+	}
 }
 
 function timingSafeStringEqual(a: string, b: string): boolean {

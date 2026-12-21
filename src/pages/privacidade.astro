@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { BRAND_CHANNELS } from '../lib/catalog';
+import { BRAND_CHANNELS, STORE_LEGAL_INFO } from '../lib/catalog';
 import { getPublicProducts } from '../lib/server/products';
 import { getSiteUrl } from '../lib/seo';
 
@@ -10,49 +10,63 @@ const siteUrl = getSiteUrl(Astro.site);
 
 <BaseLayout
 	title="Política de Privacidade — A Garagem Online"
-	description="Como a A Garagem Online trata dados cadastrais, CPF, endereço e pagamentos via AbacatePay."
+	description="Como a A Garagem Online trata dados cadastrais, CPF, endereço e pagamentos via AbacatePay em conformidade com a LGPD."
 	canonicalUrl={`${siteUrl}/privacidade`}
 	searchProducts={products}
 >
 	<article class="max-w-[820px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-16 w-full space-y-8">
 		<header class="border-b border-[var(--border-hairline)] pb-6 space-y-2">
 			<p class="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[var(--ink-secondary)]">
-				A Garagem Online · Manaus, AM
+				{STORE_LEGAL_INFO.tradeName} · CNPJ {STORE_LEGAL_INFO.cnpj}
 			</p>
 			<h1 class="text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
 				Política de Privacidade
 			</h1>
 			<p class="font-mono-tech text-xs text-[var(--ink-muted)]">
-				Última atualização: dezembro de 2026
+				Última atualização: dezembro de 2026 · LGPD (Lei nº 13.709/2018)
 			</p>
 		</header>
 
 		<div class="space-y-6 text-sm sm:text-base text-[var(--ink-body)] leading-relaxed">
 			<section class="space-y-2">
-				<h2 class="text-base font-semibold text-[var(--ink-primary)]">01. Dados coletados</h2>
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">01. Controlador de dados e base legal</h2>
+				<p>
+					A controladora dos dados pessoais coletados neste site é <strong>{STORE_LEGAL_INFO.tradeName}</strong>, CNPJ <strong>{STORE_LEGAL_INFO.cnpj}</strong>, sediada em Manaus (AM). O tratamento de dados ocorre exclusivamente com base na execução de contrato de compra e venda, no cumprimento de obrigações legais/fiscais e na prevenção a fraudes (Art. 7º da LGPD).
+				</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">02. Dados coletados</h2>
 				<p>
 					Para processar compras no checkout sem criação de conta, coletamos apenas nome completo, CPF (exigido pelo gateway de pagamento para emissão de cobrança Pix/cartão), e-mail, WhatsApp e endereço de entrega em Manaus (AM).
 				</p>
 			</section>
 
 			<section class="space-y-2">
-				<h2 class="text-base font-semibold text-[var(--ink-primary)]">02. Processamento de pagamentos</h2>
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">03. Compartilhamento e processamento de pagamentos</h2>
 				<p>
-					Nenhum dado de cartão de crédito é armazenado nos servidores da A Garagem. Toda a captura e processamento financeiro ocorre no ambiente hospedado da AbacatePay. As páginas públicas de status de pedido não expõem CPF, telefone ou endereço completo.
+					Não comercializamos nem alugamos dados pessoais. O compartilhamento ocorre apenas quando estritamente necessário para concluir o pedido: com a <strong>AbacatePay</strong> (processamento de pagamentos e prevenção a fraudes) e com o serviço de entrega local em Manaus. Nenhum dado de cartão de crédito é armazenado nos servidores da A Garagem.
 				</p>
 			</section>
 
 			<section class="space-y-2">
-				<h2 class="text-base font-semibold text-[var(--ink-primary)]">03. Armazenamento local</h2>
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">04. Segurança e retenção</h2>
 				<p>
-					O site utiliza armazenamento local do navegador apenas para preservar os itens da sua Lista de Garimpo e sua preferência de tema visual (claro ou escuro).
+					As comunicações ocorrem via HTTPS e o acesso administrativo é protegido por autenticação. As páginas públicas de acompanhamento de pedido (<code>/pedido/[token]</code>) utilizam token aleatório e não expõem CPF, e-mail, telefone ou endereço completo. Os dados são mantidos pelo período necessário para atendimento pós-venda e obrigações legais.
 				</p>
 			</section>
 
 			<section class="space-y-2">
-				<h2 class="text-base font-semibold text-[var(--ink-primary)]">04. Direitos do titular</h2>
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">05. Armazenamento local</h2>
 				<p>
-					Solicitações de atualização ou exclusão de dados de pedidos podem ser enviadas pelo
+					O site utiliza armazenamento local do navegador (<code>localStorage</code>) apenas para preservar os itens da sua Lista de Garimpo, o modo de visualização escolhido (Mosaico, Grade ou Índice) e sua preferência de tema visual (claro ou escuro).
+				</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-base font-semibold text-[var(--ink-primary)]">06. Direitos do titular</h2>
+				<p>
+					Conforme o Art. 18 da LGPD, você pode solicitar confirmação de tratamento, acesso, correção, anonimização ou eliminação de dados pessoais (respeitadas as obrigações legais de guarda) diretamente pelo
 					<a href={BRAND_CHANNELS.whatsappSupport} target="_blank" rel="noopener noreferrer" class="underline underline-offset-4 text-[var(--ink-primary)]">
 						atendimento oficial no WhatsApp ↗
 					</a>.

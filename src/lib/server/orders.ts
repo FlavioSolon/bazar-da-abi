@@ -270,7 +270,8 @@ export async function createOrderAndCheckout(input: CreateCheckoutPayload): Prom
 				title: `${item.product.title} (${getDisplayCategory(item.product.category)})`,
 				priceCents: item.priceCents,
 				quantity: item.quantity,
-				imageUrl: item.product.image_1
+				imageUrl: item.product.image_1,
+				abacatepayProductId: item.product.abacatepay_product_id || null
 			})),
 			shippingMethod: selectedOption.code,
 			shippingLabel: selectedOption.label,

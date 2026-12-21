@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { formatCep, isValidCep, normalizeCep } from '../../../../lib/checkout';
+import { syncCatalogProductToAbacatePay } from '../../../../lib/server/abacatepay';
 import { getAllAdminProducts } from '../../../../lib/server/products';
 import { getStoreSettings } from '../../../../lib/server/storeSettings';
 import { getSupabaseAdminClient } from '../../../../lib/server/supabase';
@@ -159,7 +160,22 @@ export const POST: APIRoute = async ({ request }) => {
 			});
 		}
 
-		return new Response(JSON.stringify({ product: data }), {
+		// Mirror newly created product into AbacatePay v2 catalog (best-effort, non-blocking)
+		const abacateSync = await syncCatalogProductToAbacatePay(data);
+		let finalProduct = data;
+		if (abacateSync.ok && abacateSync.abacateProductId) {
+			const { data: updated } = await supabase
+				.from('products')
+				.update({ abacatepay_product_id: abacateSync.abacateProductId })
+				.eq('id', data.id)
+				.select('*')
+				.single();
+			if (updated) finalProduct = updated;
+		} else if (abacateSync.action === 'error') {
+			console.warn(`AbacatePay sync failed on create for #${data.id}:`, abacateSync.error);
+		}
+
+		return new Response(JSON.stringify({ product: finalProduct, abacateSync }), {
 			status: 201,
 			headers: { 'Content-Type': 'application/json' }
 		});
